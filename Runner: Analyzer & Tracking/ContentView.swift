@@ -10,6 +10,7 @@ struct ContentView: View {
   @EnvironmentObject private var account: AccountManager
   @EnvironmentObject private var analysis: AnalysisManager
   @EnvironmentObject private var historySync: HistorySyncManager
+  @EnvironmentObject private var chat: ChatModel
   @Query private var deletions: [DeletedHealthRecord]
   @Query(sort: \RecordedRun.start, order: .reverse) private var rows: [RecordedRun]
   @Query private var measurements: [HealthMeasurement]
@@ -72,11 +73,17 @@ struct ContentView: View {
           .modifier(RunnerTabBarStyle())
       }.tabItem
       { tabLabel("Common.Copy.trends.text", symbol: "chart.xyaxis.line", index: 3) }.tag(3)
+      NavigationStack {
+        ChatScreen(rows: rows, units: units)
+          .modifier(RunnerTabBarStyle())
+      }.tabItem { tabLabel("Chat.tab", symbol: "bubble.left.and.bubble.right", index: 4) }.tag(4)
 
     }.tint(RunnerStyle.accent).background(RunnerStyle.background).scrollEdgeEffectStyle(
       .hard, for: .bottom
     )
     .environmentObject(analytics)
+    .onChange(of: selectedTab) { _, value in if value != 4 { chat.stop() } }
+    .onChange(of: scenePhase) { _, value in if value != .active { chat.stop() } }
     .task(id: rows.map(\.payload)) { await analytics.refresh(payloads: rows.map(\.payload)) }
     .sheet(isPresented: $settings) { SettingsScreen().presentationDragIndicator(.visible) }
     .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await health.sync() } } }

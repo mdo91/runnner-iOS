@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        C27000000000000000000001 /* ChatModels.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000002 /* ChatModels.swift */; };
+        C27000000000000000000003 /* ChatService.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000004 /* ChatService.swift */; };
+        C27000000000000000000005 /* ChatModel.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000006 /* ChatModel.swift */; };
         B26400000000000000000003 /* RunVideoFixture.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26400000000000000000004 /* RunVideoFixture.swift */; };
         B26400000000000000000001 /* RunVideoIO.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26400000000000000000002 /* RunVideoIO.swift */; };
         B26300000000000000000001 /* RunPhotoAssets.xcassets in test Resources */ = {isa = PBXBuildFile; fileRef = B26300000000000000000002 /* RunPhotoAssets.xcassets */; };
@@ -51,6 +54,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        C27000000000000000000002 /* ChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/ChatModels.swift"; sourceTree = SOURCE_ROOT; };
+        C27000000000000000000004 /* ChatService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatService.swift"; sourceTree = SOURCE_ROOT; };
+        C27000000000000000000006 /* ChatModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatModel.swift"; sourceTree = SOURCE_ROOT; };
         B26400000000000000000004 /* RunVideoFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RunVideoFixture.swift"; sourceTree = SOURCE_ROOT; };
         B26400000000000000000002 /* RunVideoIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RunVideoIO.swift"; sourceTree = SOURCE_ROOT; };
         B26300000000000000000002 /* RunPhotoAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Runner: Analyzer & Tracking/RunPhotoAssets.xcassets"; sourceTree = SOURCE_ROOT; };
@@ -120,6 +126,9 @@
 		A941C562451F4B80A7BDEA15 /* Shared Test Sources */ = {
 			isa = PBXGroup;
 			children = (
+                C27000000000000000000002 /* ChatModels.swift */,
+                C27000000000000000000004 /* ChatService.swift */,
+                C27000000000000000000006 /* ChatModel.swift */,
 				A941C562451F4B80A7BDEA12 /* DashboardBrowser.swift */,
 				A941C562451F4B80A7BDEA14 /* DashboardConnectionModel.swift */,
                 B26100000000000000000002 /* AnalyticsStore.swift */,
@@ -324,6 +333,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                C27000000000000000000001 /* ChatModels.swift in test Sources */,
+                C27000000000000000000003 /* ChatService.swift in test Sources */,
+                C27000000000000000000005 /* ChatModel.swift in test Sources */,
 				A941C562451F4B80A7BDEA11 /* DashboardBrowser.swift in test Sources */,
 				A941C562451F4B80A7BDEA13 /* DashboardConnectionModel.swift in test Sources */,
                 B26100000000000000000001 /* AnalyticsStore.swift in test Sources */,

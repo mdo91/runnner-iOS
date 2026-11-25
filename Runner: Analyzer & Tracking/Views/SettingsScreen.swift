@@ -10,6 +10,7 @@ struct SettingsScreen: View {
   @EnvironmentObject private var health: HealthKitManager
   @EnvironmentObject private var account: AccountManager
   @EnvironmentObject private var historySync: HistorySyncManager
+  @EnvironmentObject private var chat: ChatModel
   @AppStorage("units") private var units = "metric"
   @State private var targetError: String?
   @State private var deleteAccount = false
@@ -157,9 +158,12 @@ struct SettingsScreen: View {
       "SettingsScreen.Copy.clearLocalWorkoutsAndReports.text".localized, isPresented: $clearLocal, titleVisibility: .visible
     ) {
       Button("Common.Copy.clearLocalData.text".localized, role: .destructive) {
+        chat.clearLocalData()
         do {
           account.setConsent(false)
           historySync.pauseOnDevice()
+          try context.delete(model: ChatMessage.self)
+          try context.delete(model: ChatConversation.self)
           try context.delete(model: RecordedRun.self)
           try context.delete(model: HealthMeasurement.self)
           try context.delete(model: HealthCheckpoint.self)

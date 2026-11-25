@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Test configuration is available only in Debug. Release always uses live services.
+/// Fixture configuration is available only in Debug; features select their own service implementations.
 enum AppRuntime {
   static var scenario: String? {
     #if DEBUG

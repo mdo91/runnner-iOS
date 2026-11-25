@@ -875,7 +875,7 @@ import XCTest
   }
   func testNavigationAndActivityCheckpointRegression() {
     launch()
-    for name in ["History", "Activity", "Trends", "Latest"] { tab(name) }
+    for name in ["History", "Activity", "Trends", "Chat", "Latest"] { tab(name) }
     for _ in 0..<3 {
       tab("Activity")
       XCTAssertEqual(app.staticTexts["activity.total"].label, "3 runs")
@@ -1181,7 +1181,7 @@ import XCTest
   }
   func testAppOwnedScreenAccessibility() throws {
     launch("empty")
-    for name in ["Latest", "History", "Trends"] {
+    for name in ["Latest", "History", "Trends", "Chat"] {
       tab(name)
       waitForUnobscuredScreen()
       try app.performAccessibilityAudit(for: [

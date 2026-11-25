@@ -1673,13 +1673,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear local workouts and reports?"
+            "value": "Clear local workouts, reports, and saved chats?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lokale Trainings und Berichte löschen?"
+            "value": "Lokale Trainings, Berichte und gespeicherte Chats löschen?"
           }
         }
       }
@@ -8863,6 +8863,958 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jährliche Höhenmeter"
+          }
+        }
+      }
+    },
+    "Chat.tab": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "Chat.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner AI"
+          }
+        }
+      }
+    },
+    "Chat.demo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo"
+          }
+        }
+      }
+    },
+    "Chat.welcome.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A little clarity.\nA better next run."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr Klarheit.\nEin besserer nächster Lauf."
+          }
+        }
+      }
+    },
+    "Chat.welcome.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore your performance, find your takeaways, and make sense of your last run. What would you like to know?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entdecke deine Leistung, gewinne Erkenntnisse und verstehe deinen letzten Lauf. Was möchtest du wissen?"
+          }
+        }
+      }
+    },
+    "Chat.demoDisclosure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo replies, prepared on your device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Antworten, direkt auf deinem Gerät erstellt."
+          }
+        }
+      }
+    },
+    "Chat.sampleDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample workout · No recorded runs yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiellauf · Noch keine aufgezeichneten Läufe"
+          }
+        }
+      }
+    },
+    "Chat.contextLoading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing your latest run…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein letzter Lauf wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "Chat.metric.distance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanz"
+          }
+        }
+      }
+    },
+    "Chat.metric.duration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving time"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewegungszeit"
+          }
+        }
+      }
+    },
+    "Chat.metric.pace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average pace"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnittstempo"
+          }
+        }
+      }
+    },
+    "Chat.composer.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask about your run…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag nach deinem Lauf …"
+          }
+        }
+      }
+    },
+    "Chat.composer.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message Runner AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht an Runner AI"
+          }
+        }
+      }
+    },
+    "Chat.composer.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo responses · No messages are sent to a server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Antworten · Es werden keine Nachrichten an einen Server gesendet"
+          }
+        }
+      }
+    },
+    "Chat.prompt.performance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evaluate performance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistung bewerten"
+          }
+        }
+      }
+    },
+    "Chat.prompt.improvements": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggest improvements"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbesserungen vorschlagen"
+          }
+        }
+      }
+    },
+    "Chat.prompt.takeaways": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running session takeaways"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkenntnisse aus dem Lauf"
+          }
+        }
+      }
+    },
+    "Chat.prompt.pace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explain my pace"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Tempo erklären"
+          }
+        }
+      }
+    },
+    "Chat.history.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat history"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatverlauf"
+          }
+        }
+      }
+    },
+    "Chat.history.empty.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your conversations start here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier beginnen deine Gespräche"
+          }
+        }
+      }
+    },
+    "Chat.history.empty.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a message to save your first chat on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sende eine Nachricht, um deinen ersten Chat auf diesem Gerät zu speichern."
+          }
+        }
+      }
+    },
+    "Chat.history.current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current conversation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelles Gespräch"
+          }
+        }
+      }
+    },
+    "Chat.history.delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat löschen"
+          }
+        }
+      }
+    },
+    "Chat.history.delete.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this chat?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Chat löschen?"
+          }
+        }
+      }
+    },
+    "Chat.history.delete.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes the conversation and its messages from this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch werden das Gespräch und seine Nachrichten von diesem Gerät entfernt."
+          }
+        }
+      }
+    },
+    "Chat.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Chat"
+          }
+        }
+      }
+    },
+    "Chat.jumpLatest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest message"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste Nachricht"
+          }
+        }
+      }
+    },
+    "Chat.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "Chat.send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send message"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht senden"
+          }
+        }
+      }
+    },
+    "Chat.stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop response"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort stoppen"
+          }
+        }
+      }
+    },
+    "Chat.preparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing a demo reply…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Demo-Antwort wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "Chat.generating": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing a demo reply…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Demo-Antwort wird geschrieben …"
+          }
+        }
+      }
+    },
+    "Chat.stopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response stopped"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort gestoppt"
+          }
+        }
+      }
+    },
+    "Chat.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The demo reply could not finish. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo-Antwort konnte nicht abgeschlossen werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "Chat.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Chat.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieren"
+          }
+        }
+      }
+    },
+    "Chat.copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        }
+      }
+    },
+    "Chat.replyReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner AI reply is ready."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort von Runner AI ist bereit."
+          }
+        }
+      }
+    },
+    "Chat.value.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not recorded"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht aufgezeichnet"
+          }
+        }
+      }
+    },
+    "Chat.value.heartRate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bpm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Schläge/min"
+          }
+        }
+      }
+    },
+    "Chat.context.sample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample run"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiellauf"
+          }
+        }
+      }
+    },
+    "Chat.context.local": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local run"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lokaler Lauf"
+          }
+        }
+      }
+    },
+    "Chat.reply.performance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Your performance snapshot**\n\n• Distance: %@\n• Moving time: %@\n• Average pace: %@\n• Average heart rate: %@\n\n**Put it in perspective**\nThese measurements describe this run. Compare similar distances and conditions before drawing conclusions about a fitness trend."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Deine Leistung im Überblick**\n\n• Distanz: %@\n• Bewegungszeit: %@\n• Durchschnittstempo: %@\n• Durchschnittliche Herzfrequenz: %@\n\n**So ordnest du die Werte ein**\nDiese Messwerte beschreiben diesen Lauf. Vergleiche ähnliche Distanzen und Bedingungen, bevor du einen Fitnesstrend daraus ableitest."
+          }
+        }
+      }
+    },
+    "Chat.reply.improvements": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Find a steadier rhythm**\n\nYour recorded pacing variation was %@, with an average moving pace of %@.\n\n**For your next run**\n• Choose a comfortable effort.\n• Aim for even splits when conditions allow.\n• Compare similar routes before increasing your pace.\n\nHills, pauses, and recording gaps can affect pace variation. It does not by itself indicate a technique problem."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Finde einen gleichmäßigeren Rhythmus**\n\nDeine aufgezeichnete Temposchwankung betrug %@ bei einem Durchschnittstempo in Bewegung von %@.\n\n**Für deinen nächsten Lauf**\n• Wähle eine angenehme Belastung.\n• Achte auf gleichmäßige Abschnitte, wenn die Bedingungen es erlauben.\n• Vergleiche ähnliche Strecken, bevor du dein Tempo erhöhst.\n\nHügel, Pausen und Aufzeichnungslücken können die Temposchwankung beeinflussen. Sie allein weist nicht auf ein Technikproblem hin."
+          }
+        }
+      }
+    },
+    "Chat.reply.improvementsLimited": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Start with what is recorded**\n\nYour average moving pace is %@. There is not enough pace data to assess consistency.\n\n**For your next run**\nStart gently at a comfortable effort, then review complete splits when available. Missing measurements remain unknown."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Beginne mit den aufgezeichneten Werten**\n\nDein Durchschnittstempo in Bewegung beträgt %@. Die Tempodaten reichen nicht aus, um die Gleichmäßigkeit zu beurteilen.\n\n**Für deinen nächsten Lauf**\nStarte sanft bei angenehmer Belastung und prüfe vollständige Abschnitte, sobald sie vorliegen. Fehlende Messwerte bleiben unbekannt."
+          }
+        }
+      }
+    },
+    "Chat.reply.takeaways": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Your three takeaways**\n\n1. You covered %@.\n2. Your moving time was %@, at an average pace of %@.\n3. Your average recorded heart rate was %@.\n\n**Keep this as a reference**\nCompare your next similar run against these measurements. A single workout does not establish a trend or recovery status."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Deine drei wichtigsten Erkenntnisse**\n\n1. Du hast %@ zurückgelegt.\n2. Deine Bewegungszeit betrug %@ bei einem Durchschnittstempo von %@.\n3. Deine durchschnittliche aufgezeichnete Herzfrequenz lag bei %@.\n\n**Nutze dies als Referenz**\nVergleiche deinen nächsten ähnlichen Lauf mit diesen Messwerten. Ein einzelnes Training zeigt weder einen Trend noch deinen Erholungszustand."
+          }
+        }
+      }
+    },
+    "Chat.reply.pace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Your pace, explained**\n\nYour average moving pace was %@ across %@.\n\n**How to read it**\nPace is the time needed per kilometer or mile: a smaller time means a faster pace. Runner uses recorded moving time and distance, keeping pauses separate.\n\n**Look beyond the average**\nIndividual splits reveal changes that one average can hide. Compare similar conditions when reviewing them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Dein Tempo erklärt**\n\nDein Durchschnittstempo in Bewegung betrug %@ über %@.\n\n**So liest du den Wert**\nDas Tempo ist die benötigte Zeit pro Kilometer oder Meile: Eine kürzere Zeit bedeutet ein höheres Tempo. Runner nutzt aufgezeichnete Bewegungszeit und Distanz und berücksichtigt Pausen getrennt.\n\n**Schau über den Durchschnitt hinaus**\nEinzelne Abschnitte zeigen Veränderungen, die ein Durchschnitt verbergen kann. Vergleiche sie unter ähnlichen Bedingungen."
+          }
+        }
+      }
+    },
+    "Chat.error.storage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your chat could not be saved on this device. Try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Chat konnte auf diesem Gerät nicht gespeichert werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.promptTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your message to 2,000 characters or fewer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begrenze deine Nachricht auf höchstens 2.000 Zeichen."
+          }
+        }
+      }
+    },
+    "Chat.error.notReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your run summary is still loading. Please try again shortly."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Laufzusammenfassung wird noch geladen. Versuche es gleich erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.contextUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved run summary could not be opened. Start a new chat."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gespeicherte Laufzusammenfassung konnte nicht geöffnet werden. Starte einen neuen Chat."
+          }
+        }
+      }
+    },
+    "Chat.error.responseFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The demo response stopped unexpectedly. Retry to generate it again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo-Antwort wurde unerwartet unterbrochen. Versuche es erneut, um sie neu zu erstellen."
+          }
+        }
+      }
+    },
+    "Chat.reply.localNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo reply · Based on this chat’s saved run summary."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Antwort · Auf Basis der gespeicherten Laufzusammenfassung dieses Chats."
+          }
+        }
+      }
+    },
+    "Chat.reply.sampleNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo reply · Based on a sample workout."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Antwort · Auf Basis eines Beispiellaufs."
+          }
+        }
+      }
+    },
+    "Chat.reply.unsupported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This demo can explain your run’s performance, suggest improvement ideas, summarize key takeaways, or explain pace. Try one of those questions or choose a suggested prompt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Demo kann deine Laufleistung erklären, Verbesserungsideen vorschlagen, wichtige Erkenntnisse zusammenfassen oder dein Tempo erläutern. Stelle eine solche Frage oder wähle einen vorgeschlagenen Impuls."
+          }
+        }
+      }
+    },
+    "Chat.reply.paceUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no recorded average pace for this run. The summary is missing a usable distance or moving-time measurement, so this demo will not invent a pace. You can still review the measurements that were recorded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Lauf ist kein Durchschnittstempo aufgezeichnet. In der Zusammenfassung fehlt eine nutzbare Distanz- oder Bewegungszeitmessung. Deshalb erfindet diese Demo kein Tempo. Die vorhandenen Messwerte kannst du weiterhin ansehen."
           }
         }
       }

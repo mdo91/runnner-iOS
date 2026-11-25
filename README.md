@@ -18,6 +18,12 @@ If command-line tools are selected globally, prefix commands with `DEVELOPER_DIR
 
 `RunCore` contains deterministic calculations, wire contracts, route filtering, density, and comparable-history rules. Its tests also run in the RunnerTests target. Debug builds launched with `--runner-fixtures` use a temporary in-memory store of clearly named synthetic Watch workouts, never the user's Health store. This switch is excluded from Release builds.
 
+## Runner AI chat demo
+
+The Chat tab offers multiple on-device conversations with Runner AI · Demo. Suggested questions fill an editable draft before sending. Replies are simulated locally from the latest cached run summary, or a labeled sample when no runs are available; this feature does not call a chat backend or require account sign-in.
+
+Each conversation keeps its original run context, messages, and draft. Stop retains partial replies, and Retry replaces the assistant turn. Saved chats are included when clearing local data in Settings. The demo supports English/German, Reduce Motion, Dynamic Type, and VoiceOver.
+
 ## Visual theme
 
 Runner uses a dark interface with sporty yellow (`#D7FF00`) highlights, charcoal cards, and condensed metric values. Metric grids adapt to two columns on compact screens, four when their container is at least 720 points wide, and one at accessibility text sizes. Analytics sections use two columns from 840 points of available content width, including iPad split-view reflow. Yellow primary buttons have black labels; warnings and destructive actions retain their semantic colors.

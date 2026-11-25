@@ -10,6 +10,7 @@ import SwiftUI
   @StateObject private var training = TrainingSettings()
   @StateObject private var analysis = AnalysisManager()
   @StateObject private var historySync = HistorySyncManager()
+  @StateObject private var chat = ChatModel(defaults: AppRuntime.defaults)
   private let container: ModelContainer
   init() {
     RunnerStyle.configureNativeAppearance()
@@ -31,7 +32,7 @@ import SwiftUI
         if PreviewFixtures.enabled {
           container = try ModelContainer(
             for: RecordedRun.self, HealthCheckpoint.self, HealthMeasurement.self,
-            CloudSyncCheckpoint.self, DeletedHealthRecord.self,
+            CloudSyncCheckpoint.self, DeletedHealthRecord.self, ChatConversation.self, ChatMessage.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
           try PreviewFixtures.install(in: container.mainContext)
         } else {
@@ -54,14 +55,14 @@ import SwiftUI
     try url.setResourceValues(values)
     return try ModelContainer(
       for: RecordedRun.self, HealthCheckpoint.self, HealthMeasurement.self,
-      CloudSyncCheckpoint.self, DeletedHealthRecord.self,
+      CloudSyncCheckpoint.self, DeletedHealthRecord.self, ChatConversation.self, ChatMessage.self,
       configurations: ModelConfiguration(
         url: directory.appendingPathComponent("runs.store"), cloudKitDatabase: .none))
   }
   var body: some Scene {
     WindowGroup {
       ReleaseRootView().environmentObject(health).environmentObject(account).environmentObject(analysis)
-        .environmentObject(historySync).environmentObject(training)
+        .environmentObject(historySync).environmentObject(training).environmentObject(chat)
         .defaultAppStorage(AppRuntime.defaults)
         .environment(\.calendar, AppRuntime.calendar)
         .environment(\.timeZone, AppRuntime.calendar.timeZone)
@@ -69,6 +70,7 @@ import SwiftUI
         .tint(RunnerStyle.accent)
         .modifier(FixtureTextSize())
         .task {
+          chat.configure(context: container.mainContext)
           #if DEBUG
             if PreviewFixtures.enabled { return }
           #endif
