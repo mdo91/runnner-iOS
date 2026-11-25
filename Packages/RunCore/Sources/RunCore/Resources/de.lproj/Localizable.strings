@@ -84,7 +84,7 @@
 "Chat.value.heartRate" = "%@ Schläge/min";
 "Chat.value.unavailable" = "Nicht aufgezeichnet";
 "Chat.welcome.body" = "Entdecke deine Leistung, gewinne Erkenntnisse und verstehe deinen letzten Lauf. Was möchtest du wissen?";
-"Chat.welcome.title" = "Mehr Klarheit.\nEin besserer nächster Lauf.";
+"Chat.welcome.title" = "Fragen zu deinem Lauf";
 "Chat.you" = "Du";
 "Common.Button.back.text" = "Zurück";
 "Common.Button.continue.text" = "Weiter";

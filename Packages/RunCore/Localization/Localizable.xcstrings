@@ -8924,13 +8924,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A little clarity.\nA better next run."
+            "value": "Ask about your run"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehr Klarheit.\nEin besserer nächster Lauf."
+            "value": "Fragen zu deinem Lauf"
           }
         }
       }

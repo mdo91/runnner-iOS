@@ -181,7 +181,7 @@ struct ChatScreen: View {
         .background(RunnerStyle.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 19))
         .accessibilityHidden(true)
       Text("Chat.welcome.title".localized)
-        .font(.system(.largeTitle, weight: .bold).width(.condensed))
+        .font(.largeTitle.bold())
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("chat.empty.title")
       Text("Chat.welcome.body".localized).font(.body).foregroundStyle(RunnerStyle.muted)

@@ -84,7 +84,7 @@
 "Chat.value.heartRate" = "%@ bpm";
 "Chat.value.unavailable" = "Not recorded";
 "Chat.welcome.body" = "Explore your performance, find your takeaways, and make sense of your last run. What would you like to know?";
-"Chat.welcome.title" = "A little clarity.\nA better next run.";
+"Chat.welcome.title" = "Ask about your run";
 "Chat.you" = "You";
 "Common.Button.back.text" = "Back";
 "Common.Button.continue.text" = "Continue";
