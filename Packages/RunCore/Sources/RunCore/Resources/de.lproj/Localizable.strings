@@ -30,9 +30,9 @@
 "AnalysisManager.Copy.thisRunIsAlreadyBeingAnalyzedTryAgainShortly.text" = "Dieser Lauf wird bereits analysiert. Versuche es gleich noch einmal.";
 "AnalysisManager.Copy.todaySAnalysisLimitHasBeenReachedYourMeasured.text" = "Das heutige Analyselimit ist erreicht. Deine gemessenen Werte bleiben verfügbar.";
 "AnalysisManager.Copy.youAppearToBeOfflineYourMeasuredStatsRemain.text" = "Du scheinst offline zu sein. Deine gemessenen Werte bleiben verfügbar.";
-"Chat.composer.footer" = "Demo-Antworten · Es werden keine Nachrichten an einen Server gesendet";
+"Chat.composer.footer" = "Demo-Antworten bleiben lokal.";
 "Chat.composer.label" = "Nachricht an Runner AI";
-"Chat.composer.placeholder" = "Frag nach deinem Lauf …";
+"Chat.composer.placeholder" = "Frage stellen …";
 "Chat.context.local" = "Lokaler Lauf";
 "Chat.context.sample" = "Beispiellauf";
 "Chat.contextLoading" = "Dein letzter Lauf wird vorbereitet …";
@@ -83,7 +83,7 @@
 "Chat.title" = "Runner AI";
 "Chat.value.heartRate" = "%@ Schläge/min";
 "Chat.value.unavailable" = "Nicht aufgezeichnet";
-"Chat.welcome.body" = "Entdecke deine Leistung, gewinne Erkenntnisse und verstehe deinen letzten Lauf. Was möchtest du wissen?";
+"Chat.welcome.body" = "Tempo, Leistung und Tipps.";
 "Chat.welcome.title" = "Fragen zu deinem Lauf";
 "Chat.you" = "Du";
 "Common.Button.back.text" = "Zurück";

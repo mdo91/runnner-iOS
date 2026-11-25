@@ -8941,13 +8941,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Explore your performance, find your takeaways, and make sense of your last run. What would you like to know?"
+            "value": "Pace, performance, and next steps."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entdecke deine Leistung, gewinne Erkenntnisse und verstehe deinen letzten Lauf. Was möchtest du wissen?"
+            "value": "Tempo, Leistung und Tipps."
           }
         }
       }
@@ -9060,13 +9060,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask about your run…"
+            "value": "Ask a question…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frag nach deinem Lauf …"
+            "value": "Frage stellen …"
           }
         }
       }
@@ -9094,13 +9094,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demo responses · No messages are sent to a server"
+            "value": "Demo replies stay on this device."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demo-Antworten · Es werden keine Nachrichten an einen Server gesendet"
+            "value": "Demo-Antworten bleiben lokal."
           }
         }
       }
