@@ -33,18 +33,20 @@ import XCTest
 
   private func launch(
     scenario: String = "populated", chatScenario: String = "normal",
-    language: String = "en", largeText: Bool = false, reduceMotion: Bool = false
+    language: String = "en", largeText: Bool = false, reduceMotion: Bool = false,
+    setupFixture: Bool = false, expectProfile: Bool = false, units: String = "metric"
   ) {
     app = XCUIApplication()
     app.launchArguments = [
       "--ui-scenario", scenario, "-AppleLanguages", "(\(language))",
-      "-AppleLocale", language == "de" ? "de_DE" : "en_US",
+      "-AppleLocale", language == "de" ? "de_DE" : "en_US", "-units", units,
     ]
     app.launchEnvironment = [
       "RUNNER_TEST_ID": testID, "RUNNER_APPEARANCE": "dark",
       "RUNNER_LARGE_TEXT": largeText ? "1" : "0",
       "RUNNER_CHAT_SCENARIO": chatScenario,
       "RUNNER_CHAT_REDUCE_MOTION": reduceMotion ? "1" : "0",
+      "RUNNER_CHAT_SETUP_FIXTURE": setupFixture ? "1" : "0",
     ]
     app.launch()
     let ready = XCTNSPredicateExpectation(
@@ -54,7 +56,7 @@ import XCTest
     let chat = app.buttons["Chat"].firstMatch
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
     chat.tap()
-    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    XCTAssertTrue(element(expectProfile ? "chat.profile.age" : "chat.composer").waitForExistence(timeout: 5))
   }
 
   private func element(_ identifier: String) -> XCUIElement {
@@ -139,9 +141,112 @@ import XCTest
       .joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
+  private func accessibleText(_ target: XCUIElement) -> String {
+    ([target] + target.descendants(matching: .any).allElementsBoundByIndex)
+      .flatMap { [$0.label, $0.value as? String ?? ""] }
+      .joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  private func revealTranscriptControl(_ target: XCUIElement) {
+    let scroll = app.scrollViews["chat.transcript"]
+    XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+    for _ in 0..<12 {
+      let top = app.navigationBars.firstMatch.frame.maxY + 8
+      let prompts = app.scrollViews["chat.prompts"]
+      let composerTop = min(element("chat.composer").frame.minY,
+        prompts.exists ? prompts.frame.minY : .greatestFiniteMagnitude) - 12
+      let viewport = scroll.frame.intersection(app.windows.firstMatch.frame)
+      if target.exists {
+        let frame = target.frame
+        if frame.minY >= max(top, viewport.minY), frame.maxY <= min(composerTop, viewport.maxY),
+          target.isHittable
+        { return }
+        if frame.midY < max(top, viewport.minY) { scroll.swipeDown() }
+        else { scroll.swipeUp() }
+      } else { scroll.swipeUp() }
+    }
+    XCTAssertTrue(target.isHittable, "Expected the workout card control to scroll into view")
+  }
+
+  private func expandWorkoutDetails() {
+    let expand = element("chat.context.expand")
+    XCTAssertTrue(expand.waitForExistence(timeout: 5))
+    revealTranscriptControl(expand)
+    expand.tap()
+    XCTAssertTrue(element("chat.context.details").waitForExistence(timeout: 5))
+  }
+
   private func newChat() {
     app.buttons["chat.new"].tap()
     XCTAssertTrue(element("chat.empty.title").waitForExistence(timeout: 5))
+  }
+
+  func testHistoricalWorkoutStartsNewChatAndRestoresItsOwnSummary() {
+    launch()
+    XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:00"))
+    let originalTitle = choosePrompt("performance")
+    app.buttons["chat.send"].tap()
+    _ = waitForReply()
+    replaceDraft(with: "Keep this draft for the latest run")
+
+    app.buttons["chat.workouts"].tap()
+    let older = app.buttons["chat.workouts.run.00000000-0000-0000-0000-000000000002"]
+    XCTAssertTrue(older.waitForExistence(timeout: 5))
+    older.tap()
+    XCTAssertTrue(element("chat.empty.title").waitForExistence(timeout: 5))
+    XCTAssertEqual(userMessages.count, 0)
+    XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:30"))
+    XCTAssertEqual(composer.value as? String, composer.placeholderValue)
+    _ = choosePrompt("takeaways")
+    app.buttons["chat.send"].tap()
+    _ = waitForReply()
+
+    app.buttons["chat.history"].tap()
+    let saved = app.buttons.matching(identifier: "chat.history.row")
+    XCTAssertEqual(saved.count, 2)
+    saved.matching(NSPredicate(format: "label CONTAINS %@", originalTitle)).firstMatch.tap()
+    XCTAssertTrue((composer.value as? String ?? "").contains("Keep this draft"))
+    revealTranscriptControl(element("chat.context.metric.duration"))
+    XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:00"))
+    newChat()
+    XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:00"))
+  }
+
+  func testWorkoutPickerCancellationKeepsDraftAndEmptyHistoryIsExplained() {
+    launch()
+    replaceDraft(with: "Tell me about this run")
+    app.buttons["chat.workouts"].tap()
+    XCTAssertTrue(app.buttons["chat.workouts.cancel"].waitForExistence(timeout: 5))
+    app.buttons["chat.workouts.cancel"].tap()
+    XCTAssertTrue((composer.value as? String ?? "").contains("Tell me about this run"))
+    app.terminate()
+    launch(scenario: "empty")
+    app.buttons["chat.workouts"].tap()
+    XCTAssertTrue(element("chat.workouts.empty").waitForExistence(timeout: 5))
+    app.buttons["chat.workouts.cancel"].tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+  }
+
+  func testHeartRateZonesAreVisibleWithoutExpandingSummary() {
+    launch()
+    XCTAssertFalse(element("chat.context.details").exists)
+    let zones = element("chat.context.zones")
+    revealTranscriptControl(element("chat.context.zone.3"))
+    XCTAssertTrue(zones.exists)
+    XCTAssertTrue(accessibleText(zones).contains("bpm"))
+    XCTAssertTrue(element("chat.context.zones.coverage").exists)
+    XCTAssertFalse(element("chat.context.details").exists)
+  }
+
+  func testWorkoutPickerSupportsGermanLargeText() {
+    launch(language: "de", largeText: true)
+    app.buttons["chat.workouts"].tap()
+    let older = app.buttons["chat.workouts.run.00000000-0000-0000-0000-000000000002"]
+    XCTAssertTrue(older.waitForExistence(timeout: 5))
+    XCTAssertTrue(older.isHittable)
+    older.tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:30"))
   }
 
   func testSuggestedPromptsAreEditableAndProduceDistinctReplies() {
@@ -228,6 +333,114 @@ import XCTest
     XCTAssertFalse(responseText(waitForReply()).isEmpty)
   }
 
+  func testWorkoutCardShowsRecordedPaceGraphAndExpandableSummary() {
+    launch()
+    let context = element("chat.context")
+    XCTAssertTrue(context.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(context).contains("5.00 km"))
+    XCTAssertTrue(element("chat.context.chart").waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.context.chart.unavailable").exists)
+    XCTAssertFalse(element("chat.context.details").exists, "Detailed metrics start collapsed")
+
+    expandWorkoutDetails()
+    let heartRate = element("chat.context.metric.heartRate")
+    XCTAssertTrue(heartRate.exists)
+    XCTAssertTrue(accessibleText(heartRate).lowercased().contains("bpm"))
+    let energy = element("chat.context.metric.activeEnergy")
+    XCTAssertTrue(energy.exists)
+    XCTAssertTrue(accessibleText(energy).contains("382"))
+    XCTAssertTrue(accessibleText(energy).contains("kcal"))
+    XCTAssertTrue(element("chat.context.metric.elapsed").exists)
+    XCTAssertTrue(element("chat.context.splits").exists)
+
+    // Some devices record power/cadence and others do not. The populated
+    // fixture records power; cadence is deliberately absent and must not be invented.
+    let power = element("chat.context.metric.power")
+    if power.exists { XCTAssertTrue(accessibleText(power).contains("W")) }
+    XCTAssertTrue(accessibleText(element("chat.context.metric.cadence")).contains("Cadence unavailable"))
+    let expand = element("chat.context.expand")
+    revealTranscriptControl(expand)
+    expand.tap()
+    XCTAssertTrue(element("chat.context.details").waitForNonExistence(timeout: 5))
+    XCTAssertTrue(element("chat.context.chart").exists)
+  }
+
+  func testCadenceMatchesAcrossHistoryWorkoutSummaryAndChat() {
+    launch(scenario: "cadence")
+    expandWorkoutDetails()
+    let chatCadence = element("chat.context.metric.cadence")
+    XCTAssertTrue(chatCadence.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(chatCadence).contains("171 spm"))
+    let activeCalories = accessibleText(element("chat.context.metric.activeEnergy"))
+    let totalCalories = accessibleText(element("chat.context.metric.totalEnergy"))
+    XCTAssertTrue(activeCalories.contains("Active calories") && activeCalories.contains("287 kcal"))
+    XCTAssertTrue(totalCalories.contains("Total calories") && totalCalories.contains("331.96 kcal"))
+
+    app.buttons["Latest"].firstMatch.tap()
+    let summary = element("run.averageCadence")
+    XCTAssertTrue(summary.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(element("run.energy")).contains("287 kcal"))
+    XCTAssertTrue(accessibleText(element("run.totalEnergy")).contains("331.96 kcal"))
+    XCTAssertTrue(accessibleText(summary).contains("171 spm"))
+
+    app.buttons["History"].firstMatch.tap()
+    let latest = app.buttons["history.run.00000000-0000-0000-0000-000000000001"]
+    let older = app.buttons["history.run.00000000-0000-0000-0000-000000000002"]
+    XCTAssertTrue(latest.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(latest).contains("171 spm"))
+    XCTAssertTrue(accessibleText(older).contains("168 spm"))
+    let history = app.scrollViews.firstMatch
+    for _ in 0..<5 where !older.isHittable { history.swipeUp() }
+    XCTAssertTrue(older.isHittable)
+    older.tap()
+    XCTAssertTrue(app.navigationBars["Run Details"].waitForExistence(timeout: 5))
+    XCTAssertTrue(summary.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(summary).contains("168 spm"))
+  }
+
+  func testWorkoutCardUsesImperialDistanceAndPaceWithCanonicalHeartRateAndEnergy() {
+    launch(units: "imperial")
+    let context = element("chat.context")
+    XCTAssertTrue(context.waitForExistence(timeout: 5))
+    let summary = accessibleText(context)
+    XCTAssertTrue(summary.contains("3.11 mi"), "The five-kilometer fixture should display in miles")
+    XCTAssertTrue(summary.contains("/mi"), "Pace and graph units should follow the selected unit system")
+    XCTAssertTrue(element("chat.context.chart").exists)
+    expandWorkoutDetails()
+    XCTAssertTrue(accessibleText(element("chat.context.metric.heartRate")).lowercased().contains("bpm"))
+    XCTAssertTrue(accessibleText(element("chat.context.metric.activeEnergy")).contains("382"))
+    XCTAssertTrue(accessibleText(element("chat.context.metric.activeEnergy")).contains("kcal"))
+    XCTAssertTrue(element("chat.context.splits").exists)
+  }
+
+  func testPartialWorkoutUsesChartFallbackAndKeepsAvailableEnergy() {
+    launch(scenario: "partial")
+    XCTAssertTrue(element("chat.context").waitForExistence(timeout: 5))
+    XCTAssertTrue(element("chat.context.chart.unavailable").waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.context.chart").exists, "No pace samples may be invented from a missing distance")
+    expandWorkoutDetails()
+    XCTAssertTrue(element("chat.context.metric.activeEnergy").exists)
+    XCTAssertTrue(accessibleText(element("chat.context.metric.activeEnergy")).contains("382"))
+    XCTAssertTrue(accessibleText(element("chat.context.metric.totalEnergy")).contains("Not recorded"))
+    XCTAssertFalse(element("chat.context.splits").exists)
+  }
+
+  func testGermanLargeTextWorkoutCardCanExpandAndReadRecordedDetails() throws {
+    launch(language: "de", largeText: true, reduceMotion: true)
+    XCTAssertTrue(element("chat.context.chart").waitForExistence(timeout: 5))
+    expandWorkoutDetails()
+    let heartRate = element("chat.context.metric.heartRate")
+    XCTAssertTrue(heartRate.exists)
+    XCTAssertTrue(accessibleText(heartRate).lowercased().contains("herzfrequenz"))
+    revealTranscriptControl(heartRate)
+    try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription])
+    let energy = element("chat.context.metric.activeEnergy")
+    XCTAssertTrue(energy.exists)
+    revealTranscriptControl(energy)
+    XCTAssertTrue(energy.isHittable)
+    XCTAssertTrue(element("chat.context.splits").exists)
+  }
+
   func testStopAndRetryKeepOneUserTurn() {
     launch(chatScenario: "slow")
     _ = choosePrompt("improvements")
@@ -287,5 +500,110 @@ import XCTest
     jump.tap()
     XCTAssertTrue(jump.waitForNonExistence(timeout: 5))
     XCTAssertTrue(latestResponse.isHittable)
+  }
+
+  private func revealSetupControl(_ target: XCUIElement) {
+    // A presented sheet leaves the transcript in the accessibility tree behind it.
+    let scroll = app.scrollViews.element(boundBy: max(0, app.scrollViews.count - 1))
+    for _ in 0..<8 {
+      let top = app.navigationBars.allElementsBoundByIndex.last?.frame.maxY
+        ?? app.windows.firstMatch.frame.minY
+      let save = app.buttons["chat.profile.save"]
+      let bottom = save.exists ? save.frame.minY : scroll.frame.maxY - 12
+      if target.exists {
+        let frame = target.frame
+        if frame.minY >= top + 8, frame.maxY <= bottom - 8, target.isHittable { return }
+        let moveDown = frame.minY < top + 8
+        let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: moveDown ? 0.3 : 0.75))
+        let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: moveDown ? 0.7 : 0.3))
+        start.press(forDuration: 0.05, thenDragTo: end)
+      } else {
+        scroll.swipeUp()
+      }
+    }
+    XCTAssertTrue(target.isHittable)
+  }
+
+  private func profileWheel(_ identifier: String) -> XCUIElement {
+    let picker = element(identifier)
+    return picker.elementType == .pickerWheel ? picker : picker.pickerWheels.firstMatch
+  }
+
+  func testFirstChatCollectsNativeProfileWheelsAndExplicitConsent() {
+    launch(setupFixture: true, expectProfile: true)
+    XCTAssertFalse(element("chat.composer").exists)
+    let age = profileWheel("chat.profile.age")
+    XCTAssertTrue(age.exists)
+    let profileScreenshot = XCTAttachment(screenshot: app.screenshot())
+    profileScreenshot.name = "First-chat native profile wheels (fixture data)"
+    profileScreenshot.lifetime = .keepAlways
+    add(profileScreenshot)
+    age.adjust(toPickerWheelValue: "35 years")
+    let gender = profileWheel("chat.profile.gender")
+    revealSetupControl(gender)
+    gender.adjust(toPickerWheelValue: "Non-binary")
+    XCTAssertEqual(gender.value as? String, "Non-binary")
+    let height = profileWheel("chat.profile.heightCm")
+    revealSetupControl(height)
+    height.adjust(toPickerWheelValue: "180 cm")
+    let heightUnits = element("chat.profile.heightUnit")
+    revealSetupControl(heightUnits)
+    heightUnits.buttons["ft + in"].tap()
+    XCTAssertTrue(profileWheel("chat.profile.heightFeet").exists)
+    XCTAssertTrue(profileWheel("chat.profile.heightInches").exists)
+    heightUnits.buttons["cm"].tap()
+    XCTAssertTrue((profileWheel("chat.profile.heightCm").value as? String ?? "").contains("180"))
+    let weight = profileWheel("chat.profile.weightKg")
+    revealSetupControl(weight)
+    weight.adjust(toPickerWheelValue: "75 kg")
+    let weightUnits = element("chat.profile.weightUnit")
+    revealSetupControl(weightUnits)
+    weightUnits.buttons["lb"].tap()
+    XCTAssertTrue(profileWheel("chat.profile.weightLb").exists)
+    weightUnits.buttons["kg"].tap()
+    XCTAssertTrue((profileWheel("chat.profile.weightKg").value as? String ?? "").contains("75"))
+    app.buttons["chat.profile.save"].tap()
+    XCTAssertTrue(app.buttons["chat.consent.accept"].waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.composer").exists)
+    app.buttons["chat.consent.accept"].tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    _ = choosePrompt("performance")
+    app.buttons["chat.send"].tap()
+    _ = waitForReply()
+    XCTAssertEqual(userMessages.count, 1)
+  }
+
+  func testSetupCancellationAndSavedProfileDoNotCauseRepeatedPrompts() {
+    launch(setupFixture: true, expectProfile: true)
+    app.buttons["chat.profile.cancel"].tap()
+    XCTAssertFalse(element("chat.composer").exists)
+    let setup = app.buttons["chat.setup.start"]
+    XCTAssertTrue(setup.waitForExistence(timeout: 5))
+    revealSetupControl(setup)
+    setup.tap()
+    XCTAssertTrue(app.buttons["chat.profile.save"].waitForExistence(timeout: 5))
+    let unsetGender = profileWheel("chat.profile.gender")
+    XCTAssertTrue(unsetGender.exists)
+    XCTAssertEqual(unsetGender.value as? String, "Not set")
+    app.buttons["chat.profile.save"].tap()
+    XCTAssertTrue(app.buttons["chat.consent.cancel"].waitForExistence(timeout: 5))
+    app.buttons["chat.consent.cancel"].tap()
+    XCTAssertFalse(element("chat.composer").exists)
+    let review = app.buttons["chat.consent.review"]
+    XCTAssertTrue(review.waitForExistence(timeout: 5))
+    revealSetupControl(review)
+    review.tap()
+    XCTAssertTrue(app.buttons["chat.consent.accept"].waitForExistence(timeout: 5))
+    app.buttons["chat.consent.accept"].tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    app.buttons["Latest"].firstMatch.tap()
+    app.buttons["Chat"].firstMatch.tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["chat.profile.cancel"].exists)
+    XCTAssertFalse(app.buttons["chat.consent.accept"].exists)
+    app.terminate()
+    launch(setupFixture: true)
+    XCTAssertFalse(app.buttons["chat.profile.cancel"].exists)
+    XCTAssertFalse(app.buttons["chat.consent.accept"].exists)
   }
 }

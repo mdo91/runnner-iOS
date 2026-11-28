@@ -30,7 +30,7 @@ import XCTest
   }
   @discardableResult private func launch(
     _ scenario: String = "populated", appearance: String = "light", largeText: Bool = false,
-    language: String = "en"
+    language: String = "en", waitForFixtureAnalytics: Bool = true
   ) -> XCUIApplication {
     app = XCUIApplication()
     app.launchArguments = [
@@ -46,6 +46,7 @@ import XCTest
       return app
     }
     XCTAssertTrue(app.buttons[language == "de" ? "Aktivität" : "Activity"].firstMatch.waitForExistence(timeout: 15))
+    guard waitForFixtureAnalytics else { return app }
     let ready = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "exists == true AND value == %@", "Fixtures ready"),
       object: app.buttons["navigation.settings"])
@@ -108,8 +109,10 @@ import XCTest
     app.buttons["onboarding.connectHealth"].tap()
     XCTAssertTrue(app.buttons["navigation.settings"].waitForExistence(timeout: 15))
     app.buttons["navigation.settings"].tap()
-    reveal(app.switches["settings.aiConsent"])
-    XCTAssertEqual(app.switches["settings.aiConsent"].value as? String, "0")
+    XCTAssertFalse(app.switches["settings.aiConsent"].exists)
+    let chatConsent = app.switches["settings.chatConsent"]
+    reveal(chatConsent)
+    XCTAssertEqual(chatConsent.value as? String, "0")
   }
 
   func testOnboardingUnsupportedLanguageFallsBackToEnglish() {
@@ -154,8 +157,6 @@ import XCTest
     try capture("05-activity")
     reveal(app.buttons["goal.add"])
     try capture("05-goals")
-    tab("Trends")
-    try capture("06-trends")
     tab(de ? "Aktuell" : "Latest")
     reveal(app.buttons["run.createPhoto"], towardTop: true)
     openRunPhoto()
@@ -245,14 +246,6 @@ import XCTest
     }
     XCTAssertTrue(element.exists && element.isHittable, "Could not reveal \(element)")
   }
-  private func openDashboard() {
-    tab("Latest")
-    app.buttons["navigation.settings"].tap()
-    let connect = app.buttons["settings.dashboard"]
-    reveal(connect)
-    connect.tap()
-    XCTAssertTrue(app.textFields["dashboard.code"].waitForExistence(timeout: 5))
-  }
   private func openRunPhoto() {
     let button = app.buttons["run.createPhoto"]
     reveal(button)
@@ -341,13 +334,10 @@ import XCTest
     XCTAssertGreaterThanOrEqual(photo.frame.height, 44)
     assertDarkTabBar()
     captureDashboard("latest")
-    for (name, label) in [("Activity", "Every run adds up"), ("Trends", "Built one run at a time")]
-    {
-      tab(name)
-      XCTAssertTrue(app.descendants(matching: .any)[label].firstMatch.waitForExistence(timeout: 5))
-      assertDarkTabBar()
-      captureDashboard(name.lowercased())
-    }
+    tab("Activity")
+    XCTAssertTrue(app.descendants(matching: .any)["Every run adds up"].firstMatch.waitForExistence(timeout: 5))
+    assertDarkTabBar()
+    captureDashboard("activity")
     tab("History")
     let journal = app.staticTexts["Run journal"]
     XCTAssertTrue(journal.waitForExistence(timeout: 5))
@@ -383,7 +373,7 @@ import XCTest
         bounds = bar.frame
       } else {
         // iPad exposes its top tabs as buttons rather than a TabBar element.
-        let tabs = ["Latest", "History", "Activity", "Trends"].map {
+        let tabs = ["Latest", "History", "Activity", "Chat"].map {
           self.app.buttons[$0].firstMatch
         }
         guard tabs.allSatisfy({ $0.exists }) else { return false }
@@ -873,9 +863,38 @@ import XCTest
     XCTAssertTrue(app.buttons["run.createPhoto"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.alerts["Image shared"].exists)
   }
+  func testLatestOffersAppleHealthConnectionOnFirstUse() {
+    launch("empty")
+    XCTAssertTrue(app.buttons["latest.connectHealth"].waitForExistence(timeout: 5))
+  }
+
+  func testLatestDoesNotOfferAppleHealthConnectionAfterPreviousSetup() {
+    launch("health-connected-empty")
+    XCTAssertTrue(app.descendants(matching: .any)["latest.emptyHealth"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["latest.refreshHealth"].exists)
+    XCTAssertFalse(app.buttons["latest.connectHealth"].exists)
+    XCTAssertFalse(app.buttons["Connect Apple Health"].exists)
+  }
+
+  func testLatestShowsSavedWorkoutBeforeAnalyticsOnColdRelaunch() {
+    launch("health-connected-cached", waitForFixtureAnalytics: false)
+    let summary = app.descendants(matching: .any)["run.summary"].firstMatch
+    let settings = app.buttons["navigation.settings"]
+    XCTAssertTrue(summary.waitForExistence(timeout: 5))
+    XCTAssertEqual(settings.value as? String, "Loading fixtures")
+
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(summary.waitForExistence(timeout: 5))
+    XCTAssertEqual(settings.value as? String, "Loading fixtures")
+    XCTAssertFalse(app.buttons["latest.connectHealth"].exists)
+    XCTAssertFalse(app.descendants(matching: .any)["latest.loadingHealth"].exists)
+  }
+
   func testNavigationAndActivityCheckpointRegression() {
     launch()
-    for name in ["History", "Activity", "Trends", "Chat", "Latest"] { tab(name) }
+    XCTAssertFalse(app.buttons["Trends"].exists)
+    for name in ["History", "Activity", "Chat", "Latest"] { tab(name) }
     for _ in 0..<3 {
       tab("Activity")
       XCTAssertEqual(app.staticTexts["activity.total"].label, "3 runs")
@@ -920,31 +939,14 @@ import XCTest
     tab("Activity")
     assertDarkTabBar()
   }
-  func testDashboardReviewAndApproval() {
-    launch()
-    openDashboard()
-    XCTAssertFalse(app.buttons["dashboard.review"].isEnabled)
-    app.textFields["dashboard.code"].tap()
-    app.textFields["dashboard.code"].typeText("ABCDEF1234\n")
-    app.buttons["dashboard.review"].tap()
-    let approve = app.buttons["dashboard.approve"]
-    reveal(approve)
-    XCTAssertTrue(app.staticTexts["Simulator Safari · Fixture browser"].exists)
-    approve.tap()
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-  }
-  func testFixtureConsentAnalysisAndCloudDeleteStayIsolated() {
+  func testFixtureCloudDeleteKeepsLocalRunsWithoutReportGeneration() {
     launch()
     app.buttons["navigation.settings"].tap()
     let adult = app.switches["settings.adult"]
     reveal(adult)
     adult.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     XCTAssertEqual(adult.value as? String, "1")
-    let consent = app.switches["settings.aiConsent"]
-    reveal(consent)
-    XCTAssertTrue(consent.isEnabled)
-    consent.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-    XCTAssertEqual(consent.value as? String, "1")
+    XCTAssertFalse(app.switches["settings.aiConsent"].exists)
     reveal(app.buttons["settings.deleteCloudHistory"])
     app.buttons["settings.deleteCloudHistory"].tap()
     let confirm = app.buttons["settings.confirmDeleteCloudHistory"].firstMatch
@@ -952,42 +954,9 @@ import XCTest
     confirm.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     app.buttons["settings.done"].tap()
-    reveal(app.buttons["run.analyze"])
-    app.buttons["run.analyze"].tap()
+    XCTAssertFalse(app.buttons["run.analyze"].exists)
     tab("Activity")
     XCTAssertEqual(app.staticTexts["activity.total"].label, "3 runs")
-  }
-  func testDashboardExpiryAndReviewRetry() {
-    launch("dashboard-expired")
-    openDashboard()
-    app.textFields["dashboard.code"].tap()
-    app.textFields["dashboard.code"].typeText("ABCDEF1234\n")
-    app.buttons["dashboard.review"].tap()
-    XCTAssertTrue(app.staticTexts["dashboard.message"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.staticTexts["dashboard.message"].label.contains("expired"))
-    app.terminate()
-    launch("dashboard-review-failure")
-    openDashboard()
-    app.textFields["dashboard.code"].tap()
-    app.textFields["dashboard.code"].typeText("ABCDEF1234\n")
-    app.buttons["dashboard.review"].tap()
-    XCTAssertTrue(app.staticTexts["dashboard.message"].waitForExistence(timeout: 5))
-    app.buttons["dashboard.review"].tap()
-    reveal(app.buttons["dashboard.approve"])
-  }
-  func testDashboardApprovalRetry() {
-    launch("dashboard-approval-failure")
-    openDashboard()
-    app.textFields["dashboard.code"].tap()
-    app.textFields["dashboard.code"].typeText("ABCDEF1234\n")
-    app.buttons["dashboard.review"].tap()
-    reveal(app.buttons["dashboard.approve"])
-    app.buttons["dashboard.approve"].tap()
-    reveal(app.staticTexts["dashboard.message"])
-    waitForLabel(app.staticTexts["dashboard.message"], containing: "Approval could not finish")
-    reveal(app.buttons["dashboard.approve"])
-    app.buttons["dashboard.approve"].tap()
-    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
   }
   func testAccessibilityAudit() throws {
     launch("empty")
@@ -1123,7 +1092,7 @@ import XCTest
       app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'goal.edit.'")).firstMatch
         .exists)
   }
-  func testZonesAndCompleteVersusIncompleteLoad() {
+  func testHeartRateZoneSettings() {
     launch()
     app.buttons["navigation.settings"].tap()
     reveal(app.buttons["settings.zones"])
@@ -1144,35 +1113,10 @@ import XCTest
     XCTAssertTrue(app.buttons["zones.save"].waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 10))
     app.buttons["settings.done"].tap()
-    tab("Trends")
-    XCTAssertTrue(app.staticTexts["load.total.7"].waitForExistence(timeout: 10))
-    reveal(app.staticTexts["load.total.7"])
-    waitForLabel(app.staticTexts["load.total.7"], containing: " effort")
-    reveal(app.staticTexts["Zone 3"], towardTop: true)
-    XCTAssertTrue(app.otherElements["zones.total.3"].exists || app.staticTexts["Zone 3"].exists)
-    app.terminate()
-    launch("partial")
-    tab("Trends")
-    XCTAssertTrue(app.staticTexts["load.total.7"].waitForExistence(timeout: 10))
-    reveal(app.staticTexts["load.total.7"])
-    waitForLabel(app.staticTexts["load.total.7"], containing: "unavailable")
+    XCTAssertTrue(app.navigationBars["Latest Run"].waitForExistence(timeout: 5))
   }
-  func testBestEffortExclusionAndRepeatedRouteNavigation() {
+  func testRepeatedRouteNavigation() {
     launch("repeated-route")
-    tab("Trends")
-    reveal(app.staticTexts["bests.annual"])
-    XCTAssertEqual(app.staticTexts["bests.annual"].label, "2026 best: 25:00")
-    XCTAssertTrue(app.buttons["bests.year"].exists)
-    reveal(app.buttons["bests.rank.1"])
-    let original = app.buttons["bests.rank.1"].label
-    app.buttons["bests.exclude.1"].tap()
-    XCTAssertNotEqual(app.buttons["bests.rank.1"].label, original)
-    app.buttons["bests.restore"].tap()
-    XCTAssertEqual(app.buttons["bests.rank.1"].label, original)
-    app.buttons["bests.rank.1"].tap()
-    XCTAssertEqual(app.staticTexts["explorer.count"].label, "1 run")
-    app.buttons["explorer.done"].tap()
-    tab("Latest")
     reveal(app.buttons["route.runs"])
     XCTAssertEqual(app.staticTexts["route.completions"].label, "9 completions")
     app.buttons["route.runs"].tap()
@@ -1181,7 +1125,7 @@ import XCTest
   }
   func testAppOwnedScreenAccessibility() throws {
     launch("empty")
-    for name in ["Latest", "History", "Trends", "Chat"] {
+    for name in ["Latest", "History", "Chat"] {
       tab(name)
       waitForUnobscuredScreen()
       try app.performAccessibilityAudit(for: [

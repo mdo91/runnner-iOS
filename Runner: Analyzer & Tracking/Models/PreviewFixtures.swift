@@ -6,7 +6,11 @@
   enum PreviewFixtures {
     static var enabled: Bool { AppRuntime.isFixture }
     @MainActor static func install(in context: ModelContext) throws {
-      guard AppRuntime.scenario != "empty" else { return }
+      let scenario = AppRuntime.scenario
+      if scenario == "health-connected-empty" || scenario == "health-connected-cached" {
+        AppRuntime.defaults.set(true, forKey: "healthRequested")
+      }
+      guard scenario != "empty", scenario != "health-connected-empty" else { return }
       for (index, day) in [1, 3, 6, 12, 20, 28, 50, 100, 200].enumerated() {
         let start = AppRuntime.calendar.date(byAdding: .day, value: -day, to: AppRuntime.now)!
           .addingTimeInterval(-3600)
@@ -40,7 +44,7 @@
             TimedValue(start: value.start, value: base + sin(Double(i) / 20) * amplitude)
           }
         }
-        let run = RunData(
+        var run = RunData(
           id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 1))!,
           start: start, end: start.addingTimeInterval(active + pauseSeconds), duration: active,
           distanceMeters: partial && index == 0 ? nil : 5000, activeEnergyKcal: 382 + Double(index),
@@ -64,6 +68,22 @@
               "HKQuantityTypeIdentifierRunningGroundContactTime": samples(0.24, amplitude: 0.01),
               "HKQuantityTypeIdentifierRunningVerticalOscillation": samples(0.08, amplitude: 0.005),
             ])
+        if !partial || index != 0 {
+          run.totalEnergyKcal = 423 + Double(index)
+        }
+        if AppRuntime.scenario == "cadence" {
+          if index == 0 {
+            run.activeEnergyKcal = 287
+            run.totalEnergyKcal = 331.96
+            run.dynamics["HKQuantityTypeIdentifierStepCount"] = (0..<25).map { minute in
+              TimedValue(start: start.addingTimeInterval(Double(minute) * 60),
+                end: start.addingTimeInterval(Double(minute + 1) * 60), value: minute < 8 ? 172 : 171)
+            }
+          } else if index == 1 {
+            run.averageCadenceStepsPerMinute = 168
+          }
+        }
+        run.importedAt = run.end
         let row = try RecordedRun(run)
         if AppRuntime.scenario == "store" && index == 0 {
           let de = AppLanguage.current == .german

@@ -11,6 +11,8 @@ struct SettingsScreen: View {
   @EnvironmentObject private var account: AccountManager
   @EnvironmentObject private var historySync: HistorySyncManager
   @EnvironmentObject private var chat: ChatModel
+  @EnvironmentObject private var chatProfile: ChatProfileStore
+  @State private var chatSettingsSheet: ChatSettingsSheet?
   @AppStorage("units") private var units = "metric"
   @State private var targetError: String?
   @State private var deleteAccount = false
@@ -18,8 +20,6 @@ struct SettingsScreen: View {
   @State private var clearLocal = false
   @State private var clearCloud = false
   @State private var showOnboarding = false
-  @State private var connectDashboard = false
-  private let dashboardService: any DashboardLinkServicing = AppRuntime.dashboardService()
   var body: some View {
     NavigationStack {
       Form {
@@ -42,43 +42,50 @@ struct SettingsScreen: View {
         }
         Section {
           SettingsHeading("Common.Copy.privateByChoice.text".localized)
-          if account.signedIn {
+          if account.isRestoring {
+            ProgressView("Chat.auth.restoring".localized)
+          } else if account.signedIn {
             Label("SettingsScreen.Copy.signedInWithApple.text".localized, systemImage: "checkmark.circle.fill").foregroundStyle(
               .green)
-            Button("Common.Copy.signOut.text".localized) { account.signOut() }
+            Button("Common.Copy.signOut.text".localized) { account.signOut() }.disabled(account.isWorking)
           } else {
             SignInWithAppleButton(
               .signIn, onRequest: { account.prepare($0) },
               onCompletion: { result in Task { await account.finish(result) } }
             ).signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black).frame(height: 48)
               .disabled(
-                !AccountManager.configured)
+                !AccountManager.configured || account.isWorking || account.isRestoring)
           }
           Toggle("SettingsScreen.Copy.iAm18OrOlder.text".localized, isOn: $account.adultConfirmed).onChange(
             of: account.adultConfirmed
           ) { _, value in
             AppRuntime.defaults.set(value, forKey: "adultConfirmed")
-            if !value { account.setConsent(false) }
+            if !value {
+              chat.stop()
+              chatProfile.withdrawConsent()
+              if let uid = account.userID { APIClient.scheduleChatDataDeletion(uid: uid) }
+            }
           }.accessibilityIdentifier("settings.adult")
-          Toggle(
-            "Common.Copy.allowAIAnalysis.text".localized,
-            isOn: Binding(get: { account.consent }, set: { account.setConsent($0) })
-          ).disabled(!account.signedIn || !account.adultConfirmed)
-            .accessibilityIdentifier("settings.aiConsent")
-          Text(
-            "SettingsScreen.Copy.withYourPermissionRunnerSendsNumericalRunSummariesSplits.text".localized
-          ).font(.footnote)
-          Text(
-            "SettingsScreen.Copy.theLatestRunIsAnalyzedAutomaticallyThenNewRuns.text".localized
-          ).font(.footnote)
-          Text(
-            "SettingsScreen.Copy.upTo3CompletedRunAnalysesPerDayYour.text".localized
-          ).font(.caption).foregroundStyle(RunnerStyle.muted)
           if let message = account.message { Text(message).font(.footnote) }
-        } footer: {
-          Text(
-            "SettingsScreen.Copy.aIFeedbackIsAdultFitnessCoachingNotMedicalDiagnosis.text".localized
-          ).foregroundStyle(RunnerStyle.muted)
+        }
+        Section {
+          SettingsHeading("Chat.settings.title".localized)
+          Button("Chat.settings.profile".localized) { chatSettingsSheet = .profile }
+            .disabled(!account.signedIn).accessibilityIdentifier("settings.chatProfile")
+          Toggle("Chat.settings.consent".localized, isOn: Binding(
+            get: { chatProfile.isReady },
+            set: { enabled in
+              if enabled { chatSettingsSheet = chatProfile.profile == nil ? .profile : .consent }
+              else {
+                chat.stop()
+                chatProfile.withdrawConsent()
+                if let uid = account.userID { APIClient.scheduleChatDataDeletion(uid: uid) }
+              }
+            }))
+            .disabled(!account.signedIn || account.isRestoring)
+            .accessibilityIdentifier("settings.chatConsent")
+          Text("Chat.settings.sharing".localized).font(.footnote)
+          Text("Chat.settings.limits".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
         }
         Section {
           SettingsHeading("Common.Copy.cloudHistory.text".localized)
@@ -114,9 +121,6 @@ struct SettingsScreen: View {
             .disabled(
               !account.signedIn || !historySync.enabled || health.isSyncing || historySync.isSyncing
                 || historySync.changingConsent)
-          Button("Common.Copy.connectDashboard.text".localized) { connectDashboard = true }.disabled(!account.signedIn)
-            .accessibilityIdentifier("settings.dashboard")
-          if let url = dashboardService.dashboardURL { Link("Common.Copy.openDashboard.text".localized, destination: url) }
         } footer: {
           Text(
             "SettingsScreen.Copy.onlyRunsAvailableThroughAppleHealthOnThisPhone.text".localized
@@ -159,8 +163,9 @@ struct SettingsScreen: View {
     ) {
       Button("Common.Copy.clearLocalData.text".localized, role: .destructive) {
         chat.clearLocalData()
+        chatProfile.clearLocalData()
+        if let uid = account.userID { APIClient.scheduleChatDataDeletion(uid: uid) }
         do {
-          account.setConsent(false)
           historySync.pauseOnDevice()
           try context.delete(model: ChatMessage.self)
           try context.delete(model: ChatConversation.self)
@@ -181,7 +186,24 @@ struct SettingsScreen: View {
       )
     }
     .fullScreenCover(isPresented: $showOnboarding) { OnboardingView { showOnboarding = false } }
-    .sheet(isPresented: $connectDashboard) { DashboardConnectScreen(service: dashboardService) }
+    .sheet(item: $chatSettingsSheet) { sheet in
+      switch sheet {
+      case .profile:
+        ChatProfileSetupView(initialProfile: chatProfile.profile) { profile in
+          chatProfile.save(profile: profile)
+          account.adultConfirmed = true
+          AppRuntime.defaults.set(true, forKey: "adultConfirmed")
+          chatSettingsSheet = chatProfile.isReady ? nil : .consent
+        } onCancel: { chatSettingsSheet = nil }
+      case .consent:
+        ChatConsentView {
+          chatProfile.acceptConsent()
+          account.adultConfirmed = true
+          AppRuntime.defaults.set(true, forKey: "adultConfirmed")
+          chatSettingsSheet = nil
+        } onCancel: { chatSettingsSheet = nil }
+      }
+    }
     .confirmationDialog(
       "SettingsScreen.Copy.deleteUploadedHistoryAndRoutes.text".localized, isPresented: $clearCloud, titleVisibility: .visible
     ) {
@@ -190,27 +212,30 @@ struct SettingsScreen: View {
       }.accessibilityIdentifier("settings.confirmDeleteCloudHistory")
     } message: {
       Text(
-        "SettingsScreen.Copy.thisRemovesDashboardHistoryAndRoutesFromTheDatabase.text".localized
+        "SettingsScreen.Copy.deleteUploadedHistoryDetail.text".localized
       )
     }
     .sheet(isPresented: $deleteAccount) {
       VStack(spacing: 24) {
         Text("SettingsScreen.Copy.deleteYourCloudAccount.text".localized).font(.title2.bold())
         Text(
-          "SettingsScreen.Copy.yourSyncedHistoryGPSRoutesCloudAnalysesDashboardSessions.text".localized
+          "SettingsScreen.Copy.deleteCloudAccountDetail.text".localized
         ).multilineTextAlignment(.center)
         SignInWithAppleButton(
           .continue, onRequest: { account.prepare($0, deleting: true) },
           onCompletion: { result in
             Task {
               await account.finish(result)
-              if !account.signedIn { deleteAccount = false }
+              if account.deletedUserID != nil { deleteAccount = false }
             }
           }
         ).signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black).frame(height: 50)
+          .disabled(account.isWorking)
+        if account.isWorking { ProgressView() }
         if let message = account.message { Text(message).font(.footnote) }
-        Button("Common.Copy.cancel.text".localized) { deleteAccount = false }
+        Button("Common.Copy.cancel.text".localized) { deleteAccount = false }.disabled(account.isWorking)
       }.padding(28).presentationDetents([.medium])
+        .interactiveDismissDisabled(account.isWorking)
     }
   }
 
@@ -224,4 +249,9 @@ private struct SettingsHeading: View {
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader).listRowSeparator(.hidden)
   }
+}
+
+private enum ChatSettingsSheet: String, Identifiable {
+  case profile, consent
+  var id: String { rawValue }
 }

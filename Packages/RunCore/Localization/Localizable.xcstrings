@@ -1,6 +1,74 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ContentView.Copy.noRunsFound.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No runs found"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Läufe gefunden"
+          }
+        }
+      }
+    },
+    "ContentView.Copy.couldNotRefreshRuns.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t refresh runs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läufe konnten nicht aktualisiert werden"
+          }
+        }
+      }
+    },
+    "ContentView.Copy.retryHealthRefresh.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try checking for runs again. You can review Health access in Settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche erneut nach Läufen. Den Zugriff auf Health kannst du in den Einstellungen prüfen."
+          }
+        }
+      }
+    },
+    "ContentView.Copy.checkForRuns.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for runs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Läufen suchen"
+          }
+        }
+      }
+    },
     "ContentView.Copy.findingYourLatestRun.text": {
       "extractionState": "manual",
       "localizations": {
@@ -273,19 +341,19 @@
         }
       }
     },
-    "HistorySyncManager.Copy.historySyncIsPausedSavedDashboardHistoryRemainsAvailable.text": {
+    "HistorySyncManager.Copy.historySyncIsPausedSavedHistoryRemainsAvailable.text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "History sync is paused. Saved dashboard history remains available."
+            "value": "History sync is paused. Your local runs are still available."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Verlaufssynchronisierung ist pausiert. Gespeicherte Dashboard-Daten bleiben verfügbar."
+            "value": "Die Verlaufssynchronisierung ist pausiert. Deine lokalen Läufe sind weiterhin verfügbar."
           }
         }
       }
@@ -524,176 +592,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Anmeldung wurde nicht abgeschlossen. Du kannst deine gemessenen Werte weiter nutzen."
-          }
-        }
-      }
-    },
-    "DashboardConnectionModel.Copy.thisCodeCouldNotBeReviewedCheckYourConnection.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This code could not be reviewed. Check your connection or request a new code in the browser."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Code konnte nicht geprüft werden. Prüfe deine Verbindung oder fordere im Browser einen neuen Code an."
-          }
-        }
-      }
-    },
-    "DashboardConnectionModel.Copy.approvalCouldNotFinishCheckYourConnectionOrRequest.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approval could not finish. Check your connection or request a new code."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Freigabe konnte nicht abgeschlossen werden. Prüfe deine Verbindung oder fordere einen neuen Code an."
-          }
-        }
-      }
-    },
-    "DashboardConnectionModel.Copy.thisCodeHasExpiredRequestANewCodeIn.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This code has expired. Request a new code in the browser."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Code ist abgelaufen. Fordere im Browser einen neuen Code an."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.signInAndEnableAIAnalysisInSettings.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in and enable AI analysis in Settings."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich an und aktiviere die KI-Analyse in den Einstellungen."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.todaySAnalysisLimitHasBeenReachedYourMeasured.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's analysis limit has been reached. Your measured stats remain available."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das heutige Analyselimit ist erreicht. Deine gemessenen Werte bleiben verfügbar."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.thisRunIsAlreadyBeingAnalyzedTryAgainShortly.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This run is already being analyzed. Try again shortly."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Lauf wird bereits analysiert. Versuche es gleich noch einmal."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.pleaseSignInAgainToUseAIAnalysis.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please sign in again to use AI analysis."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich erneut an, um die KI-Analyse zu nutzen."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.analysisIsTemporarilyUnavailableYourMeasuredStatsRemainAvailable.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analysis is temporarily unavailable. Your measured stats remain available."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Analyse ist vorübergehend nicht verfügbar. Deine gemessenen Werte bleiben verfügbar."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.theAnalysisCouldNotBeVerifiedYourMeasuredStats.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The analysis could not be verified. Your measured stats remain available."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Analyse konnte nicht überprüft werden. Deine gemessenen Werte bleiben verfügbar."
-          }
-        }
-      }
-    },
-    "AnalysisManager.Copy.youAppearToBeOfflineYourMeasuredStatsRemain.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You appear to be offline. Your measured stats remain available."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du scheinst offline zu sein. Deine gemessenen Werte bleiben verfügbar."
           }
         }
       }
@@ -1208,91 +1106,6 @@
         }
       }
     },
-    "Common.Copy.allowAIAnalysis.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow AI analysis"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "KI-Analyse erlauben"
-          }
-        }
-      }
-    },
-    "SettingsScreen.Copy.withYourPermissionRunnerSendsNumericalRunSummariesSplits.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "With your permission, Runner sends numerical run summaries, splits, data-quality flags, and a compact historical baseline to Runner’s backend and Google Gemini to provide fitness coaching. Precise GPS routes, names, email addresses, and raw HealthKit samples are excluded."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit deiner Erlaubnis sendet Runner numerische Laufzusammenfassungen, Zwischenzeiten, Hinweise zur Datenqualität und eine kompakte historische Vergleichsbasis an das Runner-Backend und Google Gemini für Fitnesscoaching. Genaue GPS-Routen, Namen, E-Mail-Adressen und rohe HealthKit-Messwerte sind ausgeschlossen."
-          }
-        }
-      }
-    },
-    "SettingsScreen.Copy.theLatestRunIsAnalyzedAutomaticallyThenNewRuns.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The latest run is analyzed automatically, then new runs as they arrive. Older runs are analyzed only when requested. Cloud reports expire after 24 hours; reports saved on this device remain available. You can turn sharing off at any time."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der letzte Lauf und danach neu eingehende Läufe werden automatisch analysiert. Ältere Läufe nur auf Anfrage. Cloud-Berichte laufen nach 24 Stunden ab; auf diesem Gerät gespeicherte Berichte bleiben verfügbar. Du kannst die Freigabe jederzeit deaktivieren."
-          }
-        }
-      }
-    },
-    "SettingsScreen.Copy.upTo3CompletedRunAnalysesPerDayYour.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Up to 3 completed-run analyses per day. Your measured statistics work without AI."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bis zu 3 Analysen abgeschlossener Läufe pro Tag. Deine gemessenen Werte funktionieren ohne KI."
-          }
-        }
-      }
-    },
-    "SettingsScreen.Copy.aIFeedbackIsAdultFitnessCoachingNotMedicalDiagnosis.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI feedback is adult fitness coaching, not medical diagnosis. Consent version: October 3, 2026."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "KI-Feedback ist Fitnesscoaching für Erwachsene, keine medizinische Diagnose. Einwilligungsversion: 3. Oktober 2026."
-          }
-        }
-      }
-    },
     "Common.Copy.cloudHistory.text": {
       "extractionState": "manual",
       "localizations": {
@@ -1367,13 +1180,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GPS sharing is a separate choice. Routes reveal where you run. They are stored in your account for dashboard maps and are never sent to Gemini. Turning this off deletes uploaded coordinates across your account. If offline, removal finishes when this phone reconnects."
+            "value": "GPS sharing is a separate choice. Routes reveal where you run and are stored with your cloud history. Turning this off deletes uploaded routes across your account when Runner can reach the server."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die GPS-Freigabe ist eine separate Entscheidung. Routen zeigen, wo du läufst. Sie werden für Dashboard-Karten in deinem Konto gespeichert und nie an Gemini gesendet. Beim Deaktivieren werden hochgeladene Koordinaten im gesamten Konto gelöscht. Ohne Internet wird die Löschung abgeschlossen, sobald dieses iPhone wieder verbunden ist."
+            "value": "Die GPS-Freigabe ist eine separate Entscheidung. Routen zeigen, wo du läufst, und werden mit deinem Cloud-Verlauf gespeichert. Beim Deaktivieren löscht Runner die hochgeladenen Routen im gesamten Konto, sobald der Server erreichbar ist."
           }
         }
       }
@@ -1391,40 +1204,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jetzt synchronisieren"
-          }
-        }
-      }
-    },
-    "Common.Copy.connectDashboard.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect dashboard"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard verbinden"
-          }
-        }
-      }
-    },
-    "Common.Copy.openDashboard.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open dashboard"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard öffnen"
           }
         }
       }
@@ -1752,19 +1531,19 @@
         }
       }
     },
-    "SettingsScreen.Copy.thisRemovesDashboardHistoryAndRoutesFromTheDatabase.text": {
+    "SettingsScreen.Copy.deleteUploadedHistoryDetail.text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes dashboard history and routes from the database and disables history sync. Local workouts and Apple Health records remain. AI analysis cache and account access are removed separately by deleting your cloud account."
+            "value": "Runner deletes your uploaded history and routes and turns off history sync. Workouts in Runner and Apple Health stay on this device."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden Dashboard-Verlauf und Routen aus der Datenbank entfernt und die Verlaufssynchronisierung deaktiviert. Lokale Trainings und Apple-Health-Daten bleiben erhalten. KI-Zwischenspeicher und Kontozugriff werden separat beim Löschen des Cloud-Kontos entfernt."
+            "value": "Runner löscht deinen hochgeladenen Verlauf und deine Routen und deaktiviert die Verlaufssynchronisierung. Trainings in Runner und Apple Health bleiben auf diesem Gerät."
           }
         }
       }
@@ -1786,19 +1565,19 @@
         }
       }
     },
-    "SettingsScreen.Copy.yourSyncedHistoryGPSRoutesCloudAnalysesDashboardSessions.text": {
+    "SettingsScreen.Copy.deleteCloudAccountDetail.text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your synced history, GPS routes, cloud analyses, dashboard sessions, and account access will be removed. Your local workouts and Apple Health records stay on your device. Confirm with Apple to continue."
+            "value": "Confirm with Apple to delete your Runner cloud account, synced history, GPS routes, and saved chat data. Workouts in Runner and Apple Health stay on this device."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein synchronisierter Verlauf, GPS-Routen, Cloud-Analysen, Dashboard-Sitzungen und Kontozugriff werden entfernt. Lokale Trainings und Apple-Health-Daten bleiben auf deinem Gerät. Bestätige mit Apple, um fortzufahren."
+            "value": "Bestätige mit Apple, um dein Runner-Cloud-Konto, deinen synchronisierten Verlauf, GPS-Routen und gespeicherte Chatdaten zu löschen. Trainings in Runner und Apple Health bleiben auf diesem Gerät."
           }
         }
       }
@@ -3418,6 +3197,57 @@
         }
       }
     },
+    "Common.Copy.averageCadence.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average cadence"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnittliche Schrittfrequenz"
+          }
+        }
+      }
+    },
+    "Common.Copy.cadenceUnavailable.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadence unavailable"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrittfrequenz nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Common.Format.stepsPerMinute.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ spm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Schritte/min"
+          }
+        }
+      }
+    },
     "Common.Copy.averageHeartRate.text": {
       "extractionState": "manual",
       "localizations": {
@@ -3458,13 +3288,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active energy"
+            "value": "Active calories"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktive Energie"
+            "value": "Aktive Kalorien"
           }
         }
       }
@@ -3669,57 +3499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nächster Lauf"
-          }
-        }
-      }
-    },
-    "RunDetailScreen.Copy.aIAnalysisExplainsYourPaceEffortAndAvailableEndurance.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI analysis explains your pace, effort, and available endurance measurements. Enable it in Settings after signing in."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die KI-Analyse erklärt dein Tempo, deine Belastung und vorhandene Ausdauerwerte. Aktiviere sie nach der Anmeldung in den Einstellungen."
-          }
-        }
-      }
-    },
-    "Common.Copy.analyzeThisRun.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyze this run"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diesen Lauf analysieren"
-          }
-        }
-      }
-    },
-    "Common.Copy.refreshAnalysis.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refresh analysis"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Analyse aktualisieren"
           }
         }
       }
@@ -4876,142 +4655,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datenschutz"
-          }
-        }
-      }
-    },
-    "DashboardConnectScreen.Copy.openTheRunnerDashboardInYourBrowserThenEnter.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the Runner dashboard in your browser, then enter its 10-character sign-in code here."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffne das Runner-Dashboard im Browser und gib hier den 10-stelligen Anmeldecode ein."
-          }
-        }
-      }
-    },
-    "Common.Copy.dashboardCode.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard code"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard-Code"
-          }
-        }
-      }
-    },
-    "Common.Copy.tenCharacterDashboardCode.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten-character dashboard code"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "10-stelliger Dashboard-Code"
-          }
-        }
-      }
-    },
-    "Common.Copy.reviewBrowser.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Review browser"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browser prüfen"
-          }
-        }
-      }
-    },
-    "Common.Copy.approveDashboardAccess.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approve dashboard access"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard-Zugriff freigeben"
-          }
-        }
-      }
-    },
-    "DashboardConnectScreen.Copy.approveOnlyTheBrowserWhereYouRequestedThisCode.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approve only the browser where you requested this code. It can view all history and routes you have chosen to upload, for up to 12 hours. The session expires after 30 minutes without activity."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib nur den Browser frei, in dem du diesen Code angefordert hast. Er kann bis zu 12 Stunden lang alle von dir hochgeladenen Läufe und Routen anzeigen. Nach 30 Minuten ohne Aktivität endet die Sitzung."
-          }
-        }
-      }
-    },
-    "Common.Copy.approveThisBrowser.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approve this browser"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diesen Browser freigeben"
-          }
-        }
-      }
-    },
-    "Common.Copy.connectingDashboard.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting dashboard"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dashboard wird verbunden"
           }
         }
       }
@@ -7283,13 +6926,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build a routine with goals and trends. Optional AI explains your recorded runs after you sign in and give permission."
+            "value": "Follow your running activity and work toward your goals. You can ask Runner AI about a run after signing in and allowing chat."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entwickle mit Zielen und Trends deine Laufroutine. Auf Wunsch erklärt KI deine aufgezeichneten Läufe – erst nach Anmeldung und Einwilligung."
+            "value": "Verfolge deine Laufaktivität und arbeite auf deine Ziele hin. Nach der Anmeldung und Einwilligung kannst du Runner AI Fragen zu deinen Läufen stellen."
           }
         }
       }
@@ -7334,13 +6977,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect Apple Health when you are ready. AI analysis, cloud history, and GPS sharing are separate choices in Settings, and start switched off."
+            "value": "Connect Apple Health when you are ready. Chat, cloud history, and GPS sharing are separate choices in Settings."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinde Apple Health, wenn du bereit bist. KI, Cloud und GPS bleiben aus. Du schaltest jede Option später einzeln ein."
+            "value": "Verbinde Apple Health, wenn du bereit bist. Über Chat, Cloud-Verlauf und GPS-Freigabe entscheidest du einzeln in den Einstellungen."
           }
         }
       }
@@ -7742,13 +7385,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI fitness coaching · %1$@"
+            "value": "Saved report · %1$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KI-Fitnesscoaching · %1$@"
+            "value": "Gespeicherter Bericht · %1$@"
           }
         }
       }
@@ -7936,23 +7579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ %% %2$@es Durchschnittstempo"
-          }
-        }
-      }
-    },
-    "DashboardConnectScreen.Format.codeExpires.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Code expires %1$@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Code läuft am %1$@ ab."
           }
         }
       }
@@ -8405,30 +8031,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This saved report is in another language. Generate a new report in your current language when you choose."
+            "value": "This saved report is in another language."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser gespeicherte Bericht ist in einer anderen Sprache. Erstelle auf Wunsch einen neuen Bericht in deiner aktuellen Sprache."
-          }
-        }
-      }
-    },
-    "RunDetailScreen.Analysis.regenerate.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Generate in English"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf Deutsch erstellen"
+            "value": "Dieser gespeicherte Bericht ist in einer anderen Sprache."
           }
         }
       }
@@ -9383,13 +8992,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparing a demo reply…"
+            "value": "Preparing a reply…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Demo-Antwort wird vorbereitet …"
+            "value": "Eine Antwort wird vorbereitet …"
           }
         }
       }
@@ -9400,13 +9009,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Writing a demo reply…"
+            "value": "Writing a reply…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Demo-Antwort wird geschrieben …"
+            "value": "Eine Antwort wird geschrieben …"
           }
         }
       }
@@ -9434,13 +9043,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The demo reply could not finish. Try again."
+            "value": "The reply could not finish. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Demo-Antwort konnte nicht abgeschlossen werden. Versuche es erneut."
+            "value": "Die Antwort konnte nicht abgeschlossen werden. Versuche es erneut."
           }
         }
       }
@@ -9815,6 +9424,1070 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für diesen Lauf ist kein Durchschnittstempo aufgezeichnet. In der Zusammenfassung fehlt eine nutzbare Distanz- oder Bewegungszeitmessung. Deshalb erfindet diese Demo kein Tempo. Die vorhandenen Messwerte kannst du weiterhin ansehen."
+          }
+        }
+      }
+    },
+    "Chat.error.authentication": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please sign in with Apple again to continue chatting."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte melde dich erneut mit Apple an, um weiter zu chatten."
+          }
+        }
+      }
+    },
+    "Chat.error.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running chat is temporarily unavailable. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Lauf-Chat ist vorübergehend nicht verfügbar. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.quota": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve reached your chat allowance. Please try again after it resets."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast dein Chat-Limit erreicht. Bitte versuche es nach der Zurücksetzung erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This reply is still being prepared. Try again shortly."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort wird noch vorbereitet. Versuche es gleich erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.attestation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify this device. Please try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät konnte nicht verifiziert werden. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "Chat.error.consentRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and allow AI chat sharing before sending a question."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe und erlaube die Datenfreigabe für den KI-Chat, bevor du eine Frage sendest."
+          }
+        }
+      }
+    },
+    "Chat.error.profileRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete your running profile before sending a question."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vervollständige dein Laufprofil, bevor du eine Frage sendest."
+          }
+        }
+      }
+    },
+    "Chat.error.readOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This saved demo is read-only. Start a new chat for running advice."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese gespeicherte Demo ist schreibgeschützt. Starte einen neuen Chat für Lauftipps."
+          }
+        }
+      }
+    },
+    "Chat.error.dataCleared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request ended because its data was cleared. Start a new chat to continue."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Anfrage wurde beendet, weil ihre Daten gelöscht wurden. Starte einen neuen Chat."
+          }
+        }
+      }
+    },
+    "Chat.error.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection was interrupted or timed out. Your saved chats are still available."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung wurde unterbrochen oder hat zu lange gedauert. Deine gespeicherten Chats sind weiterhin verfügbar."
+          }
+        }
+      }
+    },
+    "Chat.scope.refusal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I can help with running, training, recovery, fueling, and race preparation. Please ask a running-related question."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich helfe dir beim Laufen, Training, bei der Erholung, der Verpflegung und der Wettkampfvorbereitung. Bitte stelle eine Frage zum Laufen."
+          }
+        }
+      }
+    },
+    "Chat.legacy.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This saved demo conversation is read-only and stays on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese gespeicherte Demo-Unterhaltung ist schreibgeschützt und bleibt auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "Chat.legacy.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new running chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Lauf-Chat starten"
+          }
+        }
+      }
+    },
+    "Chat.legacy.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved demo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Demo"
+          }
+        }
+      }
+    },
+    "Chat.live.welcome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask about running, training, recovery, and race preparation, with advice informed by your profile and available workout summaries."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stelle Fragen zum Laufen, Training, zur Erholung und Wettkampfvorbereitung – mit Tipps auf Grundlage deines Profils und verfügbarer Laufzusammenfassungen."
+          }
+        }
+      }
+    },
+    "Chat.live.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running, training, recovery, and race preparation."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufen, Training, Erholung und Wettkampfvorbereitung."
+          }
+        }
+      }
+    },
+    "Chat.context.shared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout summary"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufzusammenfassung"
+          }
+        }
+      }
+    },
+    "Chat.context.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workout attached. You can still ask about running."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Lauf angehängt. Du kannst trotzdem Fragen zum Laufen stellen."
+          }
+        }
+      }
+    },
+    "Chat.auth.restoring": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring your sign-in…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Anmeldung wird wiederhergestellt …"
+          }
+        }
+      }
+    },
+    "Chat.auth.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to your running chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich für deinen Lauf-Chat an"
+          }
+        }
+      }
+    },
+    "Chat.auth.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in once with Apple to associate your running chats with your account."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich einmal mit Apple an, um deine Lauf-Chats deinem Konto zuzuordnen."
+          }
+        }
+      }
+    },
+    "Chat.setup.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up your running profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstelle dein Laufprofil"
+          }
+        }
+      }
+    },
+    "Chat.setup.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your age, height, and weight to personalize your running advice."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib dein Alter, deine Größe und dein Gewicht an, um persönliche Lauftipps zu erhalten."
+          }
+        }
+      }
+    },
+    "Chat.setup.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil erstellen"
+          }
+        }
+      }
+    },
+    "Chat.consent.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose AI chat sharing"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenfreigabe für den KI-Chat"
+          }
+        }
+      }
+    },
+    "Chat.consent.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review how your questions, profile, and workout summaries are shared for AI running advice."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe, wie deine Fragen, dein Profil und Laufzusammenfassungen für KI-Lauftipps geteilt werden."
+          }
+        }
+      }
+    },
+    "Chat.consent.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review sharing"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenfreigabe prüfen"
+          }
+        }
+      }
+    },
+    "Chat.error.inputTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This message contains too much text to send. Please shorten it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Nachricht enthält zu viel Text zum Senden. Bitte kürze sie."
+          }
+        }
+      }
+    },
+    "Chat.settings.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI Chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-Chat"
+          }
+        }
+      }
+    },
+    "Chat.settings.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running coach profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil für den Laufcoach"
+          }
+        }
+      }
+    },
+    "Chat.settings.consent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow OpenAI Chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-Chat erlauben"
+          }
+        }
+      }
+    },
+    "Chat.settings.sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat shares your messages, profile, and selected numerical workout context with OpenAI."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Chat teilt deine Nachrichten, dein Profil und ausgewählte numerische Laufdaten mit OpenAI."
+          }
+        }
+      }
+    },
+    "Chat.settings.limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 5 new answers per day and 60 per month. Availability and shared service budgets apply."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu 5 neue Antworten pro Tag und 60 pro Monat. Verfügbarkeit und gemeinsame Dienstbudgets gelten."
+          }
+        }
+      }
+    },
+    "Chat.workout.showDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show workout details"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsdetails anzeigen"
+          }
+        }
+      }
+    },
+    "Chat.workout.hideDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide workout details"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsdetails ausblenden"
+          }
+        }
+      }
+    },
+    "Chat.workout.paceChart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded pace"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgezeichnetes Tempo"
+          }
+        }
+      }
+    },
+    "Chat.workout.noPaceChart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recorded pace samples for a chart."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine aufgezeichneten Tempowerte für ein Diagramm."
+          }
+        }
+      }
+    },
+    "Chat.workout.elapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elapsed time"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtzeit"
+          }
+        }
+      }
+    },
+    "Chat.workout.maxHeartRate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum heart rate"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximale Herzfrequenz"
+          }
+        }
+      }
+    },
+    "Common.Copy.totalEnergy.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total calories"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesamtkalorien"
+          }
+        }
+      }
+    },
+    "Chat.workout.elevation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation gain"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhengewinn"
+          }
+        }
+      }
+    },
+    "Chat.workout.power": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average power"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnittliche Leistung"
+          }
+        }
+      }
+    },
+    "Chat.workout.effort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded effort"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgezeichnete Anstrengung"
+          }
+        }
+      }
+    },
+    "Chat.workout.type": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run type"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufart"
+          }
+        }
+      }
+    },
+    "Chat.workout.missingData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable values were not recorded or have not been imported. No measurements are estimated to fill gaps."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbare Werte wurden nicht aufgezeichnet oder noch nicht importiert. Fehlende Messwerte werden nicht geschätzt."
+          }
+        }
+      }
+    },
+    "Chat.workout.sampledSplits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Representative splits include the beginning and finish; some intermediate splits are omitted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repräsentative Abschnitte enthalten Anfang und Ende; einige dazwischenliegende Abschnitte fehlen."
+          }
+        }
+      }
+    },
+    "Chat.workout.zones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart-rate zones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herzfrequenzzonen"
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneSource": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated time using your configured Runner zone boundaries, not Apple Fitness zone settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzte Zeit anhand deiner in Runner festgelegten Zonengrenzen, nicht der Einstellungen von Apple Fitness."
+          }
+        }
+      }
+    },
+    "Chat.workout.zone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone %@"
+          }
+        }
+      }
+    },
+    "Chat.workout.belowZones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ below Zone 1"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ unter Zone 1"
+          }
+        }
+      }
+    },
+    "Chat.workout.coverage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded heart-rate coverage: %@%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abdeckung durch aufgezeichnete Herzfrequenz: %@%%"
+          }
+        }
+      }
+    },
+    "Chat.workout.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post-workout heart rate"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herzfrequenz nach dem Training"
+          }
+        }
+      }
+    },
+    "Chat.workout.secondsAfter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seconds after finish"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekunden nach dem Ende"
+          }
+        }
+      }
+    },
+    "Chat.workout.recoverySource": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded readings during the first two minutes after this run."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgezeichnete Werte in den ersten zwei Minuten nach diesem Lauf."
+          }
+        }
+      }
+    },
+    "Chat.workout.temperature": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded temperature"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgezeichnete Temperatur"
+          }
+        }
+      }
+    },
+    "Chat.workout.humidity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded humidity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgezeichnete Luftfeuchtigkeit"
+          }
+        }
+      }
+    },
+    "Chat.workouts.choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a workout"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training auswählen"
+          }
+        }
+      }
+    },
+    "Chat.workouts.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout history"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsverlauf"
+          }
+        }
+      }
+    },
+    "Chat.workouts.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a workout to start a new chat with its summary. Your existing chats are saved."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Training aus, um einen neuen Chat mit seiner Zusammenfassung zu starten. Deine bisherigen Chats bleiben gespeichert."
+          }
+        }
+      }
+    },
+    "Chat.workouts.current": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached workout"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angehängtes Training"
+          }
+        }
+      }
+    },
+    "Chat.workouts.empty.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workouts yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Trainings"
+          }
+        }
+      }
+    },
+    "Chat.workouts.empty.body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a run from Apple Health to choose it here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importiere einen Lauf aus Apple Health, um ihn hier auszuwählen."
+          }
+        }
+      }
+    },
+    "Chat.workout.noZones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recorded heart-rate zones are available for this workout."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Training sind keine aufgezeichneten Herzfrequenzzonen verfügbar."
           }
         }
       }

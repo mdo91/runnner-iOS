@@ -6,6 +6,8 @@ import SwiftData
 
 @MainActor final class HealthKitManager: ObservableObject {
   let healthStore = HKHealthStore()
+  let isHealthDataAvailable = AppRuntime.isFixture || HKHealthStore.isHealthDataAvailable()
+  @Published private(set) var hasFinishedInitialSync = AppRuntime.isFixture
   @Published var isSyncing = false
   @Published var status: String?
   @Published var didRequestAccess = AppRuntime.defaults.bool(forKey: "healthRequested")
@@ -13,17 +15,29 @@ import SwiftData
   private var context: ModelContext?
   private var observers: [HKQuery] = []
   private var needsAnotherSync = false
+  private let summaryBackfillPendingKey = "healthWorkoutSummaryBackfillPending"
+  private let summaryBackfillCursorKey = "healthWorkoutSummaryBackfillCursor"
+  private let workoutMetricsBackfillVersionKey = "healthWorkoutMetricsBackfillVersion"
+  private let workoutMetricsBackfillVersion = 1
+  private var workoutMetricsBackfillCursorKey: String { "healthWorkoutMetricsBackfillCursor.\(workoutMetricsBackfillVersion)" }
+  #if DEBUG
+    private var hasRunCadenceDiagnostic = false
+    private var diagnosticWorkoutID: UUID?
+  #endif
   var onLatestImported: ((UUID) -> Void)?
   private let quantityTypes: [(HKQuantityTypeIdentifier, HKUnit)] = [
     (.heartRate, HKUnit.count().unitDivided(by: .minute())), (.distanceWalkingRunning, .meter()),
     (.runningSpeed, HKUnit.meter().unitDivided(by: .second())), (.runningPower, .watt()),
     (.runningStrideLength, .meter()), (.runningGroundContactTime, .second()),
     (.runningVerticalOscillation, .meter()),
+    (.workoutEffortScore, HKUnit(from: "appleEffortScore")),
   ]
   var readTypes: Set<HKObjectType> {
     Set(
       quantityTypes.compactMap { HKQuantityType.quantityType(forIdentifier: $0.0) } + [
+        HKQuantityType(.stepCount),
         HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!,
+        HKQuantityType.quantityType(forIdentifier: .basalEnergyBurned)!,
         HKQuantityType.quantityType(forIdentifier: .vo2Max)!,
         HKQuantityType.quantityType(forIdentifier: .heartRateRecoveryOneMinute)!,
       ]
@@ -31,12 +45,13 @@ import SwiftData
     .union([HKObjectType.workoutType(), HKSeriesType.workoutRoute()])
   }
   func configure(_ context: ModelContext) {
+    guard self.context == nil else { return }
     self.context = context
-    startObserving()
+    if didRequestAccess { startObserving() }
   }
   func requestAccess() async {
     guard !AppRuntime.isFixture else { status = "HealthKitManager.Copy.healthAccessIsSimulatedForUITests.text".localized; return }
-    guard HKHealthStore.isHealthDataAvailable() else {
+    guard isHealthDataAvailable else {
       status = "HealthKitManager.Copy.healthDataIsUnavailableOnThisDevice.text".localized
       return
     }
@@ -44,12 +59,19 @@ import SwiftData
       try await healthStore.requestAuthorization(toShare: [], read: readTypes)
       didRequestAccess = true
       AppRuntime.defaults.set(true, forKey: "healthRequested")
+      // A review can newly authorize types for workouts already behind the import anchor.
+      // Keep a resumable backfill separate from the anchor so deletion events are not lost.
+      AppRuntime.defaults.set(true, forKey: summaryBackfillPendingKey)
+      AppRuntime.defaults.removeObject(forKey: summaryBackfillCursorKey)
+      AppRuntime.defaults.removeObject(forKey: workoutMetricsBackfillVersionKey)
+      AppRuntime.defaults.removeObject(forKey: workoutMetricsBackfillCursorKey)
       // Completion means the sheet finished. Apple intentionally does not disclose read authorization.
+      startObserving()
       await sync()
     } catch { status = "HealthKitManager.Copy.healthAccessCouldNotBeRequestedYouCanTry.text".localized }
   }
   private func startObserving() {
-    guard observers.isEmpty, HKHealthStore.isHealthDataAvailable() else { return }
+    guard observers.isEmpty, isHealthDataAvailable else { return }
     for type in [HKObjectType.workoutType(), HKSeriesType.workoutRoute()] {
       let query = HKObserverQuery(sampleType: type, predicate: nil) {
         [weak self] _, completion, error in
@@ -65,7 +87,7 @@ import SwiftData
   }
   func sync() async {
     guard !AppRuntime.isFixture else { return }
-    guard didRequestAccess, let context else { return }
+    guard didRequestAccess, isHealthDataAvailable, let context else { return }
     guard !isSyncing else {
       needsAnotherSync = true
       return
@@ -73,6 +95,10 @@ import SwiftData
     isSyncing = true
     status = nil
     defer {
+      #if DEBUG
+        checkDiagnosticWorkoutSaved(in: context)
+      #endif
+      if !hasFinishedInitialSync { hasFinishedInitialSync = true }
       isSyncing = false
       if needsAnotherSync {
         needsAnotherSync = false
@@ -80,9 +106,14 @@ import SwiftData
       }
     }
     do {
+      #if DEBUG
+        await runCadenceDiagnosticIfRequested()
+      #endif
+      var refreshed = Set<UUID>()
       let latest = try await workouts(limit: 1)
       if let first = latest.first {
         try await persist(first, context: context)
+        refreshed.insert(first.uuid)
         onLatestImported?(first.uuid)
       }
       let checkpoint =
@@ -96,6 +127,7 @@ import SwiftData
         let (added, deleted, next) = try await changes(anchor: anchor)
         for workout in added where workout.uuid != latest.first?.uuid {
           try await persist(workout, context: context)
+          refreshed.insert(workout.uuid)
         }
         for object in deleted {
           let id = object.uuid
@@ -116,11 +148,144 @@ import SwiftData
       // Samples and routes may arrive after the workout. Rehydrate recent runs on every foreground sync.
       for workout in try await workouts(limit: 12) where workout.uuid != latest.first?.uuid {
         try await persist(workout, context: context)
+        refreshed.insert(workout.uuid)
       }
+      try await backfillWorkoutMetrics(context)
+      try await backfillWorkoutSummaries(context, alreadyRefreshed: refreshed)
       try await syncRoutes(context)
       try await syncMeasurements(context)
-    } catch { status = "HealthKitManager.Copy.syncPausedYourSavedRunsRemainAvailablePullTo.text".localized }
+    } catch {
+      #if DEBUG
+        if diagnosticWorkoutID != nil {
+          RecordedWorkoutCadence.writeDiagnostic("syncError=\(RecordedWorkoutCadence.diagnosticError(error))")
+        }
+      #endif
+      status = "HealthKitManager.Copy.syncPausedYourSavedRunsRemainAvailablePullTo.text".localized
+    }
   }
+  private func backfillWorkoutSummaries(_ context: ModelContext, alreadyRefreshed: Set<UUID>) async throws {
+    guard AppRuntime.defaults.bool(forKey: summaryBackfillPendingKey) else { return }
+    let values = try await workouts(limit: HKObjectQueryNoLimit)
+    let cursor = AppRuntime.defaults.string(forKey: summaryBackfillCursorKey).flatMap(UUID.init(uuidString:))
+    // If the cursor workout was removed, restart safely; imports replace the same IDs.
+    let first = cursor.flatMap { id in values.firstIndex { $0.uuid == id }.map { $0 + 1 } } ?? 0
+    // Persist a cursor only after a bounded batch; interruption replays at most one batch.
+    for offset in stride(from: first, to: values.count, by: 40) {
+      let batch = values[offset..<min(offset + 40, values.count)]
+      for workout in batch where !alreadyRefreshed.contains(workout.uuid) {
+        try Task.checkCancellation()
+        try await persist(workout, context: context)
+      }
+      if let last = batch.last { AppRuntime.defaults.set(last.uuid.uuidString, forKey: summaryBackfillCursorKey) }
+      await Task.yield()
+    }
+    try Task.checkCancellation()
+    AppRuntime.defaults.set(false, forKey: summaryBackfillPendingKey)
+    AppRuntime.defaults.removeObject(forKey: summaryBackfillCursorKey)
+  }
+
+  private func backfillWorkoutMetrics(_ context: ModelContext) async throws {
+    let defaults = AppRuntime.defaults
+    guard defaults.integer(forKey: workoutMetricsBackfillVersionKey) < workoutMetricsBackfillVersion else { return }
+    let values = try await workouts(limit: HKObjectQueryNoLimit).sorted {
+      if $0.startDate != $1.startDate { return $0.startDate > $1.startDate }
+      return $0.uuid.uuidString < $1.uuid.uuidString
+    }
+    let cursor = defaults.string(forKey: workoutMetricsBackfillCursorKey).flatMap(UUID.init(uuidString:))
+    let first = cursor.flatMap { id in values.firstIndex { $0.uuid == id }.map { $0 + 1 } } ?? 0
+    for offset in stride(from: first, to: values.count, by: 40) {
+      let batch = values[offset..<min(offset + 40, values.count)]
+      for workout in batch {
+        try Task.checkCancellation()
+        let id = workout.uuid
+        let request = FetchDescriptor<RecordedRun>(predicate: #Predicate { $0.id == id })
+        guard let row = try context.fetch(request).first, let previous = row.run else { continue }
+        var enriched = previous
+        if previous.activeEnergyKcal == nil || previous.totalEnergyKcal == nil {
+          let energy = await RecordedWorkoutEnergy.read(workout, in: healthStore)
+          applyEnergy(energy, to: &enriched, preserving: previous)
+        }
+        if WorkoutSummaryMetrics.averageCadence(previous) == nil
+          || previous.dynamics[RecordedWorkoutCadence.stepKey]?.isEmpty != false {
+          let cadence = try await RecordedWorkoutCadence.read(workout, pauses: previous.pauses, in: healthStore)
+          cadence.apply(to: &enriched, preserving: previous)
+        }
+        guard enriched != previous else { continue }
+        enriched.importedAt = Date()
+        try row.update(enriched)
+      }
+      try context.save()
+      if let last = batch.last { defaults.set(last.uuid.uuidString, forKey: workoutMetricsBackfillCursorKey) }
+      await Task.yield()
+    }
+    try Task.checkCancellation()
+    completeMetricsBackfill()
+  }
+
+  private func completeMetricsBackfill() {
+    AppRuntime.defaults.set(workoutMetricsBackfillVersion, forKey: workoutMetricsBackfillVersionKey)
+    AppRuntime.defaults.removeObject(forKey: workoutMetricsBackfillCursorKey)
+  }
+
+  #if DEBUG
+    /// An opt-in physical-device check for one selected run. It prints no identifiers or samples.
+    private func runCadenceDiagnosticIfRequested() async {
+      guard !hasRunCadenceDiagnostic,
+        let day = ProcessInfo.processInfo.environment["RUNNER_CADENCE_DIAGNOSTIC_DAY"]
+      else { return }
+      hasRunCadenceDiagnostic = true
+      let formatter = DateFormatter()
+      formatter.locale = Locale(identifier: "en_US_POSIX")
+      formatter.dateFormat = "yyyy-MM-dd"
+      guard let start = formatter.date(from: day),
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start)
+      else { RecordedWorkoutCadence.writeDiagnostic("outcome=invalid-day"); return }
+      let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+        HKQuery.predicateForWorkouts(with: .running),
+        HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
+      ])
+      do {
+        let workouts = try await samples(type: HKObjectType.workoutType(), predicate: predicate)
+          .compactMap { $0 as? HKWorkout }
+          .filter { $0.startDate >= start && $0.startDate < end }
+        let distanceType = HKQuantityType(.distanceWalkingRunning)
+        let likelyMatch = workouts.filter { workout in
+          let distance = workout.statistics(for: distanceType)?.sumQuantity()?.doubleValue(for: .meter())
+            ?? workout.totalDistance?.doubleValue(for: .meter()) ?? 0
+          return (4800...5200).contains(distance) && (29 * 60...34 * 60).contains(workout.duration)
+        }
+        guard let workout = workouts.count == 1 ? workouts.first : likelyMatch.count == 1 ? likelyMatch.first : nil
+        else {
+          RecordedWorkoutCadence.writeDiagnostic("outcome=\(workouts.isEmpty ? "missing-workout" : "ambiguous-workout")")
+          return
+        }
+        diagnosticWorkoutID = workout.uuid
+        let energy = await RecordedWorkoutEnergy.read(workout, in: healthStore, diagnostic: true)
+        let active = energy.activeKilocalories.map { String(format: "%.1f", $0) } ?? "none"
+        let total = energy.totalKilocalories.map { String(format: "%.1f", $0) } ?? "none"
+        RecordedWorkoutCadence.writeDiagnostic("energyActiveKcal=\(active) energyTotalKcal=\(total)")
+        _ = try? await RecordedWorkoutCadence.read(
+          workout, pauses: workoutPauses(workout), in: healthStore, diagnostic: true)
+      } catch {
+        RecordedWorkoutCadence.writeDiagnostic(
+          "outcome=query-failed errors=workout-lookup:\(RecordedWorkoutCadence.diagnosticError(error))")
+      }
+    }
+    private func checkDiagnosticWorkoutSaved(in context: ModelContext) {
+      guard let id = diagnosticWorkoutID else { return }
+      diagnosticWorkoutID = nil
+      let request = FetchDescriptor<RecordedRun>(predicate: #Predicate { $0.id == id })
+      guard let run = (try? context.fetch(request))?.first?.run else {
+        RecordedWorkoutCadence.writeDiagnostic("saved=missing")
+        return
+      }
+      func formatted(_ value: Double?) -> String {
+        value.map { String(format: "%.1f", $0) } ?? "none"
+      }
+      RecordedWorkoutCadence.writeDiagnostic("savedCadence=\(formatted(WorkoutSummaryMetrics.averageCadence(run))) savedActiveKcal=\(formatted(run.activeEnergyKcal)) savedTotalKcal=\(formatted(run.totalEnergyKcal))")
+    }
+  #endif
+
   private func workouts(limit: Int) async throws -> [HKWorkout] {
     try await samples(
       type: HKObjectType.workoutType(), predicate: HKQuery.predicateForWorkouts(with: .running),
@@ -162,16 +327,21 @@ import SwiftData
       healthStore.execute(query)
     }
   }
-  private func persist(_ workout: HKWorkout, context: ModelContext) async throws {
-    let predicate = HKQuery.predicateForObjects(from: workout)
-    var values: [String: [TimedValue]] = [:]
-    for (identifier, unit) in quantityTypes {
-      let samples = try await samples(
-        type: HKQuantityType.quantityType(forIdentifier: identifier)!, predicate: predicate)
-      values[identifier.rawValue] = (samples as? [HKQuantitySample] ?? []).map {
-        TimedValue(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: unit))
-      }
+  private func applyEnergy(_ energy: RecordedWorkoutEnergy, to run: inout RunData, preserving previous: RunData?) {
+    let active = energy.activeKilocalories ?? previous?.activeEnergyKcal
+    run.activeEnergyKcal = active
+    if let total = energy.totalKilocalories {
+      run.totalEnergyKcal = total
+    } else if let active, let previousActive = previous?.activeEnergyKcal,
+      abs(active - previousActive) < 0.5, let previousTotal = previous?.totalEnergyKcal,
+      previousTotal >= active {
+      run.totalEnergyKcal = previousTotal
+    } else {
+      run.totalEnergyKcal = nil
     }
+  }
+
+  private func workoutPauses(_ workout: HKWorkout) -> [Pause] {
     var pauses: [Pause] = []
     var pauseStart: Date?
     for event in (workout.workoutEvents ?? []).sorted(by: {
@@ -186,9 +356,35 @@ import SwiftData
       }
     }
     if let pauseStart { pauses.append(Pause(start: pauseStart, end: workout.endDate)) }
+    return pauses
+  }
+
+  private func optionalWorkoutSamples(type: HKSampleType, predicate: NSPredicate) async throws -> [HKSample] {
+    do {
+      return try await samples(type: type, predicate: predicate)
+    } catch let error as HKError where [
+      .errorAuthorizationDenied, .errorAuthorizationNotDetermined, .errorRequiredAuthorizationDenied, .errorNoData,
+    ].contains(error.code) {
+      return []
+    }
+  }
+
+  private func persist(_ workout: HKWorkout, context: ModelContext) async throws {
+    let predicate = HKQuery.predicateForObjects(from: workout)
+    var values: [String: [TimedValue]] = [:]
+    for (identifier, unit) in quantityTypes {
+      let samples = try await optionalWorkoutSamples(
+        type: HKQuantityType.quantityType(forIdentifier: identifier)!,
+        predicate: identifier == .workoutEffortScore
+          ? HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil) : predicate)
+      values[identifier.rawValue] = (samples as? [HKQuantitySample] ?? []).map {
+        TimedValue(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: unit))
+      }
+    }
+    let pauses = workoutPauses(workout)
     var route: [RoutePoint] = []
     let routes =
-      try await samples(type: HKSeriesType.workoutRoute(), predicate: predicate)
+      try await optionalWorkoutSamples(type: HKSeriesType.workoutRoute(), predicate: predicate)
       as? [HKWorkoutRoute] ?? []
     for (index, sample) in routes.sorted(by: { $0.startDate < $1.startDate }).enumerated() {
       let points = try await routeLocations(sample)
@@ -203,28 +399,66 @@ import SwiftData
     let heart = values.removeValue(forKey: HKQuantityTypeIdentifier.heartRate.rawValue) ?? []
     let distance =
       values.removeValue(forKey: HKQuantityTypeIdentifier.distanceWalkingRunning.rawValue) ?? []
-    let run = RunData(
+    func average(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) -> Double? {
+      guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+      return workout.statistics(for: type)?.averageQuantity()?.doubleValue(for: unit)
+    }
+    let energy = await RecordedWorkoutEnergy.read(workout, in: healthStore)
+    let cadence = (try? await RecordedWorkoutCadence.read(workout, pauses: pauses, in: healthStore))
+      ?? RecordedWorkoutCadence()
+    let weather = RecordedWorkoutWeather.parse(workout.metadata)
+    let effort = values.removeValue(forKey: HKQuantityTypeIdentifier.workoutEffortScore.rawValue)?
+      .sorted { $0.start > $1.start }.first?.value
+    // Recovery is stored as observed post-workout pulses, never as an invented drop/rate.
+    let recoveryPredicate = HKQuery.predicateForSamples(withStart: workout.endDate,
+      end: workout.endDate.addingTimeInterval(120), options: [.strictStartDate])
+    let recovery = (try? await samples(type: HKQuantityType.quantityType(forIdentifier: .heartRate)!,
+      predicate: recoveryPredicate)) as? [HKQuantitySample] ?? []
+    let postWorkoutHeartRate = recovery.map {
+      TimedValue(start: $0.startDate, end: $0.endDate,
+        value: $0.quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute())))
+    }
+    var run = RunData(
       id: workout.uuid, start: workout.startDate, end: workout.endDate, duration: workout.duration,
       distanceMeters: workout.statistics(
         for: HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning)!)?.sumQuantity()?
         .doubleValue(for: .meter()) ?? workout.totalDistance?.doubleValue(for: .meter()),
-      activeEnergyKcal: workout.statistics(
-        for: HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!)?.sumQuantity()?
-        .doubleValue(for: .kilocalorie()),
+      activeEnergyKcal: energy.activeKilocalories,
       source: workout.sourceRevision.source.name,
       sourceBundle: workout.sourceRevision.source.bundleIdentifier,
       indoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false, heartRate: heart,
-      distances: distance, pauses: pauses, route: route, dynamics: values)
+      distances: distance, pauses: pauses, route: route, dynamics: values,
+      totalEnergyKcal: energy.totalKilocalories,
+      recordedElevationGainMeters: (workout.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?.doubleValue(for: .meter()),
+      averagePowerWatts: average(.runningPower, unit: .watt()),
+      perceivedEffort: effort,
+      recordedAverageHeartRate: average(.heartRate, unit: HKUnit.count().unitDivided(by: .minute())),
+      recordedMaxHeartRate: workout.statistics(for: HKQuantityType.quantityType(forIdentifier: .heartRate)!)?
+        .maximumQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())),
+      postWorkoutHeartRate: postWorkoutHeartRate.isEmpty ? nil : postWorkoutHeartRate,
+      weatherTemperatureCelsius: weather.temperatureCelsius,
+      weatherHumidityPercent: weather.humidityPercent)
     let id = workout.uuid
     if let row = try context.fetch(
       FetchDescriptor<RecordedRun>(predicate: #Predicate { $0.id == id })
     ).first {
-      try row.update(run)
-      if !run.route.isEmpty { row.routeDeleted = false }
+      let previous = row.run
+      run.perceivedEffort = run.perceivedEffort ?? previous?.perceivedEffort
+      applyEnergy(energy, to: &run, preserving: previous)
+      cadence.apply(to: &run, preserving: previous)
+      // A refresh with identical workout data should preserve the saved revision and its analytics cache.
+      let importedAt = run.importedAt
+      run.importedAt = previous?.importedAt ?? importedAt
+      if run != previous {
+        run.importedAt = importedAt
+        try row.update(run)
+      }
+      if row.routeDeleted, !run.route.isEmpty { row.routeDeleted = false }
     } else {
+      cadence.apply(to: &run, preserving: nil)
       context.insert(try RecordedRun(run))
     }
-    try context.save()
+    if context.hasChanges { try context.save() }
   }
   private enum ImportError: Error { case missingAnchor }
   private func routeLocations(_ route: HKWorkoutRoute) async throws -> [CLLocation] {

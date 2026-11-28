@@ -1,0 +1,82 @@
+# Runner chat deployment and validation
+
+This runbook describes the source configuration and release checks. It does not record a deployed revision or establish that a release has been published. Keep operator accounts, credentials, private test artifacts and deployment receipts outside this public repository.
+
+## Architecture
+
+The iOS app sends consented chat requests to the separate chat service in `backend/chat`. Firebase Apple authentication and App Check remain in the app's existing identity project; chat receipts and quota records use a separate Firestore project. The server verifies the Firebase app identity and an unrevoked Apple session before admitting requests.
+
+The service exposes public liveness at `GET /health`, streaming replies at `POST /v1/chat/messages`, and authenticated cleanup at `DELETE /v1/chat/data`. The message and cleanup routes enforce application authentication even when Cloud Run permits unauthenticated network access. Use `/health` for Cloud Run health checks.
+
+## Configuration and access
+
+Provide these server environment variables through the deployment system:
+
+- `GOOGLE_CLOUD_PROJECT`: the separate chat storage project.
+- `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID`: the existing app identity configuration. `src/server.ts` validates these against the intended Runner app.
+- `OPENAI_API_KEY`: a dedicated server credential supplied from Secret Manager, required only when chat is enabled. Never place its value in source, the iOS app, images, logs or shell history.
+- `CHAT_ENABLED`: `true` enables generation; other values retain liveness and authenticated deletion while generation is disabled.
+- `OPENAI_MODEL`: optional; if supplied it must match the pinned `MODEL` in `src/contracts.ts`. Review provider compatibility, accounting and regression tests before changing that constant.
+- `BUDGET_CYCLE_START_DAY`: optional application accounting window configuration; confirm it against the service's quota policy.
+- `PORT`: supplied by Cloud Run, with a local default in `src/server.ts`.
+
+Use a dedicated runtime service account. Grant it Firestore access in the chat project, access to the specific provider secret, and only the cross-project identity permission `firebaseauth.users.get` required for revoked-token verification. Enable the Identity Toolkit API in the runtime project as well as the relevant Firebase services in the identity project. Separate build and runtime identities; the runtime does not need build, project-owner or secret-administration permissions.
+
+Configure Firestore TTL on `chatRequests.expiresAt` and `chatUsers.expiresAt`. Receipt expiration is 24 hours and minimal quota/security record expiration is 35 days; TTL deletion is asynchronous. Review database access and retention settings before release.
+
+## Build and automated checks
+
+Use Node.js 22 or newer. From `backend/chat`:
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+The test suite uses isolated substitutes rather than production identities or provider calls. It covers authentication boundaries, consent/schema validation, scope gating, quotas, retry idempotency, stream cancellation and deletion epochs. The Dockerfile builds and prunes development dependencies; its runtime runs as the unprivileged Node user. Docker and cloud source ignores exclude local environment files, dependency caches and logs.
+
+From the repository root, run the localization check and focused iOS checks:
+
+```sh
+python3 scripts/compile-localizations.py --check
+scripts/test-ui.sh 'platform=iOS Simulator,id=<SIMULATOR_UUID>' \
+  -only-testing:RunnerTests/ChatTests \
+  -only-testing:RunnerTests/ChatProfileTests \
+  -only-testing:RunnerUITests/ChatUITests
+```
+
+`--runner-fixtures` is a Debug-only app launch option for synthetic workouts and simulated replies. Fixture tests do not establish production Apple authentication, App Attest or provider acceptance. The test runner accepts `RUNNER_RESULTS_DIR` and `RUNNER_DERIVED_DATA` for local artifacts; keep those artifacts outside Git.
+
+## Candidate deployment
+
+Set the `CHAT_*` shell variables below from your private deployment configuration. `CHAT_IMAGE` must name an image in the intended artifact registry. `IDENTITY_PROJECT` and `IDENTITY_APP_ID` must match the identity values checked by `src/server.ts`. Choose an explicit enabled Secret Manager version rather than an unpinned alias.
+
+From `backend/chat`, build the image and deploy a disabled candidate without directing production traffic to it:
+
+```sh
+gcloud builds submit --project "$CHAT_PROJECT" --tag "$CHAT_IMAGE" .
+gcloud run deploy "$CHAT_SERVICE" \
+  --project "$CHAT_PROJECT" --region "$CHAT_REGION" \
+  --image "$CHAT_IMAGE" --service-account "$CHAT_RUNTIME_SERVICE_ACCOUNT" \
+  --set-env-vars "GOOGLE_CLOUD_PROJECT=$CHAT_PROJECT,FIREBASE_PROJECT_ID=$IDENTITY_PROJECT,FIREBASE_APP_ID=$IDENTITY_APP_ID,CHAT_ENABLED=false" \
+  --set-secrets "OPENAI_API_KEY=$CHAT_OPENAI_SECRET:$CHAT_OPENAI_SECRET_VERSION" \
+  --min-instances 0 --max-instances "$CHAT_MAX_INSTANCES" \
+  --timeout 60 --allow-unauthenticated --no-traffic --tag candidate
+```
+
+Verify the candidate URL returns HTTP 200 with `chatReady:false`. After automated checks pass, create an enabled candidate revision with `CHAT_ENABLED=true`, retain zero production traffic, and verify `chatReady:true`. On an enabled candidate, a chat request without App Check must return HTTP 401 with `APP_CHECK_INVALID`, without invoking the provider. Complete any authorized synthetic provider smoke check before routing production traffic. Record image digest, revision and rollback target in private release records.
+
+Update the app's independent `CHAT_API_BASE_URL` in `ServiceConfig.plist` only when changing the intended chat endpoint. The account/history endpoint is configured separately. Publishing source, deploying a backend revision, publishing website disclosures and distributing the app are separate release actions.
+
+## Consent, cleanup and acceptance
+
+The current consent version is defined in both the iOS profile model and backend contracts. Rich workout attachments and optional self-reported gender require the updated consent; legacy consent accepts only its original profile/workout shape. Structured attachments omit raw Health samples, route coordinates and account identifiers. Free text may contain information the user enters. Provider requests use `store:false`; this is not a zero-retention guarantee.
+
+Authenticated cleanup removes cached generated text and advances a deletion epoch so in-flight requests cannot restore cleared output. Minimal quota guards remain. The client queues cleanup after consent withdrawal or local clearing when offline, and account deletion completes chat cleanup before deleting Firebase identity. Validate destructive flows with disposable accounts.
+
+Before distribution, verify Apple sign-in and App Attest on a signed physical device, session persistence after relaunch, explicit logout/reconnect, transient network failures, stop/retry, consent withdrawal, offline cleanup recovery and disposable-account deletion. Check workout selection, saved context/drafts, zone summaries, missing measurements, units, German localization and accessibility with fixtures. Confirm current privacy disclosures and App Store answers against the actual distributed build. Keep personal inputs, generated replies, user identifiers and credentials out of validation logs.
+
+## Rollback and rotation
+
+Preserve a known-good image digest and revision before promotion. On failure, route traffic to that revision or deploy `CHAT_ENABLED=false`, then verify liveness and the expected readiness state. Disabling generation retains authenticated cleanup. Rotate provider credentials by adding a Secret Manager version, validating a candidate pinned to it, promoting the candidate, and then revoking the previous credential. Keep rotation dates and operator receipts in private release records.

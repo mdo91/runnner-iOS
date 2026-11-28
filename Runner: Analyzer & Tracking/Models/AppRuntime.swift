@@ -52,35 +52,4 @@ enum AppRuntime {
   static var largeText: Bool {
     isFixture && ProcessInfo.processInfo.environment["RUNNER_LARGE_TEXT"] == "1"
   }
-  @MainActor static func dashboardService() -> any DashboardLinkServicing {
-    #if DEBUG
-      if isFixture { return FixtureDashboardService(scenario: scenario ?? "populated") }
-    #endif
-    return DashboardLinkService()
-  }
 }
-
-#if DEBUG
-  @MainActor final class FixtureDashboardService: DashboardLinkServicing {
-    let dashboardURL: URL? = nil
-    private let scenario: String
-    private var reviews = 0
-    private var approvals = 0
-    init(scenario: String) { self.scenario = scenario }
-    func review(code: DashboardLinkCode, userID: String) async throws -> DashboardBrowser {
-      reviews += 1
-      if scenario == "dashboard-review-failure" && reviews == 1 {
-        throw URLError(.notConnectedToInternet)
-      }
-      return DashboardBrowser(
-        agent: "Simulator Safari · Fixture browser",
-        expiresAt: AppRuntime.now.addingTimeInterval(scenario == "dashboard-expired" ? -1 : 600))
-    }
-    func approve(code: DashboardLinkCode, userID: String) async throws {
-      approvals += 1
-      if scenario == "dashboard-approval-failure" && approvals == 1 {
-        throw URLError(.notConnectedToInternet)
-      }
-    }
-  }
-#endif

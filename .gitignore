@@ -1,5 +1,6 @@
-# Separate backend repository
-/backend/
+# Keep separate legacy backend checkouts ignored; track this app's chat service.
+/backend/*
+!/backend/chat/
 
 # macOS
 .DS_Store

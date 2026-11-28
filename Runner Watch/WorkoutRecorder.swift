@@ -12,7 +12,6 @@ import WatchKit
   @Published var snapshot: LiveSnapshot?
   @Published var message: String?
   @Published var cue: String?
-  @Published var aiInsight: String?
   @Published var indoor = false
   @Published var units: UnitSystem = .metric
   private let health = HKHealthStore(), location = CLLocationManager()
@@ -21,7 +20,7 @@ import WatchKit
   private var timer: Timer?, started: Date?, ended: Date?, lastMirror = Date.distantPast,
     lastSend = Date.distantPast, lastHaptic = Date.distantPast
   private var sessionID = UUID(), heart: Double?, distance = 0.0, energy: Double?,
-    lastHeartDate: Date?, aiExpiry: Date?
+    lastHeartDate: Date?
   private var targets = CoachingTargets(), mirrorConnected = false, routeHasPoints = false,
     saving = false
   private var savedWorkout: HKWorkout?
@@ -74,7 +73,6 @@ import WatchKit
       energy = nil
       routeHasPoints = false
       ended = nil
-      aiInsight = nil
       savedWorkout = nil
       collectionEnded = false
       pauses = []
@@ -178,7 +176,6 @@ import WatchKit
   }
   private func tick() {
     updateSnapshot()
-    if let aiExpiry, aiExpiry < Date() { aiInsight = nil }
     if Date().timeIntervalSince(lastSend) >= 5 {
       lastSend = Date()
       Task { await sendSnapshot() }
@@ -228,12 +225,6 @@ import WatchKit
       if packet.command == "pause" && phase == .running { session?.pause() }
       if packet.command == "resume" && phase == .paused { session?.resume() }
     }
-    if packet.kind == "insight", packet.snapshot?.id == sessionID, let expiry = packet.expiresAt,
-      expiry > Date()
-    {
-      aiInsight = packet.insight
-      aiExpiry = expiry
-    }
   }
 }
 extension WorkoutRecorder: HKWorkoutSessionDelegate {
@@ -252,13 +243,11 @@ extension WorkoutRecorder: HKWorkoutSessionDelegate {
       if toState == .paused {
         self.pauseStart = self.pauseStart ?? date
         self.phase = .paused
-        self.aiInsight = nil
       }
       if toState == .ended {
         self.ended = date
         self.location.stopUpdatingLocation()
         self.timer?.invalidate()
-        self.aiInsight = nil
         if let start = self.pauseStart {
           self.pauses.append(Pause(start: start, end: date))
           self.pauseStart = nil

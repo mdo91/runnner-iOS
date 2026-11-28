@@ -5,13 +5,9 @@ import SwiftUI
 
 struct RunDetailScreen: View {
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.modelContext) private var context
   @EnvironmentObject private var health: HealthKitManager
-  @EnvironmentObject private var account: AccountManager
-  @EnvironmentObject private var analysis: AnalysisManager
   var row: RecordedRun
   var run: RunData
-  var history: [RunData]
   var measurements: [HealthMeasurement]
   var units: UnitSystem
   var latest = false
@@ -24,11 +20,13 @@ struct RunDetailScreen: View {
   @State private var photoResult: RunPhotoExportResult?
   @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 42.0
   var body: some View {
-    let metrics = analytics.snapshot.metrics[run.id] ?? RunCalculator.metrics(run)
+    let analyzedRun = analytics.snapshot.runs.first { $0.id == row.id && $0.importedAt == row.importedAt }
+    let currentRun = analyzedRun ?? (run.importedAt == row.importedAt ? run : row.run ?? run)
+    let metrics = analyzedRun.flatMap { analytics.snapshot.metrics[$0.id] } ?? RunCalculator.metrics(currentRun)
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         DashboardGrid {
-          runSummary(metrics)
+          runSummary(metrics, currentRun: currentRun)
           routeSection
         }
         DashboardGrid {
@@ -66,7 +64,7 @@ struct RunDetailScreen: View {
         latest ? .large : .inline)
       .modifier(RunnerTabBarStyle())
   }
-  private func runSummary(_ metrics: MeasuredMetrics) -> some View {
+  private func runSummary(_ metrics: MeasuredMetrics, currentRun: RunData) -> some View {
     Surface {
       VStack(alignment: .leading, spacing: 16) {
         MetricPair {
@@ -121,13 +119,38 @@ struct RunDetailScreen: View {
           .accessibilityIdentifier("run.heartRate")
           MetricTile(
             title: "Common.Copy.activeEnergy.text".localized,
-            value: metrics.activeEnergyKcal.map { String(Int($0.rounded())) } ?? "—",
+            value: WorkoutCaloriesDisplay.value(metrics.activeEnergyKcal) ?? "—",
             unit: "kcal", symbol: "flame"
           )
           .accessibilityIdentifier("run.energy")
+          MetricTile(
+            title: "Common.Copy.totalEnergy.text".localized,
+            value: WorkoutCaloriesDisplay.value(currentRun.totalEnergyKcal) ?? "—",
+            unit: "kcal", symbol: "flame.fill"
+          )
+          .accessibilityIdentifier("run.totalEnergy")
         }
+        cadenceSummary(currentRun)
       }
     }.accessibilityElement(children: .contain).accessibilityIdentifier("run.summary")
+  }
+
+  private func cadenceSummary(_ currentRun: RunData) -> some View {
+    let cadence = CadenceDisplay.value(WorkoutSummaryMetrics.averageCadence(currentRun))
+    return MetricPair {
+      Label(cadence == nil ? CadenceDisplay.unavailable : CadenceDisplay.title, systemImage: "metronome")
+        .font(.subheadline).foregroundStyle(RunnerStyle.muted)
+        .fixedSize(horizontal: false, vertical: true)
+      if let cadence {
+        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        Text(cadence).font(RunnerStyle.metricFont(.headline)).monospacedDigit()
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+    .background(RunnerStyle.elevated, in: RoundedRectangle(cornerRadius: 14))
+    .overlay { RoundedRectangle(cornerRadius: 14).stroke(RunnerStyle.border, lineWidth: 1) }
+    .accessibilityElement(children: .combine).accessibilityIdentifier("run.averageCadence")
   }
 
   @ViewBuilder private var routeSection: some View {
@@ -240,29 +263,6 @@ struct RunDetailScreen: View {
           if let cv = metrics.pacingCoefficientOfVariation {
             Text("RunDetailScreen.Format.splitPaceVariation.text".localized(String(describing: Int((cv*100).rounded())))).font(.headline)
           }
-          Text(
-            "RunDetailScreen.Copy.aIAnalysisExplainsYourPaceEffortAndAvailableEndurance.text".localized
-          ).font(.subheadline).foregroundStyle(RunnerStyle.muted)
-        }
-        if account.signedIn && account.consent {
-          Button {
-            Task {
-              await analysis.analyze(
-                row, history: history, measurements: measurements, account: account,
-                context: context)
-            }
-          } label: {
-            if analysis.working.contains(row.id) {
-              ProgressView().frame(maxWidth: .infinity)
-            } else {
-              Text(row.report.map { $0.effectiveLanguage != AppLanguage.current } == true ? "RunDetailScreen.Analysis.regenerate.text".localized : row.report == nil ? "Common.Copy.analyzeThisRun.text".localized : "Common.Copy.refreshAnalysis.text".localized).frame(
-                maxWidth: .infinity)
-            }
-          }.buttonStyle(RunnerSecondaryButtonStyle()).disabled(analysis.working.contains(row.id))
-            .accessibilityIdentifier("run.analyze")
-        }
-        if let message = analysis.messages[row.id] {
-          Text(message).font(.footnote).foregroundStyle(RunnerStyle.muted)
         }
         Text("RunDetailScreen.Copy.fitnessGuidanceForAdultsNotAMedicalAssessment.text".localized).font(.caption2)
           .foregroundStyle(RunnerStyle.muted)

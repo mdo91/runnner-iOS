@@ -1,3 +1,4 @@
+import AuthenticationServices
 import RunCore
 import SwiftData
 import SwiftUI
@@ -11,9 +12,15 @@ struct ChatScreen: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
   @EnvironmentObject private var analytics: AnalyticsStore
+  @EnvironmentObject private var trainingSettings: TrainingSettings
   @EnvironmentObject private var chat: ChatModel
+  @EnvironmentObject private var account: AccountManager
+  @EnvironmentObject private var profileStore: ChatProfileStore
+  @State private var setupSheet: ChatSetupSheet?
+  @State private var isVisible = false
   @FocusState private var composerFocused: Bool
   @State private var showingHistory = false
+  @State private var showingWorkouts = false
   @State private var followingLatest = true
   @State private var interactingWithTranscript = false
   @State private var announcedReply: UUID?
@@ -23,7 +30,22 @@ struct ChatScreen: View {
 
   private var ready: Bool { analytics.isCurrent(payloads: rows.map(\.payload)) }
   private var runContext: ChatRunContext? {
-    chat.currentContext ?? (ready ? ChatRunContext.make(snapshot: analytics.snapshot, units: units) : nil)
+    if chat.conversation != nil { return chat.currentContext }
+    if let selected = chat.selectedContext { return selected }
+    guard ready, !chat.isLive || !analytics.snapshot.runs.isEmpty else { return nil }
+    return ChatRunContext.make(snapshot: analytics.snapshot, units: units, zones: trainingSettings.preferences.zones)
+  }
+  private var attachmentRefreshID: String {
+    let run = analytics.snapshot.runs.first { $0.id == chat.currentContext?.runID }
+    return "\(chat.conversation?.id.uuidString ?? "")-\(ready)-\(chat.hasSessionAccess)-\(chat.isGenerating)-\(run?.importedAt.timeIntervalSince1970 ?? 0)"
+  }
+  private func upgradeLegacyAttachment() {
+    guard ready, let attached = chat.currentContext,
+      let run = analytics.snapshot.runs.first(where: { $0.id == attached.runID }) else { return }
+    let enriched = ChatRunContext.make(
+      snapshot: RunAnalyticsSnapshot(runs: [run], metrics: analytics.snapshot.metrics),
+      units: attached.units, zones: trainingSettings.preferences.zones)
+    chat.upgradeAttachedWorkout(enriched)
   }
   private var copiedMessageText: String? {
     guard let copiedMessage else { return nil }
@@ -31,7 +53,8 @@ struct ChatScreen: View {
   }
   private var canSend: Bool {
     !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      && !chat.isGenerating && runContext != nil
+      && !chat.isGenerating && !chat.isReadOnly
+      && (chat.isLive ? chat.hasSessionAccess && (ready || chat.conversation != nil) : runContext != nil)
   }
   private var motionReduced: Bool {
     #if DEBUG
@@ -46,7 +69,8 @@ struct ChatScreen: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 28) {
           if chat.messages.isEmpty { introduction }
-          contextCard
+          if chat.isLive && !chat.hasSessionAccess { accessGate }
+          if !chat.isLive || chat.hasSessionAccess || chat.isReadOnly { contextCard }
           ForEach(chat.messages) { message in
             messageRow(message)
               .id(message.id)
@@ -125,7 +149,15 @@ struct ChatScreen: View {
       .onChange(of: composerFocused) { _, focused in
         if focused && followingLatest { scrollToLatest(proxy) }
       }
-      .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if chat.isReadOnly {
+          VStack(spacing: 10) {
+            Text("Chat.legacy.body".localized).font(.footnote).foregroundStyle(RunnerStyle.muted)
+            Button("Chat.legacy.new".localized) { chat.newChat(); synchronizeSession(presentSetup: true) }
+              .buttonStyle(RunnerPrimaryButtonStyle()).accessibilityIdentifier("chat.legacy.new")
+          }.padding(20).frame(maxWidth: .infinity).background(RunnerStyle.background)
+        } else if !chat.isLive || chat.hasSessionAccess { composer }
+      }
     }
     .background(RunnerStyle.background)
     .navigationTitle("Chat.title".localized)
@@ -142,23 +174,75 @@ struct ChatScreen: View {
       ToolbarItem(placement: .principal) {
         HStack(spacing: 8) {
           Text("Chat.title".localized).font(.headline)
-          Text("Chat.demo".localized).font(.caption2.weight(.semibold))
-            .padding(.horizontal, 7).padding(.vertical, 4)
-            .foregroundStyle(RunnerStyle.accent)
-            .background(RunnerStyle.accent.opacity(0.12), in: Capsule())
+          if !chat.isLive || chat.isReadOnly {
+            Text((chat.isReadOnly ? "Chat.legacy.label" : "Chat.demo").localized)
+              .font(.caption2.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 4)
+              .foregroundStyle(RunnerStyle.accent)
+              .background(RunnerStyle.accent.opacity(0.12), in: Capsule())
+          }
         }.accessibilityElement(children: .combine)
       }
       ToolbarItem(placement: .topBarTrailing) {
         Button {
           composerFocused = false
+          showingWorkouts = true
+        } label: { Image(systemName: "figure.run.circle") }
+        .disabled(!ready || (chat.isLive && !chat.hasSessionAccess))
+        .accessibilityLabel("Chat.workouts.choose".localized)
+        .accessibilityIdentifier("chat.workouts")
+      }
+      ToolbarItem(placement: .topBarTrailing) {
+        Button {
+          composerFocused = false
           chat.newChat()
+          synchronizeSession(presentSetup: true)
         } label: { Image(systemName: "square.and.pencil") }
         .accessibilityLabel("Chat.new".localized)
         .accessibilityIdentifier("chat.new")
       }
     }
     .sheet(isPresented: $showingHistory) { ChatHistorySheet() }
-    .task { chat.configure(context: context) }
+    .sheet(isPresented: $showingWorkouts) {
+      ChatWorkoutPickerSheet(runs: analytics.snapshot.runs, units: units, selectedID: runContext?.runID) { runID in
+        guard ready, let selected = ChatRunContext.make(snapshot: analytics.snapshot, runID: runID,
+          units: units, zones: trainingSettings.preferences.zones) else { return }
+        chat.newChat(context: selected)
+        followingLatest = true
+        showingWorkouts = false
+      }
+    }
+    .sheet(item: $setupSheet) { sheet in
+      switch sheet {
+      case .profile:
+        ChatProfileSetupView(initialProfile: profileStore.profile) { profile in
+          guard profile.isValid else { return }
+          profileStore.save(profile: profile)
+          account.adultConfirmed = true
+          AppRuntime.defaults.set(true, forKey: "adultConfirmed")
+          synchronizeSession(presentSetup: false)
+          setupSheet = profileStore.isReady ? nil : .consent
+        } onCancel: { setupSheet = nil }
+      case .consent:
+        ChatConsentView {
+          guard profileStore.profile?.isValid == true else { setupSheet = .profile; return }
+          account.adultConfirmed = true
+          AppRuntime.defaults.set(true, forKey: "adultConfirmed")
+          profileStore.acceptConsent()
+          synchronizeSession(presentSetup: false)
+          setupSheet = nil
+        } onCancel: { setupSheet = nil }
+      }
+    }
+    .task { chat.configure(context: context); synchronizeSession(presentSetup: false) }
+    .task(id: attachmentRefreshID) { upgradeLegacyAttachment() }
+    .onAppear { isVisible = true; synchronizeSession(presentSetup: true) }
+    .onChange(of: account.userID) { _, _ in synchronizeSession(presentSetup: isVisible) }
+    .onChange(of: account.signedIn) { _, _ in synchronizeSession(presentSetup: isVisible) }
+    .onChange(of: account.isRestoring) { _, restoring in
+      synchronizeSession(presentSetup: isVisible && !restoring)
+    }
+    .onChange(of: profileStore.profile) { _, _ in synchronizeSession(presentSetup: false) }
+    .onChange(of: profileStore.consentVersion) { _, _ in synchronizeSession(presentSetup: false) }
     .onChange(of: scenePhase) { _, phase in
       if phase != .active { chat.stop() }
     }
@@ -170,7 +254,52 @@ struct ChatScreen: View {
         UIAccessibility.post(notification: .announcement, argument: "Chat.replyReady".localized)
       }
     }
-    .onDisappear { chat.stop() }
+    .onDisappear { isVisible = false; setupSheet = nil; chat.stop() }
+  }
+
+  private func synchronizeSession(presentSetup: Bool) {
+    guard chat.isLive else { return }
+    let uid = account.signedIn ? account.userID : nil
+    profileStore.bind(uid: uid)
+    chat.bindSession(uid: uid, profile: profileStore.profile, consentVersion: profileStore.consentVersion)
+    guard uid != nil else { setupSheet = nil; return }
+    guard presentSetup, !account.isRestoring, setupSheet == nil, !showingHistory, !showingWorkouts, !chat.isReadOnly else { return }
+    if profileStore.profile == nil { setupSheet = .profile }
+    else if !profileStore.isReady { setupSheet = .consent }
+  }
+
+  @ViewBuilder private var accessGate: some View {
+    Surface {
+      VStack(alignment: .leading, spacing: 16) {
+        if account.isRestoring {
+          HStack(spacing: 10) {
+            ProgressView().tint(RunnerStyle.accent)
+            Text("Chat.auth.restoring".localized).font(.subheadline)
+          }.accessibilityIdentifier("chat.auth.restoring")
+        } else if !account.signedIn {
+          Text("Chat.auth.title".localized).font(.headline)
+          Text("Chat.auth.body".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
+          SignInWithAppleButton(.signIn, onRequest: { account.prepare($0) }, onCompletion: { result in
+            Task { await account.finish(result) }
+          })
+          .signInWithAppleButtonStyle(.white).frame(height: 48)
+          .disabled(account.isWorking || !AccountManager.configured)
+          .accessibilityIdentifier("chat.auth.signIn")
+          if let message = account.message { Text(message).font(.footnote).foregroundStyle(RunnerStyle.muted) }
+        } else if profileStore.profile == nil {
+          Text("Chat.setup.title".localized).font(.headline)
+          Text("Chat.setup.body".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
+          Button("Chat.setup.start".localized) { setupSheet = .profile }
+            .buttonStyle(RunnerPrimaryButtonStyle()).accessibilityIdentifier("chat.setup.start")
+        } else {
+          Text("Chat.consent.title".localized).font(.headline)
+          Text("Chat.consent.body".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
+          Button("Chat.consent.review".localized) { setupSheet = .consent }
+            .buttonStyle(RunnerPrimaryButtonStyle()).accessibilityIdentifier("chat.consent.review")
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    }.accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat.accessGate")
   }
 
   private var introduction: some View {
@@ -184,54 +313,42 @@ struct ChatScreen: View {
         .font(.largeTitle.bold())
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("chat.empty.title")
-      Text("Chat.welcome.body".localized).font(.body).foregroundStyle(RunnerStyle.muted)
+      Text((chat.isLive ? "Chat.live.welcome" : "Chat.welcome.body").localized)
+        .font(.body).foregroundStyle(RunnerStyle.muted)
         .fixedSize(horizontal: false, vertical: true)
-      Label("Chat.demoDisclosure".localized, systemImage: "iphone")
-        .font(.caption).foregroundStyle(RunnerStyle.muted)
-        .fixedSize(horizontal: false, vertical: true)
+      if !chat.isLive {
+        Label("Chat.demoDisclosure".localized, systemImage: "iphone")
+          .font(.caption).foregroundStyle(RunnerStyle.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }.padding(.vertical, 12)
   }
 
   @ViewBuilder private var contextCard: some View {
     if let run = runContext {
-      Surface {
-        VStack(alignment: .leading, spacing: 14) {
-          HStack(alignment: .top, spacing: 10) {
-            Image(systemName: run.isSample ? "sparkles" : "figure.run")
-              .foregroundStyle(RunnerStyle.accent).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-              Text(run.sourceLabel).font(.subheadline.weight(.semibold))
-              Text(run.isSample ? "Chat.sampleDetail".localized
-                : run.date.formatted(date: .abbreviated, time: .omitted))
-                .font(.caption).foregroundStyle(RunnerStyle.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-          }
-          let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-          layout {
-            contextMetric("Chat.metric.distance", value: run.distanceText)
-            contextMetric("Chat.metric.duration", value: run.durationText)
-            contextMetric("Chat.metric.pace", value: run.paceText)
-          }
-        }
-      }.accessibilityElement(children: .combine).accessibilityIdentifier("chat.context")
+      VStack(alignment: .leading, spacing: 10) {
+        Button {
+          composerFocused = false
+          showingWorkouts = true
+        } label: {
+          Label("Chat.workouts.choose".localized, systemImage: "clock.arrow.circlepath")
+            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            .fixedSize(horizontal: false, vertical: true)
+        }.buttonStyle(.plain).foregroundStyle(RunnerStyle.accent).disabled(!ready || (chat.isLive && !chat.hasSessionAccess))
+          .accessibilityIdentifier("chat.context.chooseWorkout")
+        ChatWorkoutCard(run: run, shared: chat.isLive && !chat.isReadOnly)
+          .id(chat.conversation?.id.uuidString ?? run.runID?.uuidString ?? "chat.sample")
+      }
+    } else if chat.isLive && (ready || chat.conversation != nil) {
+      Label("Chat.context.none".localized, systemImage: "figure.run")
+        .font(.subheadline).foregroundStyle(RunnerStyle.muted).padding(16)
+        .accessibilityIdentifier("chat.context.none")
     } else {
       HStack(spacing: 10) {
         ProgressView().tint(RunnerStyle.accent)
         Text("Chat.contextLoading".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
       }.padding(16).accessibilityIdentifier("chat.context.loading")
     }
-  }
-
-  private func contextMetric(_ key: String, value: String) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
-      Text(key.localized).font(.caption).foregroundStyle(RunnerStyle.muted)
-      Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
-        .fixedSize(horizontal: false, vertical: true)
-    }.frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var composer: some View {
@@ -287,7 +404,7 @@ struct ChatScreen: View {
         .overlay(RoundedRectangle(cornerRadius: 27).stroke(RunnerStyle.border))
         .padding(.horizontal, 20)
         if !composerFocused {
-          Text("Chat.composer.footer".localized)
+          Text((chat.isLive ? "Chat.live.footer" : "Chat.composer.footer").localized)
             .font(.caption2).foregroundStyle(RunnerStyle.muted)
             .frame(maxWidth: .infinity).multilineTextAlignment(.center)
             .padding(.horizontal, 20)
@@ -376,6 +493,11 @@ struct ChatScreen: View {
   }
 }
 
+private enum ChatSetupSheet: String, Identifiable {
+  case profile, consent
+  var id: String { rawValue }
+}
+
 private struct ChatScrollMetrics: Equatable {
   let offsetY: CGFloat
   let distanceToEnd: CGFloat
@@ -417,6 +539,7 @@ private struct ChatHistorySheet: View {
   @Query(sort: \ChatConversation.updatedAt, order: .reverse) private var conversations: [ChatConversation]
   @State private var deleting: ChatConversation?
   @State private var showingDelete = false
+  private var visibleConversations: [ChatConversation] { conversations.filter(chat.canView) }
 
   private func renderedPreview(_ text: String) -> AttributedString {
     (try? AttributedString(markdown: text,
@@ -426,12 +549,12 @@ private struct ChatHistorySheet: View {
   var body: some View {
     NavigationStack {
       Group {
-        if conversations.isEmpty {
+        if visibleConversations.isEmpty {
           ContentUnavailableView("Chat.history.empty.title".localized, systemImage: "bubble.left.and.bubble.right",
             description: Text("Chat.history.empty.body".localized))
         } else {
           List {
-            ForEach(conversations) { conversation in
+            ForEach(visibleConversations) { conversation in
               HStack(spacing: 8) {
                 Button {
                   chat.select(conversation)
@@ -440,6 +563,9 @@ private struct ChatHistorySheet: View {
                   VStack(alignment: .leading, spacing: 7) {
                     Text(conversation.title).font(.headline).foregroundStyle(RunnerStyle.primary)
                       .lineLimit(2)
+                    if chat.isLive && conversation.modeRaw == "legacyDemo" {
+                      Text("Chat.legacy.label".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
+                    }
                     Text(conversation.updatedAt.formatted(date: .abbreviated, time: .shortened))
                       .font(.caption).foregroundStyle(RunnerStyle.muted)
                     if let preview = conversation.messages.sorted(by: { $0.position < $1.position }).last,
@@ -503,6 +629,65 @@ private struct ChatHistorySheet: View {
         Button("Common.Copy.cancel.text".localized, role: .cancel) { deleting = nil }
       } message: {
         Text("Chat.history.delete.body".localized)
+      }
+    }.presentationDragIndicator(.visible)
+  }
+}
+
+
+/// The device's imported workout history. Choosing a row creates a fresh conversation;
+/// existing conversations retain their own measured workout attachment and draft.
+private struct ChatWorkoutPickerSheet: View {
+  let runs: [RunData]
+  let units: UnitSystem
+  let selectedID: UUID?
+  let onSelect: (UUID) -> Void
+  @Environment(\.dismiss) private var dismiss
+  private var sortedRuns: [RunData] {
+    runs.sorted { $0.start != $1.start ? $0.start > $1.start : $0.id.uuidString < $1.id.uuidString }
+  }
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if runs.isEmpty {
+          ContentUnavailableView("Chat.workouts.empty.title".localized, systemImage: "figure.run",
+            description: Text("Chat.workouts.empty.body".localized))
+            .accessibilityIdentifier("chat.workouts.empty")
+        } else {
+          List {
+            Section {
+              ForEach(sortedRuns) { run in
+                Button { onSelect(run.id) } label: {
+                  VStack(alignment: .leading, spacing: 6) {
+                    RunListRow(run: run, units: units)
+                    HStack(spacing: 8) {
+                      Text(run.start.formatted(date: .omitted, time: .shortened))
+                      if run.id == selectedID {
+                        Label("Chat.workouts.current".localized, systemImage: "checkmark.circle.fill")
+                      }
+                    }.font(.caption).foregroundStyle(RunnerStyle.muted)
+                      .fixedSize(horizontal: false, vertical: true)
+                  }.padding(.vertical, 4).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                  .listRowBackground(RunnerStyle.surface)
+                  .accessibilityIdentifier("chat.workouts.run.\(run.id.uuidString)")
+              }
+            } header: {
+              Text("Chat.workouts.body".localized).textCase(nil)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+          }.scrollContentBackground(.hidden)
+            .accessibilityIdentifier("chat.workouts.list")
+        }
+      }
+      .background(RunnerStyle.background)
+      .navigationTitle("Chat.workouts.title".localized).navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Common.Copy.cancel.text".localized) { dismiss() }
+            .accessibilityIdentifier("chat.workouts.cancel")
+        }
       }
     }.presentationDragIndicator(.visible)
   }

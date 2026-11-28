@@ -52,11 +52,11 @@ Debug builds accept `--ui-scenario SCENARIO`. Each test supplies a unique `RUNNE
 
 Fixture launches wait for the Settings control's `Fixtures ready` accessibility value before interacting. This value is exposed only in fixture mode and follows analytics loading, so tests do not mistake a pending snapshot for measured zero totals. Zone assertions reveal the corresponding row before reading it, including after scrolling to trailing-load totals.
 
-Scenarios: `populated`, `empty`, `partial`, `paused`, `indoor`, `repeated-route`, `dashboard-expired`, `dashboard-review-failure`, and `dashboard-approval-failure`. Populated fixtures contain nine runs spanning the current month and earlier months, with routes, splits, heart rate, power, form data, and dated endurance measurements. Dashboard fixtures use a local service; a failure scenario fails its first request and supports a retry.
+Scenarios include `populated`, `empty`, `partial`, `paused`, `indoor`, and `repeated-route`. Populated fixtures contain nine runs spanning the current month and earlier months, with routes, splits, heart rate, power, form data, and dated endurance measurements.
 
 Fixture mode bypasses Firebase setup, Health authorization/imports, cloud sync, AI analysis, and Watch activation. Release builds ignore all fixture controls. Maps may retrieve standard MapKit tiles; tests assert recorded route data rather than tile imagery.
 
-`testFixtureConsentAnalysisAndCloudDeleteStayIsolated` enables adult/AI consent, confirms the fixture cloud-history action, and requests manual analysis. Analysis and API entry points reject fixture execution before reaching Firebase or the network, even when fixture settings enable consent.
+`testFixtureCloudDeleteKeepsLocalRunsWithoutReportGeneration` confirms the fixture cloud-history action preserves local runs and checks that the app exposes no legacy report-generation controls.
 
 `RUNNER_APPEARANCE=light|dark` records the requested fixture appearance; the production dark theme takes precedence. `RUNNER_LARGE_TEXT=1` selects accessibility-sized text. Functional assertions use accessibility identifiers and measured values rather than screenshots. Screenshots remain visual-review evidence.
 
@@ -72,11 +72,11 @@ The contrast audit excludes content occluded behind the bottom glass tab bar. Fu
 
 RunCore/iOS unit tests cover daily buckets across DST, validated distance interpolation, pause boundaries, rejected overlapping samples, unit conversion, missing altitude, source filtering, series caps and gaps, and cache invalidation. Numeric tests do not depend on chart rendering.
 
-Custom-date regressions reopen and reapply past ranges across DST and verify through-now/midnight endpoints without expanding the selected dates. `AnalyticsStoreTests` delays and completes injected refreshes out of order; automatic analysis requires the completed payloads to match current rows, including before a new refresh task starts.
+Custom-date regressions reopen and reapply past ranges across DST and verify through-now/midnight endpoints without expanding the selected dates. `AnalyticsStoreTests` delays and completes injected refreshes out of order to verify that stale results cannot replace the current revision.
 
 ## Training performance scenarios
 
-`testGoalsCreateEditPersistAndDelete` creates and edits a distance goal, relaunches with isolated preferences, and deletes it. `testZonesAndCompleteVersusIncompleteLoad` verifies invalid initial settings, explicit known maximum, generated boundaries, complete load, and a partial-heart-rate relaunch. `testBestEffortExclusionAndRepeatedRouteNavigation` checks the selected annual best, reranking/restoration, originating runs, and matching route completions. `testAppOwnedScreenAccessibility` audits the empty Latest, History, Trends, Live, and Settings screens; the separate Activity audit covers its performance cards.
+`testGoalsCreateEditPersistAndDelete` creates and edits a distance goal, relaunches with isolated preferences, and deletes it. `testHeartRateZoneSettings` verifies that invalid settings cannot be saved, generates zone boundaries from the entered maximum heart rate, and returns to Latest after saving. `testRepeatedRouteNavigation` opens the runs for a repeated route and checks its completion count. `testAppOwnedScreenAccessibility` audits the empty Latest, History, and Chat screens and the Settings screen. A separate audit covers Activity.
 
 The numerical suite also checks exact zone boundaries, below-zone and above-maximum time, paused pulse coverage, the inclusive 80% threshold, elapsed efforts with internal pauses, interpolation, exclusions, annual filtering, preference serialization, and route false matches.
 
@@ -88,7 +88,7 @@ To review a specific screenshot in a bundle, use Xcode or `xcrun xcresulttool ex
 
 ## Serial matrix runner
 
-The matrix includes the four Xcode Cloud regression scenarios on iPhone SE and iPhone 16 Pro Max / the recent runtime (26.5 by default). To reproduce only either cloud layout:
+The matrix includes the focused Xcode Cloud regression scenarios on iPhone SE and iPhone 16 Pro Max / the recent runtime (26.5 by default). To reproduce only either cloud layout:
 
 ```sh
 RUNNER_SKIP_FULL_SUITE=1 RUNNER_MATRIX_FILTER=Runner-Cloud-SE-UI scripts/test-matrix.sh
@@ -99,8 +99,8 @@ Fixture launches set `TZ=America/Los_Angeles` independently of the Istanbul anal
 
 Settings uses adaptive readable footer colors, heading rows within opaque cards, persistent wrapping target labels, inline unit choices, and a compact title. Run rows include their empty spacing in their tap area, so their center opens details on wide screens.
 
-`scripts/test-matrix.sh` runs the full iPhone 16 / iOS 26.0 suite and then appearance, accessibility, navigation, goals, and personal-best/route smoke on disposable SE / 26.0, iPad Air / 26.0, and iPhone 17 Pro / 26.5 destinations. Each simulator is deleted before the next starts, including on failure. Set `RUNNER_RECENT_RUNTIME=iOS-26-4` (or another installed iOS 26 runtime) to change the recent runtime. Set `RUNNER_SKIP_FULL_SUITE=1` to run only the matrix after an already completed functional run. Use `RUNNER_MATRIX_FILTER=Runner-SE-UI`, `Runner-iPad-UI`, or `Runner-Recent-UI` to check a single matrix destination after a specific repair. Results use the same unique bundle directory as `test-ui.sh`.
+`scripts/test-matrix.sh` runs the full iPhone 16 / iOS 26.0 suite and then appearance, accessibility, navigation, goals, and repeated-route smoke on disposable SE / 26.0, iPad Air / 26.0, and iPhone 17 Pro / 26.5 destinations. Each simulator is deleted before the next starts, including on failure. Set `RUNNER_RECENT_RUNTIME=iOS-26-4` (or another installed iOS 26 runtime) to change the recent runtime. Set `RUNNER_SKIP_FULL_SUITE=1` to run only the matrix after an already completed functional run. Use `RUNNER_MATRIX_FILTER=Runner-SE-UI`, `Runner-iPad-UI`, or `Runner-Recent-UI` to check a single matrix destination after a specific repair. Results use the same unique bundle directory as `test-ui.sh`.
 
 ## Yellow dashboard theme
 
-The two `testYellowDashboard…` scenarios check production dark appearance even when a fixture requests light, yellow rendered pixels, metric-grid column placement, large-text reflow, minimum photo-action hit size, History navigation, the native dark tab bar on every tab and after pushing Run Details, and accessibility auditing. On iPad, the appearance scenario rotates to landscape and checks that the summary and route use separate columns. Screenshots of all five tabs are retained alongside the test result. Native-bar pixel checks convert point coordinates using the screenshot/window dimension ratios, since XCTest can return Retina pixels with image scale 1. Scroll gestures use the visible scroll-view bounds rather than a fixed fraction of the screen, including with opaque native bars and the keyboard. The icon rendering test checks opaque 1024-pixel artwork with a yellow runner and black background. Existing scenario coverage continues to exercise filters, chart selections, goals, Settings, units, reduced motion/transparency, and the photo editor.
+The two `testYellowDashboard…` scenarios check production dark appearance even when a fixture requests light, yellow rendered pixels, metric-grid column placement, large-text reflow, minimum photo-action hit size, History navigation, the native dark tab bar on every tab and after pushing Run Details, and accessibility auditing. On iPad, the appearance scenario rotates to landscape and checks that the summary and route use separate columns. Screenshots of Latest, History, Activity, and Chat are retained alongside the test result. Native-bar pixel checks convert point coordinates using the screenshot/window dimension ratios, since XCTest can return Retina pixels with image scale 1. Scroll gestures use the visible scroll-view bounds rather than a fixed fraction of the screen, including with opaque native bars and the keyboard. The icon rendering test checks opaque 1024-pixel artwork with a yellow runner and black background. Existing scenario coverage continues to exercise filters, chart selections, goals, Settings, units, reduced motion/transparency, and the photo editor.
