@@ -31,11 +31,11 @@
       },
       {
         "title": "A routine you can see.",
-        "body": "One run is a moment. A history is a pattern. Bring your weeks, goals, and measured trends into the same view.",
+        "body": "See your training calendar, compare periods, and follow progress toward your goals.",
         "points": [
           "Review activity totals, your training calendar, and recurring goals.",
-          "Explore comparable runs, recorded VO₂ max, and recovery measurements.",
-          "Choose optional AI explanations after sign-in and separate consent."
+          "Compare activity totals across weeks and months.",
+          "Ask the optional OpenAI running coach after sign-in and separate consent."
         ],
         "image": "progress",
         "alt": "Runner climbing steps beside a rising progress line"
@@ -57,12 +57,12 @@
     "sampleNote": "Screenshots use synthetic sample runs and generated media. Results and available measurements depend on your recordings.",
     "privacyEyebrow": "PRIVATE BY CHOICE",
     "privacyHeadline": "Your data. Your decisions.",
-    "privacyIntro": "Health access is your choice. AI analysis, cloud history, and precise GPS sync each have separate controls. You can keep your measured running experience on your iPhone.",
+    "privacyIntro": "Health access, OpenAI Chat, cloud history, and precise GPS sync have separate controls. You can explore your measured runs on your iPhone.",
     "disclaimer": "Requires iOS 26 or later and running workouts in Apple Health. GPS routes and individual metrics depend on the source recording. AI is optional, for adults 18+, subject to availability and daily limits, and is fitness coaching rather than medical advice.",
     "privacy": {
-      "eyebrow": "LAST UPDATED · 8 NOVEMBER 2026",
+      "eyebrow": "LAST UPDATED · 26 NOVEMBER 2026",
       "title": "Privacy policy",
-      "description": "How Runner processes Health data, optional AI analysis, cloud history, and website visits.",
+      "description": "How Runner processes Health data, optional OpenAI Chat, cloud history, and website visits.",
       "sections": [
         {
           "heading": "Who is responsible",
@@ -79,18 +79,26 @@
           ]
         },
         {
-          "heading": "Optional accounts and AI analysis",
+          "heading": "Optional accounts",
           "paragraphs": [
-            "Measured statistics do not require an account. Optional cloud features use Sign in with Apple and Firebase Authentication. Runner does not request your Apple name or email scopes; Apple and Firebase process the identity credentials and account information they provide for authentication. Runner uses a Firebase user identifier to associate cloud records with your account.",
-            "AI analysis requires sign-in, confirmation that you are 18 or older, and an explicit separate consent. It sends numerical run summaries, splits, data-quality flags, and a compact baseline to the Runner service and Google Gemini. It does not send precise routes, raw HealthKit samples, names, email addresses, or your Firebase user identifier to Gemini.",
-            "After consent, the latest run and newly imported runs may be analyzed automatically. Older runs and regeneration in another language are requested explicitly. AI is fitness coaching, not diagnosis or treatment. You can turn it off in Settings. Existing saved reports are not automatically erased by turning AI off."
+            "Measured statistics do not require an account. Optional cloud features use Sign in with Apple and Firebase Authentication. Runner does not request your Apple name or email scopes; Apple and Firebase process the identity credentials and account information they provide for authentication. Runner uses a Firebase user identifier to associate cloud records with your account."
           ]
         },
         {
-          "heading": "Optional history, routes, and dashboard",
+          "heading": "Optional OpenAI running chat",
           "paragraphs": [
-            "Cloud history and precise GPS routes are separate choices and start off. With history sync enabled, Runner stores measured run history, splits, chart summaries, dated endurance measurements, and saved reports in your account. Routes are included only if you also enable GPS sync; they are never sent to Gemini.",
-            "A browser dashboard requires a code that you approve in the iPhone app. Its session is read-only, lasts at most 12 hours, and ends after 30 minutes of inactivity. Link codes expire after 10 minutes. Short-lived browser and network security records prevent abuse.",
+            "Running chat requires Sign in with Apple, an adult runner profile and separate explicit OpenAI Chat consent. Age, height, weight, display units and any gender you choose to provide are saved on your device. Gender is optional, self-reported and not read from Apple Health. A valid Firebase session is restored across app launches; temporary connectivity failures do not require signing in again.",
+            "After consent, your typed messages, bounded relevant history, self-reported profile and a numerical summary of the attached run, when available, pass through the separate Runner chat backend to OpenAI. Structured inputs omit account identifiers, device-owner source names, raw Health samples and GPS routes; information you type into a message is included in that message. General running coaching works without a recorded workout.",
+            "The workout summary may include available timing, distance, pace, energy, elevation, heart rate, running power, cadence, recorded effort, per-unit splits, simplified pace points, configured heart-rate zone time and recorded heart-rate readings within two minutes after the workout. Missing values are not invented. When available, zones use the boundaries and durations recorded with the workout in Apple Health. Otherwise, a labeled estimate can use your Runner settings. Current preferences do not replace recorded historical zones. Long summaries are sampled and can omit intermediate points or splits; they are not complete Health records.",
+            "The backend keeps hashed account security/quota records for up to 35 days and request receipts/cached generated text for up to 24 hours. It does not save raw prompts or profile values in application logs. Chat-data clearing and account deletion remove cached generated text; minimal quota/deletion-security markers can remain until expiry to prevent abuse and delayed restoration. Local chats and profile can be cleared in Settings.",
+            "OpenAI API inputs and outputs are not used for training unless the API organization opts into data sharing. Runner uses the Responses API with storage disabled. OpenAI may retain abuse-monitoring content for up to 30 days by default, with exceptions described in its <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API data policy</a>. The chat service/database are in europe-west1; this does not guarantee that OpenAI or authentication processing stays in that region.",
+            "Withdrawing chat consent stops new generations and requests cached-text cleanup. Offline cleanup is retried when the same account reconnects. Chat provides fitness information and does not provide medical diagnosis or treatment."
+          ]
+        },
+        {
+          "heading": "Optional history and routes",
+          "paragraphs": [
+            "Cloud history and precise GPS routes are separate choices and start off. With history sync enabled, Runner stores measured run history, splits, chart summaries and dated endurance measurements. Older synced records can include previously saved workout reports. Routes are included only if you also enable GPS sync.",
             "Turning history sync off stops new uploads and removes uploaded routes, while numerical history remains until you delete it. Turning GPS sync off removes uploaded coordinates across the account. If your iPhone is offline, it finishes that request when it reconnects."
           ]
         },
@@ -98,23 +106,23 @@
           "heading": "Technical data and service providers",
           "paragraphs": [
             "Firebase initializes when the app starts, including before optional cloud consent. Firebase Authentication collects technical SDK/version diagnostics for service analytics. Authentication and App Attest process credentials, attestation information, and security signals. These are not advertising tracking.",
-            "Runner uses Google Firebase Authentication, App Check, Cloud Run, and Firestore. Our Cloud Run service and Firestore database are in europe-west1; this does not mean all provider processing stays in the EU. Firebase Authentication operates in US data centers. Google Gemini processes the numerical inputs described above. Cloud infrastructure records request metadata, including IP addresses, user agents, URLs, status, and timing, for operation and security. We do not put workout payloads or authentication tokens in application logs.",
+            "Runner uses Google Firebase Authentication, App Check, Cloud Run, and Firestore. Our Cloud Run service and Firestore database are in europe-west1; this does not mean all provider processing stays in the EU. Firebase Authentication operates in US data centers. Cloud infrastructure records request metadata, including IP addresses, user agents, URLs, status, and timing, for operation and security. We do not put workout payloads or authentication tokens in application logs.",
             "This website is hosted by GitHub Pages. It has no advertising, analytics scripts, third-party fonts, contact forms, or marketing cookies. GitHub records visitor IP addresses for security. See <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub’s privacy statement</a>.",
-            "We do not sell Health data, use it for advertising, or share it with data brokers. Provider processing follows their applicable terms and safeguards. See <a href=\"https://firebase.google.com/support/privacy\">Firebase privacy information</a> and <a href=\"https://ai.google.dev/gemini-api/terms\">Gemini terms</a>."
+            "We do not sell Health data, use it for advertising, or share it with data brokers. Provider processing follows their applicable terms and safeguards. See <a href=\"https://firebase.google.com/support/privacy\">Firebase privacy information</a>."
           ]
         },
         {
           "heading": "Retention and deletion",
           "paragraphs": [
-            "Runner’s completed-analysis cache expires after 24 hours. Quota records expire after two days. Firestore’s physical TTL deletion is asynchronous, so expiry is not a promise of immediate physical erasure. Synced history has no automatic expiry and stays until you delete it. The dashboard uses short-lived session, link, and rate-limit records. Minimal deletion markers prevent delayed requests from restoring deleted account or history data.",
+            "Firestore TTL deletion is asynchronous. Synced history stays until you delete it. Minimal deletion markers prevent delayed requests from restoring deleted account or history data.",
             "Our standard Cloud Run log bucket currently retains request logs for 30 days. Firebase reports retaining authentication security IP logs for weeks and removing other deleted authentication information from live and backup systems within 180 days. These provider/security periods are separate from the app’s history and cache controls.",
-            "The Gemini service is used with a billed project. Google’s paid-service terms state that prompts and outputs are not used to improve its products. This does not mean zero retention: Google’s <a href=\"https://ai.google.dev/gemini-api/docs/usage-policies\">abuse-monitoring policy</a> describes retention of prompts, context, and output for 55 days and authorized review of flagged material. Provider obligations, security investigations, and backups can have separate retention rules."
+            "Before November 26, 2026, Runner offered optional workout reports using Google Gemini. Previously processed requests remain subject to the provider’s retention policy. See <a href=\"https://ai.google.dev/gemini-api/docs/usage-policies\">Google’s abuse-monitoring policy</a>."
           ]
         },
         {
           "heading": "Your controls and rights",
           "paragraphs": [
-            "In Settings → Your data, you can clear local data, delete uploaded history, or delete your cloud account. Account deletion requires Apple confirmation and removes synced history/routes, Runner analysis cache, dashboard access, and the Firebase account. It does not delete Apple Health workouts. You can also revoke Health permissions in Apple’s Health or Settings app.",
+            "In Settings → Your data, you can clear local data, delete uploaded history, or delete your cloud account. Account deletion requires Apple confirmation and removes synced history and routes, cached chat replies, and the Firebase account. It does not delete Apple Health workouts. You can also revoke Health permissions in Apple’s Health or Settings app.",
             "Where applicable, you may request access, correction, deletion, restriction, portability, or object to processing based on legitimate interests. You can withdraw consent for future processing without affecting the lawfulness of prior processing. Contact <a href=\"mailto:mahmutaoata@gmail.com\">mahmutaoata@gmail.com</a>; please do not email raw Health records unless we specifically arrange a secure way to receive them.",
             "For EU users, optional Health/fitness uploads and precise-route processing rely on consent, including explicit consent where special-category data is involved (GDPR Articles 6(1)(a) and 9(2)(a)). Requested account services rely on performance of the service; proportionate security and technical operation rely on legitimate interests (Articles 6(1)(b) and 6(1)(f)). International provider transfers use applicable adequacy decisions or contractual safeguards. You may complain to your competent data-protection authority, including the Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen."
           ]
@@ -241,11 +249,11 @@
       },
       {
         "title": "Eine Routine, die sichtbar wird.",
-        "body": "Ein Lauf ist ein Moment. Dein Verlauf zeigt ein Muster. Bringe Wochen, Ziele und gemessene Trends in eine Ansicht.",
+        "body": "Sieh deinen Trainingskalender, vergleiche Zeiträume und verfolge deinen Fortschritt bei deinen Zielen.",
         "points": [
           "Verfolge Aktivitätssummen, Trainingskalender und wiederkehrende Ziele.",
-          "Erkunde vergleichbare Läufe, aufgezeichnete VO₂max und Erholungswerte.",
-          "Wähle optionale KI-Erklärungen nach Anmeldung und separater Einwilligung."
+          "Vergleiche deine Aktivität über Wochen und Monate hinweg.",
+          "Frage den optionalen OpenAI-Laufcoach nach Anmeldung und separater Einwilligung."
         ],
         "image": "progress",
         "alt": "Läufer steigt neben einer Fortschrittslinie Stufen hinauf"
@@ -267,12 +275,12 @@
     "sampleNote": "Screenshots verwenden synthetische Beispielläufe und generierte Medien. Ergebnisse und verfügbare Messwerte hängen von deinen Aufzeichnungen ab.",
     "privacyEyebrow": "DU ENTSCHEIDEST",
     "privacyHeadline": "Deine Daten. Deine Entscheidungen.",
-    "privacyIntro": "Du entscheidest über den Health-Zugriff. KI-Analyse, Cloud-Verlauf und genaue GPS-Synchronisierung haben jeweils eigene Schalter. Deine gemessenen Laufdaten kannst du auf deinem iPhone behalten.",
+    "privacyIntro": "Health-Zugriff, OpenAI-Chat, Cloud-Verlauf und genaue GPS-Synchronisierung haben eigene Einstellungen. Deine gemessenen Läufe kannst du auf deinem iPhone ansehen.",
     "disclaimer": "Erfordert iOS 26 oder neuer und Lauftrainings in Apple Health. GPS-Routen und einzelne Messwerte hängen von der Aufzeichnung ab. KI ist optional, für Erwachsene ab 18 Jahren, abhängig von Verfügbarkeit und Tageslimits. Sie bietet Fitnesscoaching, keine medizinische Beratung.",
     "privacy": {
-      "eyebrow": "STAND · 8. NOVEMBER 2026",
+      "eyebrow": "ZULETZT AKTUALISIERT · 26. NOVEMBER 2026",
       "title": "Datenschutzerklärung",
-      "description": "So verarbeitet Runner Health-Daten, optionale KI-Analysen, Cloud-Verlauf und Website-Aufrufe.",
+      "description": "So verarbeitet Runner Health-Daten, optionalen OpenAI-Chat, Cloud-Verlauf und Website-Aufrufe.",
       "sections": [
         {
           "heading": "Verantwortlicher",
@@ -289,18 +297,26 @@
           ]
         },
         {
-          "heading": "Optionale Konten und KI-Analyse",
+          "heading": "Optionale Konten",
           "paragraphs": [
-            "Für gemessene Statistiken brauchst du kein Konto. Optionale Cloud-Funktionen verwenden „Mit Apple anmelden“ und Firebase Authentication. Runner fordert keine Apple-Berechtigungen für Name oder E-Mail an; Apple und Firebase verarbeiten die für die Anmeldung bereitgestellten Identitätsnachweise und Kontoinformationen. Runner ordnet Cloud-Daten über eine Firebase-Nutzerkennung deinem Konto zu.",
-            "KI-Analyse erfordert eine Anmeldung, die Bestätigung, dass du mindestens 18 Jahre alt bist, und eine ausdrückliche separate Einwilligung. Numerische Laufzusammenfassungen, Zwischenzeiten, Hinweise zur Datenqualität und eine kompakte historische Vergleichsbasis werden an den Runner-Dienst und Google Gemini gesendet. Genaue Routen, rohe HealthKit-Messwerte, Namen, E-Mail-Adressen und deine Firebase-Nutzerkennung werden nicht an Gemini gesendet.",
-            "Nach der Einwilligung können der letzte und neu importierte Läufe automatisch analysiert werden. Ältere Läufe und die Neuerstellung in einer anderen Sprache werden ausdrücklich angefordert. KI bietet Fitnesscoaching, keine Diagnose oder Behandlung. Du kannst sie in den Einstellungen ausschalten. Bereits gespeicherte Berichte werden dadurch nicht automatisch gelöscht."
+            "Für gemessene Statistiken brauchst du kein Konto. Optionale Cloud-Funktionen verwenden „Mit Apple anmelden“ und Firebase Authentication. Runner fordert keine Apple-Berechtigungen für Name oder E-Mail an; Apple und Firebase verarbeiten die für die Anmeldung bereitgestellten Identitätsnachweise und Kontoinformationen. Runner ordnet Cloud-Daten über eine Firebase-Nutzerkennung deinem Konto zu."
           ]
         },
         {
-          "heading": "Optionaler Verlauf, Routen und Dashboard",
+          "heading": "Optionaler OpenAI-Laufchat",
           "paragraphs": [
-            "Cloud-Verlauf und genaue GPS-Routen sind separate Optionen und anfangs ausgeschaltet. Bei aktivierter Verlaufssynchronisierung speichert Runner gemessene Laufdaten, Zwischenzeiten, Diagrammzusammenfassungen, datierte Ausdauermessungen und gespeicherte Berichte in deinem Konto. Routen werden nur bei zusätzlicher GPS-Einwilligung gespeichert und nie an Gemini gesendet.",
-            "Für das Browser-Dashboard gibst du einen Code in der iPhone-App frei. Die Sitzung hat nur Lesezugriff, dauert höchstens 12 Stunden und endet nach 30 Minuten ohne Aktivität. Verbindungscodes laufen nach 10 Minuten ab. Kurzlebige Browser- und Netzwerk-Sicherheitsdaten verhindern Missbrauch.",
+            "Der Laufchat erfordert „Mit Apple anmelden“, ein Laufprofil für Erwachsene und eine separate ausdrückliche Zustimmung zum OpenAI-Chat. Alter, Körpergröße, Gewicht, Anzeigeeinheiten und ein freiwillig angegebenes Geschlecht werden auf deinem Gerät gespeichert. Die Geschlechtsangabe ist optional, stammt von dir und wird nicht aus Apple Health gelesen. Eine gültige Firebase-Sitzung wird nach App-Neustarts wiederhergestellt; vorübergehende Verbindungsprobleme erfordern keine erneute Anmeldung.",
+            "Nach Zustimmung gelangen deine eingegebenen Nachrichten, ein begrenzter relevanter Gesprächsverlauf, dein selbst angegebenes Profil und, sofern vorhanden, eine numerische Zusammenfassung des angehängten Laufs über den separaten Runner-Chatserver an OpenAI. Strukturierte Eingaben enthalten keine Kontokennungen, Gerätenamen mit Besitzerangaben, rohen Health-Daten oder GPS-Strecken; selbst eingegebene Informationen sind Bestandteil deiner Nachricht. Allgemeine Lauftipps funktionieren auch ohne aufgezeichneten Lauf.",
+            "Die Trainingszusammenfassung kann verfügbare Angaben zu Zeit, Distanz, Tempo, Energie, Höhengewinn, Herzfrequenz, Laufleistung, Schrittfrequenz, aufgezeichneter Anstrengung, Zwischenzeiten, vereinfachten Tempopunkten, eingestellten Herzfrequenzzonen und aufgezeichneten Herzfrequenzwerten bis zwei Minuten nach dem Training enthalten. Fehlende Werte werden nicht erfunden. Wenn verfügbar, verwenden Zonen die mit dem Training in Apple Health aufgezeichneten Grenzen und Zeiten. Andernfalls kann eine gekennzeichnete Schätzung deine Runner-Einstellungen verwenden. Aktuelle Einstellungen ersetzen keine aufgezeichneten historischen Zonen. Lange Zusammenfassungen werden ausgedünnt und können Zwischenpunkte oder Zwischenzeiten auslassen; sie sind keine vollständigen Health-Datensätze.",
+            "Der Server bewahrt gehashte Sicherheits- und Kontingentdatensätze bis zu 35 Tage sowie Anfragebelege und zwischengespeicherte Antworten bis zu 24 Stunden auf. Rohe Nachrichten und Profilwerte werden nicht in Anwendungsprotokollen gespeichert. Das Löschen von Chat-Daten oder des Kontos entfernt zwischengespeicherte Antworten; minimale Kontingent- und Löschschutzmarker können zur Missbrauchsprävention bis zum Ablauf bestehen bleiben. Lokale Chats und das Profil lassen sich in den Einstellungen löschen.",
+            "OpenAI-API-Eingaben und -Antworten werden nicht zum Training verwendet, sofern die API-Organisation nicht der Datenfreigabe zustimmt. Runner verwendet die Responses API mit deaktivierter Speicherung. OpenAI kann Inhalte zur Missbrauchsüberwachung standardmäßig bis zu 30 Tage aufbewahren; Ausnahmen erklärt die <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API-Datenrichtlinie</a>. Chatdienst und Datenbank liegen in europe-west1; dies garantiert nicht, dass OpenAI oder Authentifizierung ausschließlich dort verarbeiten.",
+            "Ein Widerruf der Chat-Einwilligung stoppt neue Antworten und veranlasst die Bereinigung zwischengespeicherter Texte. Ist das Gerät offline, wird die Bereinigung beim erneuten Verbinden desselben Kontos wiederholt. Der Chat bietet Fitnessinformationen und keine medizinische Diagnose oder Behandlung."
+          ]
+        },
+        {
+          "heading": "Optionaler Verlauf und Routen",
+          "paragraphs": [
+            "Cloud-Verlauf und genaue GPS-Routen sind separate Optionen und anfangs ausgeschaltet. Bei aktivierter Verlaufssynchronisierung speichert Runner gemessene Laufdaten, Zwischenzeiten, Diagrammzusammenfassungen und datierte Ausdauermessungen. Ältere synchronisierte Datensätze können gespeicherte Laufberichte enthalten. Routen werden nur bei zusätzlicher GPS-Einwilligung gespeichert.",
             "Das Ausschalten der Verlaufssynchronisierung stoppt neue Uploads und entfernt hochgeladene Routen. Numerische Verlaufsdaten bleiben, bis du sie löschst. Das Ausschalten der GPS-Synchronisierung entfernt hochgeladene Koordinaten im gesamten Konto. Ist dein iPhone offline, wird die Anfrage beim erneuten Verbinden abgeschlossen."
           ]
         },
@@ -308,23 +324,23 @@
           "heading": "Technische Daten und Dienstleister",
           "paragraphs": [
             "Firebase wird beim Start der App initialisiert, auch vor einer optionalen Cloud-Einwilligung. Firebase Authentication erhebt technische SDK- und Versionsdiagnosen für Dienstanalysen. Anmeldung und App Attest verarbeiten Identitätsnachweise, Attestierungsdaten und Sicherheitssignale. Dies dient nicht dem Werbetracking.",
-            "Runner verwendet Google Firebase Authentication, App Check, Cloud Run und Firestore. Unser Cloud-Run-Dienst und die Firestore-Datenbank liegen in europe-west1. Das bedeutet nicht, dass sämtliche Verarbeitung durch Anbieter in der EU bleibt. Firebase Authentication arbeitet in US-Rechenzentren. Google Gemini verarbeitet die oben beschriebenen numerischen Eingaben. Die Cloud-Infrastruktur protokolliert für Betrieb und Sicherheit Anfrage-Metadaten wie IP-Adressen, Browserkennung, URL, Status und Laufzeit. Trainingsinhalte und Anmeldetoken werden nicht in Anwendungsprotokolle geschrieben.",
+            "Runner verwendet Google Firebase Authentication, App Check, Cloud Run und Firestore. Unser Cloud-Run-Dienst und die Firestore-Datenbank liegen in europe-west1. Das bedeutet nicht, dass sämtliche Verarbeitung durch Anbieter in der EU bleibt. Firebase Authentication arbeitet in US-Rechenzentren. Die Cloud-Infrastruktur protokolliert für Betrieb und Sicherheit Anfrage-Metadaten wie IP-Adressen, Browserkennung, URL, Status und Laufzeit. Trainingsinhalte und Anmeldetoken werden nicht in Anwendungsprotokolle geschrieben.",
             "Diese Website wird von GitHub Pages gehostet. Sie enthält keine Werbung, Analyse-Skripte, externen Schriftarten, Kontaktformulare oder Marketing-Cookies. GitHub speichert Besucher-IP-Adressen zu Sicherheitszwecken. Siehe <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHubs Datenschutzhinweise</a>.",
-            "Wir verkaufen keine Health-Daten und nutzen sie weder für Werbung noch zur Weitergabe an Datenhändler. Anbieter verarbeiten Daten nach ihren geltenden Bedingungen und Schutzmaßnahmen. Siehe <a href=\"https://firebase.google.com/support/privacy\">Firebase-Datenschutzhinweise</a> und <a href=\"https://ai.google.dev/gemini-api/terms\">Gemini-Bedingungen</a>."
+            "Wir verkaufen keine Health-Daten und nutzen sie weder für Werbung noch zur Weitergabe an Datenhändler. Anbieter verarbeiten Daten nach ihren geltenden Bedingungen und Schutzmaßnahmen. Siehe <a href=\"https://firebase.google.com/support/privacy\">Firebase-Datenschutzhinweise</a>."
           ]
         },
         {
           "heading": "Speicherung und Löschung",
           "paragraphs": [
-            "Runners Zwischenspeicher für abgeschlossene Analysen läuft nach 24 Stunden ab, Kontingentdaten nach zwei Tagen. Die physische TTL-Löschung in Firestore erfolgt asynchron; Ablauf bedeutet keine sofortige physische Löschung. Synchronisierter Verlauf läuft nicht automatisch ab und bleibt bis zur Löschung. Das Dashboard nutzt kurzlebige Sitzungs-, Verbindungs- und Ratenbegrenzungsdaten. Minimale Löschmarkierungen verhindern, dass verspätete Anfragen gelöschte Konto- oder Verlaufsdaten wiederherstellen.",
+            "Die TTL-Löschung in Firestore erfolgt asynchron. Synchronisierter Verlauf bleibt bis zur Löschung gespeichert. Minimale Löschmarkierungen verhindern, dass verspätete Anfragen gelöschte Konto- oder Verlaufsdaten wiederherstellen.",
             "Unser Standard-Cloud-Run-Protokollspeicher bewahrt Anfrageprotokolle derzeit 30 Tage auf. Firebase nennt für Sicherheits-IP-Protokolle der Anmeldung mehrere Wochen und für die Entfernung sonstiger gelöschter Anmeldeinformationen aus Live- und Backupsystemen bis zu 180 Tage. Diese Anbieter- und Sicherheitsfristen sind von Runners Verlaufs- und Cache-Einstellungen getrennt.",
-            "Der Gemini-Dienst wird mit einem kostenpflichtig abgerechneten Projekt verwendet. Laut Googles Bedingungen für bezahlte Dienste werden Eingaben und Ausgaben nicht zur Verbesserung seiner Produkte verwendet. Das bedeutet keine Nullspeicherung: Googles <a href=\"https://ai.google.dev/gemini-api/docs/usage-policies\">Missbrauchsüberwachung</a> beschreibt 55 Tage Aufbewahrung von Eingaben, Kontext und Ausgaben sowie autorisierte Prüfung auffälliger Inhalte. Anbieterpflichten, Sicherheitsuntersuchungen und Backups können eigene Aufbewahrungsregeln haben."
+            "Vor dem 26. November 2026 bot Runner optionale Laufberichte mit Google Gemini an. Für bereits verarbeitete Anfragen gelten weiterhin die Aufbewahrungsregeln des Anbieters. Siehe <a href=\"https://ai.google.dev/gemini-api/docs/usage-policies\">Googles Richtlinie zur Missbrauchsüberwachung</a>."
           ]
         },
         {
           "heading": "Deine Rechte und Einstellungen",
           "paragraphs": [
-            "Unter Einstellungen → Deine Daten kannst du lokale Daten, hochgeladenen Verlauf oder dein Cloud-Konto löschen. Die Kontolöschung erfordert eine Apple-Bestätigung und entfernt synchronisierte Läufe/Routen, Runners Analyse-Cache, Dashboard-Zugriff und das Firebase-Konto. Apple-Health-Trainings bleiben erhalten. Health-Berechtigungen kannst du außerdem in Apples Health- oder Einstellungen-App widerrufen.",
+            "Unter Einstellungen → Deine Daten kannst du lokale Daten, hochgeladenen Verlauf oder dein Cloud-Konto löschen. Die Kontolöschung erfordert eine Apple-Bestätigung und entfernt synchronisierte Läufe und Routen, zwischengespeicherte Chat-Antworten und das Firebase-Konto. Apple-Health-Trainings bleiben erhalten. Health-Berechtigungen kannst du außerdem in Apples Health- oder Einstellungen-App widerrufen.",
             "Soweit anwendbar, kannst du Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen oder einer Verarbeitung auf Grundlage berechtigter Interessen widersprechen. Eine Einwilligung kannst du für die Zukunft widerrufen; die Rechtmäßigkeit vorheriger Verarbeitung bleibt unberührt. Kontaktiere <a href=\"mailto:mahmutaoata@gmail.com\">mahmutaoata@gmail.com</a>. Bitte sende keine rohen Health-Daten per E-Mail, sofern wir nicht ausdrücklich einen sicheren Übertragungsweg vereinbaren.",
             "Für Nutzer in der EU beruhen optionale Health-/Fitness-Uploads und genaue Routenverarbeitung auf Einwilligung, einschließlich ausdrücklicher Einwilligung bei besonderen Datenkategorien (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Angeforderte Kontodienste beruhen auf Leistungserbringung; verhältnismäßige Sicherheit und technischer Betrieb auf berechtigten Interessen (Art. 6 Abs. 1 lit. b und f). Internationale Anbieterübermittlungen verwenden einschlägige Angemessenheitsbeschlüsse oder vertragliche Schutzmaßnahmen. Du kannst dich bei deiner zuständigen Datenschutzaufsichtsbehörde beschweren, unter anderem bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen."
           ]

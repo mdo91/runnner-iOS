@@ -48,9 +48,6 @@ struct WatchRunView: View {
               .foregroundStyle(.secondary)
           }
           if let cue = recorder.cue { Text(cue).font(.footnote).foregroundStyle(.orange) }
-          if let insight = recorder.aiInsight {
-            Text(insight).font(.footnote).foregroundStyle(.secondary)
-          }
           if recorder.phase == .running || recorder.phase == .paused {
             Button(recorder.phase == .paused ? "Resume" : "Pause") { recorder.pauseOrResume() }
               .tint(.blue)

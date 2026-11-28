@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27200000000000000000002 /* RecordedWorkoutZones.swift */; };
+        C27100000000000000000001 /* RecordedWorkoutWeather.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27100000000000000000002 /* RecordedWorkoutWeather.swift */; };
+        4C87C55A050FCA41B82CE359 /* ChatDataDeletionQueue.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 2F7D54395EB35B3E19A9E6E4 /* ChatDataDeletionQueue.swift */; };
+        CCC38FA835655FC5DA6FDCFC /* AccountSessionPolicy.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 003D4CAD8AEC703ADB81D064 /* AccountSessionPolicy.swift */; };
+        4D9569C43728EA4B0846079C /* ChatProfileStore.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 29E24BD048E750DF8281CDD9 /* ChatProfileStore.swift */; };
+        96288148F446DEF2DCCEB338 /* RunnerChatProfile.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 6B237AEA6A6F281F91997A0D /* RunnerChatProfile.swift */; };
+        C27000000000000000000001 /* ChatModels.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000002 /* ChatModels.swift */; };
+        C27000000000000000000003 /* ChatService.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000004 /* ChatService.swift */; };
+        C27000000000000000000005 /* ChatModel.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27000000000000000000006 /* ChatModel.swift */; };
         B26400000000000000000003 /* RunVideoFixture.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26400000000000000000004 /* RunVideoFixture.swift */; };
         B26400000000000000000001 /* RunVideoIO.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26400000000000000000002 /* RunVideoIO.swift */; };
         B26300000000000000000001 /* RunPhotoAssets.xcassets in test Resources */ = {isa = PBXBuildFile; fileRef = B26300000000000000000002 /* RunPhotoAssets.xcassets */; };
@@ -14,8 +23,6 @@
         B26200000000000000000003 /* RunPhotoIO.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26200000000000000000004 /* RunPhotoIO.swift */; };
         B26200000000000000000001 /* RunPhotoComposition.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26200000000000000000002 /* RunPhotoComposition.swift */; };
         B26100000000000000000001 /* AnalyticsStore.swift in test Sources */ = {isa = PBXBuildFile; fileRef = B26100000000000000000002 /* AnalyticsStore.swift */; };
-		A941C562451F4B80A7BDEA11 /* DashboardBrowser.swift in test Sources */ = {isa = PBXBuildFile; fileRef = A941C562451F4B80A7BDEA12 /* DashboardBrowser.swift */; };
-		A941C562451F4B80A7BDEA13 /* DashboardConnectionModel.swift in test Sources */ = {isa = PBXBuildFile; fileRef = A941C562451F4B80A7BDEA14 /* DashboardConnectionModel.swift */; };
 		35F7DCDDA0C242929A91EBAD /* Runner Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A3805EE7278F4A72A90215C7 /* Runner Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		46CA9522398A4930A90F7D7B /* RunCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3D27F34A16794FA9AC800F9C /* RunCore */; };
 		5687118126BD4EAD9B246A2A /* RunCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7797F12AF479456690F97195 /* RunCore */; };
@@ -51,6 +58,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        C27200000000000000000002 /* RecordedWorkoutZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RecordedWorkoutZones.swift"; sourceTree = SOURCE_ROOT; };
+        C27100000000000000000002 /* RecordedWorkoutWeather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/RecordedWorkoutWeather.swift"; sourceTree = SOURCE_ROOT; };
+        2F7D54395EB35B3E19A9E6E4 /* ChatDataDeletionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatDataDeletionQueue.swift"; sourceTree = SOURCE_ROOT; };
+        003D4CAD8AEC703ADB81D064 /* AccountSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/AccountSessionPolicy.swift"; sourceTree = SOURCE_ROOT; };
+        29E24BD048E750DF8281CDD9 /* ChatProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatProfileStore.swift"; sourceTree = SOURCE_ROOT; };
+        6B237AEA6A6F281F91997A0D /* RunnerChatProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/RunnerChatProfile.swift"; sourceTree = SOURCE_ROOT; };
+        C27000000000000000000002 /* ChatModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/ChatModels.swift"; sourceTree = SOURCE_ROOT; };
+        C27000000000000000000004 /* ChatService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatService.swift"; sourceTree = SOURCE_ROOT; };
+        C27000000000000000000006 /* ChatModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatModel.swift"; sourceTree = SOURCE_ROOT; };
         B26400000000000000000004 /* RunVideoFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RunVideoFixture.swift"; sourceTree = SOURCE_ROOT; };
         B26400000000000000000002 /* RunVideoIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RunVideoIO.swift"; sourceTree = SOURCE_ROOT; };
         B26300000000000000000002 /* RunPhotoAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Runner: Analyzer & Tracking/RunPhotoAssets.xcassets"; sourceTree = SOURCE_ROOT; };
@@ -58,8 +74,6 @@
         B26200000000000000000004 /* RunPhotoIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RunPhotoIO.swift"; sourceTree = SOURCE_ROOT; };
         B26200000000000000000002 /* RunPhotoComposition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/RunPhotoComposition.swift"; sourceTree = SOURCE_ROOT; };
         B26100000000000000000002 /* AnalyticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/AnalyticsStore.swift"; sourceTree = SOURCE_ROOT; };
-		A941C562451F4B80A7BDEA12 /* DashboardBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/DashboardBrowser.swift"; sourceTree = SOURCE_ROOT; };
-		A941C562451F4B80A7BDEA14 /* DashboardConnectionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/DashboardConnectionModel.swift"; sourceTree = SOURCE_ROOT; };
 		3B9302AC9D1B4C2DA0C90212 /* Runner: Analyzer & Tracking/Models/RecordedRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/RecordedRun.swift"; sourceTree = SOURCE_ROOT; };
 		544EDE2F2E7EC284000E9126 /* Runner: Analyzer & Tracking.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Runner: Analyzer & Tracking.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3805EE7278F4A72A90215C7 /* Runner Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Runner Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -120,8 +134,15 @@
 		A941C562451F4B80A7BDEA15 /* Shared Test Sources */ = {
 			isa = PBXGroup;
 			children = (
-				A941C562451F4B80A7BDEA12 /* DashboardBrowser.swift */,
-				A941C562451F4B80A7BDEA14 /* DashboardConnectionModel.swift */,
+                2F7D54395EB35B3E19A9E6E4 /* ChatDataDeletionQueue.swift */,
+                003D4CAD8AEC703ADB81D064 /* AccountSessionPolicy.swift */,
+                29E24BD048E750DF8281CDD9 /* ChatProfileStore.swift */,
+                6B237AEA6A6F281F91997A0D /* RunnerChatProfile.swift */,
+                C27000000000000000000002 /* ChatModels.swift */,
+                C27100000000000000000002 /* RecordedWorkoutWeather.swift */,
+                C27200000000000000000002 /* RecordedWorkoutZones.swift */,
+                C27000000000000000000004 /* ChatService.swift */,
+                C27000000000000000000006 /* ChatModel.swift */,
                 B26100000000000000000002 /* AnalyticsStore.swift */,
                 B26200000000000000000006 /* RunPhotoCompositionView.swift */,
                 B26200000000000000000004 /* RunPhotoIO.swift */,
@@ -324,8 +345,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A941C562451F4B80A7BDEA11 /* DashboardBrowser.swift in test Sources */,
-				A941C562451F4B80A7BDEA13 /* DashboardConnectionModel.swift in test Sources */,
+                4C87C55A050FCA41B82CE359 /* ChatDataDeletionQueue.swift in test Sources */,
+                CCC38FA835655FC5DA6FDCFC /* AccountSessionPolicy.swift in test Sources */,
+                4D9569C43728EA4B0846079C /* ChatProfileStore.swift in test Sources */,
+                96288148F446DEF2DCCEB338 /* RunnerChatProfile.swift in test Sources */,
+                C27000000000000000000001 /* ChatModels.swift in test Sources */,
+                C27100000000000000000001 /* RecordedWorkoutWeather.swift in test Sources */,
+                C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */,
+                C27000000000000000000003 /* ChatService.swift in test Sources */,
+                C27000000000000000000005 /* ChatModel.swift in test Sources */,
                 B26100000000000000000001 /* AnalyticsStore.swift in test Sources */,
                 B26200000000000000000005 /* RunPhotoCompositionView.swift in test Sources */,
                 B26200000000000000000003 /* RunPhotoIO.swift in test Sources */,
@@ -533,7 +561,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Runner reads your runs, routes, heart rate, and endurance measurements to show your performance. History and GPS uploads require separate consent in Settings.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Runner reads your runs, routes, steps, heart rate, and endurance measurements to show your performance and running cadence. History and GPS uploads require separate consent in Settings.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Runner uses Apple Health to analyze your recorded runs. This version does not add or change Health data.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -572,7 +600,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Runner reads your runs, routes, heart rate, and endurance measurements to show your performance. History and GPS uploads require separate consent in Settings.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Runner reads your runs, routes, steps, heart rate, and endurance measurements to show your performance and running cadence. History and GPS uploads require separate consent in Settings.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Runner uses Apple Health to analyze your recorded runs. This version does not add or change Health data.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

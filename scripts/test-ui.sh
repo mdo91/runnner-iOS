@@ -12,6 +12,13 @@ if [[ "$DESTINATION" != *"platform=iOS Simulator"* ]]; then
   echo "This runner accepts simulator destinations only." >&2
   exit 2
 fi
+# Finish first-boot migration before asking XCTest to launch its UI runner.
+# Explicit UUID destinations and the disposable default both use this path.
+if [[ "$DESTINATION" == *"id="* ]]; then
+  SIMULATOR_ID="${DESTINATION##*id=}"
+  SIMULATOR_ID="${SIMULATOR_ID%%,*}"
+  xcrun simctl bootstatus "$SIMULATOR_ID" -b
+fi
 RESULT_DIR="${RUNNER_RESULTS_DIR:-/tmp/runner-ui-results}"
 DERIVED_DIR="${RUNNER_DERIVED_DATA:-/tmp/runner-activity-derived}"
 mkdir -p "$RESULT_DIR"

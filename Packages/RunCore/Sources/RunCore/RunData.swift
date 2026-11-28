@@ -58,12 +58,29 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
   public var route: [RoutePoint]
   public var dynamics: [String: [TimedValue]]
   public var importedAt: Date
+  /// Optional recorded workout summaries. Missing keys preserve older cached workouts.
+  public var totalEnergyKcal: Double?
+  public var recordedElevationGainMeters: Double?
+  public var averagePowerWatts: Double?
+  public var averageCadenceStepsPerMinute: Double?
+  public var perceivedEffort: Double?
+  public var recordedAverageHeartRate: Double?
+  public var recordedMaxHeartRate: Double?
+  public var postWorkoutHeartRate: [TimedValue]?
+  public var recordedHeartRateZones: RecordedHeartRateZones?
+  public var weatherTemperatureCelsius: Double?
+  public var weatherHumidityPercent: Double?
   public init(
     id: UUID = UUID(), start: Date, end: Date, duration: Double, distanceMeters: Double?,
     activeEnergyKcal: Double? = nil, source: String, sourceBundle: String = "",
     indoor: Bool = false, heartRate: [TimedValue] = [], distances: [TimedValue] = [],
     pauses: [Pause] = [], route: [RoutePoint] = [], dynamics: [String: [TimedValue]] = [:],
-    importedAt: Date = Date()
+    importedAt: Date = Date(), totalEnergyKcal: Double? = nil,
+    recordedElevationGainMeters: Double? = nil, averagePowerWatts: Double? = nil,
+    averageCadenceStepsPerMinute: Double? = nil, perceivedEffort: Double? = nil,
+    recordedAverageHeartRate: Double? = nil, recordedMaxHeartRate: Double? = nil,
+    postWorkoutHeartRate: [TimedValue]? = nil, recordedHeartRateZones: RecordedHeartRateZones? = nil,
+    weatherTemperatureCelsius: Double? = nil, weatherHumidityPercent: Double? = nil
   ) {
     self.id = id
     self.start = start
@@ -80,6 +97,17 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
     self.route = route
     self.dynamics = dynamics
     self.importedAt = importedAt
+    self.totalEnergyKcal = totalEnergyKcal
+    self.recordedElevationGainMeters = recordedElevationGainMeters
+    self.averagePowerWatts = averagePowerWatts
+    self.averageCadenceStepsPerMinute = averageCadenceStepsPerMinute
+    self.perceivedEffort = perceivedEffort
+    self.recordedAverageHeartRate = recordedAverageHeartRate
+    self.recordedMaxHeartRate = recordedMaxHeartRate
+    self.postWorkoutHeartRate = postWorkoutHeartRate
+    self.recordedHeartRateZones = recordedHeartRateZones
+    self.weatherTemperatureCelsius = weatherTemperatureCelsius
+    self.weatherHumidityPercent = weatherHumidityPercent
   }
 }
 public struct Split: Codable, Sendable, Identifiable, Equatable {

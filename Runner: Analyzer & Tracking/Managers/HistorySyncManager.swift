@@ -120,7 +120,7 @@ private struct HistoryBatch: Encodable {
       // A separate opt-in on this phone is still required before uploading its GPS data.
       let gps = gpsEnabled && server.gpsEnabled
       persist(HistoryPreferences(enabled:server.enabled,gpsEnabled:gps,privacyRevision:server.privacyRevision,consentVersion:server.consentVersion,updatedAt:server.updatedAt),uid:uid)
-      guard server.enabled else { message = "HistorySyncManager.Copy.historySyncIsPausedSavedDashboardHistoryRemainsAvailable.text".localized; return }
+      guard server.enabled else { message = "HistorySyncManager.Copy.historySyncIsPausedSavedHistoryRemainsAvailable.text".localized; return }
       let checkpoints = try context.fetch(FetchDescriptor<CloudSyncCheckpoint>())
       var hashes = Dictionary(uniqueKeysWithValues:checkpoints.map { ($0.key,$0.payloadDigest) })
       let tombstones = try context.fetch(FetchDescriptor<DeletedHealthRecord>())
