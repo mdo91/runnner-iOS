@@ -4,7 +4,7 @@ Runner requires iOS 26.0. UI tests run exclusively on simulators; they never ins
 
 ## Run
 
-Use Xcode 26 or newer and an installed iOS 26 simulator runtime. On this machine Xcode 27 is selected by the runner.
+Use Xcode 27 or newer and an installed iOS 26 or 27 simulator runtime. Native recorded-zone conversion tests require iOS 27; iOS 26 continues to support the labeled calculated fallback.
 
 ```sh
 scripts/test-ui.sh
@@ -25,6 +25,18 @@ Set `RUNNER_BUILD_JOBS=1` to limit compilation to one worker when memory is cons
 After a successful `xcodebuild`, the runner verifies recorded test counts and failures through the compatible result-object reader and saves a sibling `-summary.json`. Empty/all-skipped results fail validation. This also avoids Xcode 27's newer summary reader returning `unknown` with zero tests for some iOS 26.5 bundles; the recorded action metrics still contain the executed counts and failures.
 
 UI tests also save a direct screenshot and accessibility tree at teardown in the sibling `-screenshots` directory. The runner forwards this location with `TEST_RUNNER_RUNNER_EVIDENCE_DIR`; direct Xcode runs use `/tmp/runner-ui-results/direct-screenshots`. These copies survive disposable-simulator cleanup when a toolchain cannot decode older-runtime attachments. Failed accessibility audits record the detailed issue description. The original `.xcresult` and console log remain the authoritative test outcome; screenshot copies do not change failures or enable retries.
+
+## Recorded Apple workout zones
+
+The `apple-zones` fixture supplies recorded system, Health-user and workout-specific groups with original bounds and durations; it leaves Runner settings unset. Recorded-zone UI tests verify that these groups appear without manual configuration, still take priority after changing Runner settings, follow workout selection and saved conversations, and retain all nine custom zones at German accessibility text sizes. Existing scenarios separately cover Runner-calculated zones and unavailable data.
+
+On iOS 27 or newer, the native adapter reads `HKWorkout.zoneGroupsByType` for heart rate. Native unit tests create HealthKit zone configurations to verify zero-based index conversion, optional endpoint bounds and source mapping without writing Health records. Core tests cover old payload decoding, validation and preservation after empty reads. Chat tests cover legacy attachment enrichment, same-run selection refresh and immutable retry requests. Backend tests cover source-aware validation and provider payloads.
+
+Existing stored workouts receive a resumable versioned refresh; an OS without the API does not mark the iOS 27 migration complete. Zone-only enrichment preserves import ordering. An opt-in Debug launch with `RUNNER_ZONE_DIAGNOSTICS=1` emits only aggregate supported/backfill/count flags after sync, with no dates, workout identifiers, zone boundaries or raw samples.
+
+Apple references: [accessing workout zone data](https://developer.apple.com/documentation/healthkit/accessing-workout-zone-data), [workout zone groups](https://developer.apple.com/documentation/healthkit/hkworkout/zonegroupsbytype). Recorded groups are optional; older workouts may not expose them.
+
+November 28 validation passed 65 RunCore tests, 31 backend tests and 130 selected iOS unit tests, including all three native HealthKit conversion cases on iOS 27. The final focused UI run passed all eleven scenarios with zero failures, skips, result errors or warnings. The scroll helper uses fast traversal for distant controls and measured alignment in leading padding near the target, avoiding both scrollbar interception and large-text overshoot. Failed intermediate bundles are retained separately from this successful run.
 
 ## Simulator launch recovery
 

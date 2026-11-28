@@ -83,6 +83,19 @@
             run.averageCadenceStepsPerMinute = 168
           }
         }
+        if scenario == "apple-zones" {
+          let custom = index == 2
+          let boundaries: [Double] = custom ? [90, 110, 125, 140, 155, 170, 185, 200] : [130, 145, 160, 175]
+          let weights = custom ? Array(repeating: 1.0 / 9, count: 9) : [0.08, 0.28, 0.40, 0.20, 0.04]
+          run.recordedHeartRateZones = RecordedHeartRateZones(
+            source: custom ? .app : (index == 1 ? .user : .system),
+            zones: (0..<weights.count).map { zone in
+              RecordedHeartRateZone(index: zone + 1,
+                lowerBoundBpm: zone == 0 ? nil : boundaries[zone - 1],
+                upperBoundBpm: zone == boundaries.count ? nil : boundaries[zone],
+                seconds: active * weights[zone])
+            })
+        }
         run.importedAt = run.end
         let row = try RecordedRun(run)
         if AppRuntime.scenario == "store" && index == 0 {

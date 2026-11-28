@@ -67,6 +67,7 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
   public var recordedAverageHeartRate: Double?
   public var recordedMaxHeartRate: Double?
   public var postWorkoutHeartRate: [TimedValue]?
+  public var recordedHeartRateZones: RecordedHeartRateZones?
   public var weatherTemperatureCelsius: Double?
   public var weatherHumidityPercent: Double?
   public init(
@@ -78,7 +79,7 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
     recordedElevationGainMeters: Double? = nil, averagePowerWatts: Double? = nil,
     averageCadenceStepsPerMinute: Double? = nil, perceivedEffort: Double? = nil,
     recordedAverageHeartRate: Double? = nil, recordedMaxHeartRate: Double? = nil,
-    postWorkoutHeartRate: [TimedValue]? = nil,
+    postWorkoutHeartRate: [TimedValue]? = nil, recordedHeartRateZones: RecordedHeartRateZones? = nil,
     weatherTemperatureCelsius: Double? = nil, weatherHumidityPercent: Double? = nil
   ) {
     self.id = id
@@ -104,6 +105,7 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
     self.recordedAverageHeartRate = recordedAverageHeartRate
     self.recordedMaxHeartRate = recordedMaxHeartRate
     self.postWorkoutHeartRate = postWorkoutHeartRate
+    self.recordedHeartRateZones = recordedHeartRateZones
     self.weatherTemperatureCelsius = weatherTemperatureCelsius
     self.weatherHumidityPercent = weatherHumidityPercent
   }

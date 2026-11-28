@@ -18,7 +18,11 @@ import SwiftData
   private let summaryBackfillPendingKey = "healthWorkoutSummaryBackfillPending"
   private let summaryBackfillCursorKey = "healthWorkoutSummaryBackfillCursor"
   private let workoutMetricsBackfillVersionKey = "healthWorkoutMetricsBackfillVersion"
-  private let workoutMetricsBackfillVersion = 1
+  private var workoutMetricsBackfillVersion: Int {
+    // An iOS 26 import must still run the recorded-zone backfill after upgrading.
+    if #available(iOS 27.0, *) { return 2 }
+    return 1
+  }
   private var workoutMetricsBackfillCursorKey: String { "healthWorkoutMetricsBackfillCursor.\(workoutMetricsBackfillVersion)" }
   #if DEBUG
     private var hasRunCadenceDiagnostic = false
@@ -97,6 +101,7 @@ import SwiftData
     defer {
       #if DEBUG
         checkDiagnosticWorkoutSaved(in: context)
+        reportRecordedZoneImport(in: context)
       #endif
       if !hasFinishedInitialSync { hasFinishedInitialSync = true }
       isSyncing = false
@@ -186,7 +191,11 @@ import SwiftData
 
   private func backfillWorkoutMetrics(_ context: ModelContext) async throws {
     let defaults = AppRuntime.defaults
-    guard defaults.integer(forKey: workoutMetricsBackfillVersionKey) < workoutMetricsBackfillVersion else { return }
+    let completedVersion = defaults.integer(forKey: workoutMetricsBackfillVersionKey)
+    guard completedVersion < workoutMetricsBackfillVersion else { return }
+    // Version 2 adds recorded zones only. Avoid expensive legacy sample queries for
+    // every historical run when the previous metric migration already completed.
+    let refreshLegacyMetrics = completedVersion < 1
     let values = try await workouts(limit: HKObjectQueryNoLimit).sorted {
       if $0.startDate != $1.startDate { return $0.startDate > $1.startDate }
       return $0.uuid.uuidString < $1.uuid.uuidString
@@ -201,17 +210,21 @@ import SwiftData
         let request = FetchDescriptor<RecordedRun>(predicate: #Predicate { $0.id == id })
         guard let row = try context.fetch(request).first, let previous = row.run else { continue }
         var enriched = previous
-        if previous.activeEnergyKcal == nil || previous.totalEnergyKcal == nil {
+        if refreshLegacyMetrics && (previous.activeEnergyKcal == nil || previous.totalEnergyKcal == nil) {
           let energy = await RecordedWorkoutEnergy.read(workout, in: healthStore)
           applyEnergy(energy, to: &enriched, preserving: previous)
         }
-        if WorkoutSummaryMetrics.averageCadence(previous) == nil
-          || previous.dynamics[RecordedWorkoutCadence.stepKey]?.isEmpty != false {
+        if refreshLegacyMetrics && (WorkoutSummaryMetrics.averageCadence(previous) == nil
+          || previous.dynamics[RecordedWorkoutCadence.stepKey]?.isEmpty != false) {
           let cadence = try await RecordedWorkoutCadence.read(workout, pauses: previous.pauses, in: healthStore)
           cadence.apply(to: &enriched, preserving: previous)
         }
+        let changedMetrics = enriched != previous
+        enriched.recordedHeartRateZones = RecordedHeartRateZones.merging(
+          RecordedWorkoutZones.read(workout), preserving: previous.recordedHeartRateZones)
         guard enriched != previous else { continue }
-        enriched.importedAt = Date()
+        // Enriching old history with zones must not change the new-chat default run.
+        if changedMetrics { enriched.importedAt = Date() }
         try row.update(enriched)
       }
       try context.save()
@@ -228,6 +241,24 @@ import SwiftData
   }
 
   #if DEBUG
+    /// Opt-in diagnostics report only import state and counts, never workout identifiers or samples.
+    private func reportRecordedZoneImport(in context: ModelContext) {
+      guard ProcessInfo.processInfo.environment["RUNNER_ZONE_DIAGNOSTICS"] == "1",
+        let rows = try? context.fetch(FetchDescriptor<RecordedRun>()) else { return }
+      var recorded = 0
+      var heartRateSamplesPresent = false
+      for row in rows {
+        guard let run = row.run else { continue }
+        if run.recordedHeartRateZones?.isValid == true { recorded += 1 }
+        if !run.heartRate.isEmpty { heartRateSamplesPresent = true }
+      }
+      let supported: Bool
+      if #available(iOS 27.0, *) { supported = true } else { supported = false }
+      let complete = AppRuntime.defaults.integer(forKey: workoutMetricsBackfillVersionKey) >= workoutMetricsBackfillVersion
+      let result = "RUNNER_RECORDED_ZONES supported=\(supported) cachedRuns=\(rows.count) recordedZoneRuns=\(recorded) heartRateSamplesPresent=\(heartRateSamplesPresent) backfillComplete=\(complete)\n"
+      try? FileHandle.standardError.write(contentsOf: Data(result.utf8))
+    }
+
     /// An opt-in physical-device check for one selected run. It prints no identifiers or samples.
     private func runCadenceDiagnosticIfRequested() async {
       guard !hasRunCadenceDiagnostic,
@@ -436,6 +467,7 @@ import SwiftData
       recordedMaxHeartRate: workout.statistics(for: HKQuantityType.quantityType(forIdentifier: .heartRate)!)?
         .maximumQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())),
       postWorkoutHeartRate: postWorkoutHeartRate.isEmpty ? nil : postWorkoutHeartRate,
+      recordedHeartRateZones: RecordedWorkoutZones.read(workout),
       weatherTemperatureCelsius: weather.temperatureCelsius,
       weatherHumidityPercent: weather.humidityPercent)
     let id = workout.uuid
@@ -446,11 +478,15 @@ import SwiftData
       run.perceivedEffort = run.perceivedEffort ?? previous?.perceivedEffort
       applyEnergy(energy, to: &run, preserving: previous)
       cadence.apply(to: &run, preserving: previous)
+      run.recordedHeartRateZones = RecordedHeartRateZones.merging(
+        run.recordedHeartRateZones, preserving: previous?.recordedHeartRateZones)
       // A refresh with identical workout data should preserve the saved revision and its analytics cache.
       let importedAt = run.importedAt
       run.importedAt = previous?.importedAt ?? importedAt
       if run != previous {
-        run.importedAt = importedAt
+        var withoutZoneEnrichment = run
+        withoutZoneEnrichment.recordedHeartRateZones = previous?.recordedHeartRateZones
+        if withoutZoneEnrichment != previous { run.importedAt = importedAt }
         try row.update(run)
       }
       if row.routeDeleted, !run.route.isEmpty { row.routeDeleted = false }

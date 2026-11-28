@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27200000000000000000002 /* RecordedWorkoutZones.swift */; };
         C27100000000000000000001 /* RecordedWorkoutWeather.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27100000000000000000002 /* RecordedWorkoutWeather.swift */; };
         4C87C55A050FCA41B82CE359 /* ChatDataDeletionQueue.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 2F7D54395EB35B3E19A9E6E4 /* ChatDataDeletionQueue.swift */; };
         CCC38FA835655FC5DA6FDCFC /* AccountSessionPolicy.swift in test Sources */ = {isa = PBXBuildFile; fileRef = 003D4CAD8AEC703ADB81D064 /* AccountSessionPolicy.swift */; };
@@ -57,6 +58,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        C27200000000000000000002 /* RecordedWorkoutZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RecordedWorkoutZones.swift"; sourceTree = SOURCE_ROOT; };
         C27100000000000000000002 /* RecordedWorkoutWeather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/RecordedWorkoutWeather.swift"; sourceTree = SOURCE_ROOT; };
         2F7D54395EB35B3E19A9E6E4 /* ChatDataDeletionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/ChatDataDeletionQueue.swift"; sourceTree = SOURCE_ROOT; };
         003D4CAD8AEC703ADB81D064 /* AccountSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/AccountSessionPolicy.swift"; sourceTree = SOURCE_ROOT; };
@@ -138,6 +140,7 @@
                 6B237AEA6A6F281F91997A0D /* RunnerChatProfile.swift */,
                 C27000000000000000000002 /* ChatModels.swift */,
                 C27100000000000000000002 /* RecordedWorkoutWeather.swift */,
+                C27200000000000000000002 /* RecordedWorkoutZones.swift */,
                 C27000000000000000000004 /* ChatService.swift */,
                 C27000000000000000000006 /* ChatModel.swift */,
                 B26100000000000000000002 /* AnalyticsStore.swift */,
@@ -348,6 +351,7 @@
                 96288148F446DEF2DCCEB338 /* RunnerChatProfile.swift in test Sources */,
                 C27000000000000000000001 /* ChatModels.swift in test Sources */,
                 C27100000000000000000001 /* RecordedWorkoutWeather.swift in test Sources */,
+                C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */,
                 C27000000000000000000003 /* ChatService.swift in test Sources */,
                 C27000000000000000000005 /* ChatModel.swift in test Sources */,
                 B26100000000000000000001 /* AnalyticsStore.swift in test Sources */,

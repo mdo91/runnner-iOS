@@ -69,6 +69,12 @@ Verify the candidate URL returns HTTP 200 with `chatReady:false`. After automate
 
 Update the app's independent `CHAT_API_BASE_URL` in `ServiceConfig.plist` only when changing the intended chat endpoint. The account/history endpoint is configured separately. Publishing source, deploying a backend revision, publishing website disclosures and distributing the app are separate release actions.
 
+## Recorded Apple heart-rate zones
+
+The current workout schema accepts optional `heartRateZoneSource` values `appleSystem`, `appleUser`, `appleApp` and `runnerCalculated`. Apple-sourced groups preserve all three to nine zones in order, the original durations, an absent first lower bound and an absent final upper bound. The first zone already includes the lowest range, so an Apple group has no separate below-zone-one bucket. Sensor sample coverage is independent of these recorded durations.
+
+Clients without source metadata keep their previous Runner-calculated interpretation and request hashes. Publish the backward-compatible server schema and source-aware answer policy before distributing a client that sends Apple provenance or open endpoint bounds. Authentication, consent version, quotas, spending limits and immutable retry receipts remain unchanged.
+
 ## Consent, cleanup and acceptance
 
 The current consent version is defined in both the iOS profile model and backend contracts. Rich workout attachments and optional self-reported gender require the updated consent; legacy consent accepts only its original profile/workout shape. Structured attachments omit raw Health samples, route coordinates and account identifiers. Free text may contain information the user enters. Provider requests use `store:false`; this is not a zero-retention guarantee.

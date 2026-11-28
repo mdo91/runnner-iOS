@@ -137,7 +137,7 @@ extension ChatHeartRatePoint {
 }
 struct ChatHeartRateZone: Codable, Sendable, Equatable, Identifiable {
   let zone: Int
-  let lowerBoundBpm: Double
+  let lowerBoundBpm: Double?
   let upperBoundBpm: Double?
   let seconds: Double
   var id: Int { zone }
@@ -171,11 +171,34 @@ struct ChatRunContext: Codable, Sendable, Equatable {
   var heartRateCoverage: Double?
   var belowZoneOneSeconds: Double?
   var heartRateZones: [ChatHeartRateZone]?
+  var heartRateZoneSource: String?
   var postWorkoutHeartRate: [ChatHeartRatePoint]?
   var weatherTemperatureCelsius: Double?
   var weatherHumidityPercent: Double?
 
   var hasMoreSplits: Bool { (totalSplitCount ?? splits?.count ?? 0) > (splits?.count ?? 0) }
+
+  var hasRecordedHeartRateZones: Bool {
+    ["appleSystem", "appleUser", "appleApp"].contains(heartRateZoneSource ?? "")
+      && heartRateZones?.isEmpty == false
+  }
+
+  /// Keep historical zone thresholds stable, while allowing an older calculated
+  /// attachment to be upgraded when its recorded Apple group becomes available.
+  func preservingWorkoutZones(from previous: ChatRunContext) -> ChatRunContext {
+    var result = self
+    if previous.heartRateZones != nil,
+      previous.hasRecordedHeartRateZones || !hasRecordedHeartRateZones
+    {
+      result.heartRateZones = previous.heartRateZones
+      result.heartRateZoneSource = previous.heartRateZoneSource
+      result.belowZoneOneSeconds = previous.belowZoneOneSeconds
+      // Calculated zone time and coverage were derived together. Apple's recorded
+      // time-in-zone is independent of the available raw heart-rate sample coverage.
+      if !previous.hasRecordedHeartRateZones { result.heartRateCoverage = previous.heartRateCoverage }
+    }
+    return result
+  }
 
   static func make(snapshot: RunAnalyticsSnapshot, units: UnitSystem,
     zones: HeartRateZones? = nil) -> ChatRunContext {
@@ -256,7 +279,20 @@ struct ChatRunContext: Codable, Sendable, Equatable {
     }
     if !pace.isEmpty { result.paceSeries = pace }
     result.heartRateCoverage = measured.map { ($0.heartRateCoverage * 100).rounded() / 100 }
-    if let zones, let distribution = ZoneDistribution.make(run: run, zones: zones), distribution.coverage > 0 {
+    if let recorded = run.recordedHeartRateZones, recorded.isValid {
+      result.heartRateZones = recorded.zones.map { zone in
+        ChatHeartRateZone(zone: zone.index, lowerBoundBpm: zone.lowerBoundBpm,
+          upperBoundBpm: zone.upperBoundBpm, seconds: zone.seconds)
+      }
+      switch recorded.source {
+      case .system: result.heartRateZoneSource = "appleSystem"
+      case .user: result.heartRateZoneSource = "appleUser"
+      case .app: result.heartRateZoneSource = "appleApp"
+      }
+      // Apple's first zone already includes all values below its upper boundary.
+      result.belowZoneOneSeconds = nil
+    } else if let zones, let distribution = ZoneDistribution.make(run: run, zones: zones), distribution.coverage > 0 {
+      result.heartRateZoneSource = "runnerCalculated"
       result.heartRateZones = (1...5).map { zone in
         ChatHeartRateZone(zone: zone, lowerBoundBpm: rounded(zones.boundaries[zone - 1]),
           upperBoundBpm: zone < 5 ? rounded(zones.boundaries[zone]) : nil,

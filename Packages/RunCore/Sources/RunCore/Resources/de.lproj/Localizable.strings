@@ -112,7 +112,7 @@
 "Chat.welcome.body" = "Tempo, Leistung und Tipps.";
 "Chat.welcome.title" = "Fragen zu deinem Lauf";
 "Chat.workout.belowZones" = "%@ unter Zone 1";
-"Chat.workout.coverage" = "Abdeckung durch aufgezeichnete Herzfrequenz: %@%%";
+"Chat.workout.coverage" = "Abdeckung durch Herzfrequenzmesswerte: %@%%";
 "Chat.workout.effort" = "Aufgezeichnete Anstrengung";
 "Chat.workout.elapsed" = "Gesamtzeit";
 "Chat.workout.elevation" = "Höhengewinn";
@@ -121,7 +121,7 @@
 "Chat.workout.maxHeartRate" = "Maximale Herzfrequenz";
 "Chat.workout.missingData" = "Nicht verfügbare Werte wurden nicht aufgezeichnet oder noch nicht importiert. Fehlende Messwerte werden nicht geschätzt.";
 "Chat.workout.noPaceChart" = "Keine aufgezeichneten Tempowerte für ein Diagramm.";
-"Chat.workout.noZones" = "Für dieses Training sind keine aufgezeichneten Herzfrequenzzonen verfügbar.";
+"Chat.workout.noZones" = "Für dieses Training sind in Runner keine aufgezeichneten Herzfrequenzzonen verfügbar.";
 "Chat.workout.paceChart" = "Aufgezeichnetes Tempo";
 "Chat.workout.power" = "Durchschnittliche Leistung";
 "Chat.workout.recovery" = "Herzfrequenz nach dem Training";
@@ -132,7 +132,12 @@
 "Chat.workout.temperature" = "Aufgezeichnete Temperatur";
 "Chat.workout.type" = "Laufart";
 "Chat.workout.zone" = "Zone %@";
+"Chat.workout.zoneLowerBound" = "Untergrenze: %@ bpm";
 "Chat.workout.zoneSource" = "Geschätzte Zeit anhand deiner in Runner festgelegten Zonengrenzen, nicht der Einstellungen von Apple Fitness.";
+"Chat.workout.zoneSource.appleApp" = "In Apple Health aufgezeichnet · Trainingsspezifische Zonen";
+"Chat.workout.zoneSource.appleSystem" = "In Apple Health aufgezeichnet · Automatische Zonen";
+"Chat.workout.zoneSource.appleUser" = "In Apple Health aufgezeichnet · In Health festgelegte Zonen";
+"Chat.workout.zoneUpperBound" = "Obergrenze: %@ bpm";
 "Chat.workout.zones" = "Herzfrequenzzonen";
 "Chat.workouts.body" = "Wähle ein Training aus, um einen neuen Chat mit seiner Zusammenfassung zu starten. Deine bisherigen Chats bleiben gespeichert.";
 "Chat.workouts.choose" = "Training auswählen";

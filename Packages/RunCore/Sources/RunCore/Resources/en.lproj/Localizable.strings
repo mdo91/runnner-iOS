@@ -112,7 +112,7 @@
 "Chat.welcome.body" = "Pace, performance, and next steps.";
 "Chat.welcome.title" = "Ask about your run";
 "Chat.workout.belowZones" = "%@ below Zone 1";
-"Chat.workout.coverage" = "Recorded heart-rate coverage: %@%%";
+"Chat.workout.coverage" = "Heart-rate sample coverage: %@%%";
 "Chat.workout.effort" = "Recorded effort";
 "Chat.workout.elapsed" = "Elapsed time";
 "Chat.workout.elevation" = "Elevation gain";
@@ -121,7 +121,7 @@
 "Chat.workout.maxHeartRate" = "Maximum heart rate";
 "Chat.workout.missingData" = "Unavailable values were not recorded or have not been imported. No measurements are estimated to fill gaps.";
 "Chat.workout.noPaceChart" = "No recorded pace samples for a chart.";
-"Chat.workout.noZones" = "No recorded heart-rate zones are available for this workout.";
+"Chat.workout.noZones" = "Recorded heart-rate zones aren’t available in Runner for this workout.";
 "Chat.workout.paceChart" = "Recorded pace";
 "Chat.workout.power" = "Average power";
 "Chat.workout.recovery" = "Post-workout heart rate";
@@ -132,7 +132,12 @@
 "Chat.workout.temperature" = "Recorded temperature";
 "Chat.workout.type" = "Run type";
 "Chat.workout.zone" = "Zone %@";
+"Chat.workout.zoneLowerBound" = "Lower bound: %@ bpm";
 "Chat.workout.zoneSource" = "Estimated time using your configured Runner zone boundaries, not Apple Fitness zone settings.";
+"Chat.workout.zoneSource.appleApp" = "Recorded in Apple Health · Workout-specific zones";
+"Chat.workout.zoneSource.appleSystem" = "Recorded in Apple Health · Automatic zones";
+"Chat.workout.zoneSource.appleUser" = "Recorded in Apple Health · Zones set in Health";
+"Chat.workout.zoneUpperBound" = "Upper bound: %@ bpm";
 "Chat.workout.zones" = "Heart-rate zones";
 "Chat.workouts.body" = "Select a workout to start a new chat with its summary. Your existing chats are saved.";
 "Chat.workouts.choose" = "Choose a workout";

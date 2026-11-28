@@ -150,20 +150,52 @@ import XCTest
   private func revealTranscriptControl(_ target: XCUIElement) {
     let scroll = app.scrollViews["chat.transcript"]
     XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-    for _ in 0..<12 {
-      let top = app.navigationBars.firstMatch.frame.maxY + 8
+    let window = app.windows.firstMatch
+    var previousTargetY: CGFloat?
+    var useInteriorDrag = false
+    for _ in 0..<32 {
+      let viewport = scroll.frame.intersection(window.frame)
+      let top = max(viewport.minY, app.navigationBars.firstMatch.frame.maxY) + 8
       let prompts = app.scrollViews["chat.prompts"]
-      let composerTop = min(element("chat.composer").frame.minY,
+      let bottom = min(viewport.maxY, element("chat.composer").frame.minY,
         prompts.exists ? prompts.frame.minY : .greatestFiniteMagnitude) - 12
-      let viewport = scroll.frame.intersection(app.windows.firstMatch.frame)
+      let height = bottom - top
+      guard height > 44 else {
+        XCTFail("Expected a usable transcript viewport above the composer")
+        return
+      }
+      var down = false
+      var distance = height * 0.55
       if target.exists {
         let frame = target.frame
-        if frame.minY >= max(top, viewport.minY), frame.maxY <= min(composerTop, viewport.maxY),
-          target.isHittable
-        { return }
-        if frame.midY < max(top, viewport.minY) { scroll.swipeDown() }
-        else { scroll.swipeUp() }
-      } else { scroll.swipeUp() }
+        if frame.minY >= top, frame.maxY <= bottom {
+          if target.isHittable { return }
+          continue
+        }
+        let stalled = previousTargetY.map { abs(frame.minY - $0) < 2 } ?? false
+        if stalled { useInteriorDrag.toggle() }
+        previousTargetY = frame.minY
+        down = frame.minY < top
+        let overshoot = down ? top - frame.minY : frame.maxY - bottom
+        // Native swipes traverse long cards efficiently. Switch to measured
+        // alignment near the control so accessibility-size rows do not overshoot.
+        if overshoot > height * 1.5, !stalled {
+          if down { scroll.swipeDown() } else { scroll.swipeUp() }
+          continue
+        }
+        distance = min(max(12, overshoot + 8), height * 0.55)
+      }
+      let startY = top + height * (down ? 0.2 : 0.8)
+      let endY = startY + (down ? distance : -distance)
+      let origin = window.coordinate(withNormalizedOffset: .zero)
+      // Leading card padding avoids the chart and the trailing scrollbar's
+      // enlarged hit region. Try an interior path if a drag did not move content.
+      let absoluteX = useInteriorDrag ? viewport.minX + viewport.width * 0.85 : viewport.minX + 32
+      let x = absoluteX - window.frame.minX
+      origin.withOffset(CGVector(dx: x, dy: startY - window.frame.minY))
+        .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(
+          dx: x, dy: endY - window.frame.minY)),
+          withVelocity: .slow, thenHoldForDuration: 0.3)
     }
     XCTAssertTrue(target.isHittable, "Expected the workout card control to scroll into view")
   }
@@ -298,6 +330,63 @@ import XCTest
     older.tap()
     XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
     XCTAssertTrue(accessibleText(element("chat.context.metric.duration")).contains("25:30"))
+  }
+
+  func testRecordedAppleZonesAppearWithoutRunnerSettingsAndOverrideManualZones() {
+    launch(scenario: "apple-zones")
+    let source = element("chat.context.zones.source")
+    revealTranscriptControl(source)
+    XCTAssertTrue(accessibleText(source).contains("Recorded in Apple Health"))
+    XCTAssertTrue(accessibleText(source).contains("Automatic zones"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.1")).contains("Upper bound: 130 bpm"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.3")).contains("10:00"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.3")).contains("145–160 bpm"))
+    XCTAssertFalse(element("chat.context.zones.unavailable").exists)
+    configureHeartRateZones()
+    revealTranscriptControl(element("chat.context.zone.3"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.3")).contains("10:00"))
+    XCTAssertTrue(accessibleText(element("chat.context.zones.source")).contains("Recorded in Apple Health"))
+    XCTAssertFalse(element("chat.context.zones.below").exists)
+  }
+
+  func testRecordedAppleZonesFollowSelectedWorkoutAndSavedConversation() {
+    launch(scenario: "apple-zones")
+    let originalTitle = choosePrompt("performance")
+    app.buttons["chat.send"].tap()
+    _ = waitForReply()
+    app.buttons["chat.workouts"].tap()
+    let older = app.buttons["chat.workouts.run.00000000-0000-0000-0000-000000000002"]
+    XCTAssertTrue(older.waitForExistence(timeout: 5))
+    older.tap()
+    revealTranscriptControl(element("chat.context.zone.3"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.3")).contains("10:12"))
+    XCTAssertTrue(accessibleText(element("chat.context.zones.source")).contains("Zones set in Health"))
+    _ = choosePrompt("takeaways")
+    app.buttons["chat.send"].tap()
+    _ = waitForReply()
+    app.buttons["chat.history"].tap()
+    let original = app.buttons.matching(identifier: "chat.history.row")
+      .matching(NSPredicate(format: "label CONTAINS %@", originalTitle)).firstMatch
+    XCTAssertTrue(original.waitForExistence(timeout: 5))
+    original.tap()
+    revealTranscriptControl(element("chat.context.zone.3"))
+    XCTAssertTrue(accessibleText(element("chat.context.zone.3")).contains("10:00"))
+    XCTAssertTrue(accessibleText(element("chat.context.zones.source")).contains("Automatic zones"))
+  }
+
+  func testAllNineRecordedAppleZonesRemainAvailableInGermanLargeText() {
+    launch(scenario: "apple-zones", language: "de", largeText: true)
+    app.buttons["chat.workouts"].tap()
+    let custom = app.buttons["chat.workouts.run.00000000-0000-0000-0000-000000000003"]
+    XCTAssertTrue(custom.waitForExistence(timeout: 5))
+    for _ in 0..<5 where !custom.isHittable { element("chat.workouts.list").swipeUp() }
+    custom.tap()
+    let ninth = element("chat.context.zone.9")
+    revealTranscriptControl(ninth)
+    XCTAssertTrue(accessibleText(ninth).contains("Zone 9"))
+    XCTAssertTrue(accessibleText(ninth).contains("200 bpm"))
+    XCTAssertTrue(accessibleText(element("chat.context.zones.source")).contains("Trainingsspezifische Zonen"))
+    XCTAssertFalse(element("chat.context.zones.unavailable").exists)
   }
 
   func testSuggestedPromptsAreEditableAndProduceDistinctReplies() {

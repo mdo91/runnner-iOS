@@ -354,6 +354,87 @@ function richWorkout(): NonNullable<ChatRequest['workout']> {
  };
 }
 
+type AppleZoneSource='appleSystem'|'appleUser'|'appleApp';
+function appleWorkout(source:AppleZoneSource='appleSystem',count=5):NonNullable<ChatRequest['workout']> {
+ const {belowZoneOneSeconds,...workout}=richWorkout();
+ const boundaries=Array.from({length:count-1},(_,index)=>100+index*15);
+ return {...workout,heartRateZoneSource:source,heartRateZones:Array.from({length:count},(_,index)=>({
+  zone:index+1,seconds:100,
+  ...(index>0?{lowerBoundBpm:boundaries[index-1]}:{}),
+  ...(index<count-1?{upperBoundBpm:boundaries[index]}:{}),
+ }))};
+}
+
+test('recorded Apple workout groups preserve source, open bounds and all 3 to 9 zones',()=>{
+ for(const source of ['appleSystem','appleUser','appleApp'] as const) {
+  for(const count of [3,5,9]) {
+   const request=body({workout:appleWorkout(source,count)});
+   const parsed=parseRequest(request);
+   assert.deepEqual(parsed,request);
+   assertInputBudget(parsed);
+   assert.equal(parsed.workout?.heartRateZones?.[0].lowerBoundBpm,undefined);
+   assert.equal(parsed.workout?.heartRateZones?.[count-1].upperBoundBpm,undefined);
+   assert.equal(parsed.workout?.belowZoneOneSeconds,undefined);
+  }
+ }
+ const legacy=body({workout:richWorkout()});
+ assert.deepEqual(parseRequest(legacy),legacy);
+ const calculated=body({workout:{...richWorkout(),heartRateZoneSource:'runnerCalculated'}});
+ assert.deepEqual(parseRequest(calculated),calculated);
+});
+
+test('recorded zone provenance rejects missing, incomplete, noncontiguous and fabricated groups',()=>{
+ const workout=appleWorkout(),zones=workout.heartRateZones!;
+ const invalidWorkouts=[
+  {...workout,heartRateZoneSource:'appleWatch'},
+  {...workout,heartRateZones:undefined},
+  {...workout,heartRateZones:[]},
+  {...workout,heartRateZones:zones.slice(0,2)},
+  appleWorkout('appleSystem',10),
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,zone:2}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===0?{...zone,lowerBoundBpm:50}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===zones.length-1?{...zone,upperBoundBpm:250}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,lowerBoundBpm:undefined}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,upperBoundBpm:undefined}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,lowerBoundBpm:114}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,lowerBoundBpm:116}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===2?{...zone,upperBoundBpm:100}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===0?{...zone,lowerBoundBpm:null}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===1?{...zone,lowerBoundBpm:-1}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===1?{...zone,upperBoundBpm:301}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===1?{...zone,seconds:-1}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===1?{...zone,seconds:Infinity}:zone)},
+  {...workout,heartRateZones:zones.map((zone,index)=>index===1?{...zone,source:'raw'}:zone)},
+  {...workout,belowZoneOneSeconds:0},
+  {...workout,heartRateZoneSource:undefined},
+  {...workout,heartRateZoneSource:'runnerCalculated'},
+ ];
+ for(const value of invalidWorkouts)
+  assert.throws(()=>parseRequest(body({workout:value as ChatRequest['workout']})),(e:any)=>e.code==='INVALID_REQUEST');
+ const legacy=body({consentVersion:LEGACY_CONSENT_VERSION,workout});
+ assert.throws(()=>parseRequest(legacy),(e:any)=>e.code==='CONSENT_REQUIRED');
+});
+
+test('Apple zone data reaches scope classification and answers with its original provenance',async()=>{
+ const calls:any[]=[];
+ const client={responses:{create:async(params:any)=>{
+  calls.push(params);
+  if(!params.stream)return {status:'completed',output_text:'{"allowed":true}',usage:{input_tokens:200,output_tokens:40}};
+  return (async function*(){yield {type:'response.output_text.delta',delta:'Your recorded zone time is preserved.'};yield {type:'response.completed',response:{usage:{input_tokens:300,output_tokens:90}}};})();
+ }}};
+ const request=parseRequest(body({workout:appleWorkout('appleUser',9)}));
+ const provider=new OpenAIChatProvider(client as any);
+ await provider.classify(request);await provider.answer(request,async()=>{});
+ assert.deepEqual(JSON.parse(calls[0].input[1].content).runningWorkout,request.workout);
+ assert.deepEqual(JSON.parse(calls[1].input[1].content).workout,request.workout);
+ const policy=calls[1].input[0].content;
+ assert.match(policy,/HealthKit-recorded workout zones/);
+ assert.match(policy,/never reinterpret them using current preferences/);
+ assert.match(policy,/absent source means time derived using Runner-configured thresholds/);
+ assert.match(policy,/Compare workouts by boundaries, not zone numbers alone/);
+ assert.match(policy,/sample coverage, not necessarily time-in-zone coverage/);
+});
+
 test('legacy profiles/workouts remain valid; richer sharing requires the new consent version',()=>{
  const legacy=body({consentVersion:LEGACY_CONSENT_VERSION,workout:{isSample:false,date:'2026-11-25T12:00:00Z',distanceMeters:5000,movingSeconds:1800,unitRaw:'metric',language:'en'}});
  assert.equal(parseRequest(legacy).consentVersion,LEGACY_CONSENT_VERSION);

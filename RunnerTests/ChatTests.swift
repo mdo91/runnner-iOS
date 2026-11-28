@@ -946,3 +946,171 @@ extension LiveChatModelTests {
     XCTAssertNil(model.selectedContext)
   }
 }
+
+
+private func recordedChatZoneFixture(count: Int = 5,
+  source: RecordedHeartRateZones.Source = .system) -> RecordedHeartRateZones {
+  RecordedHeartRateZones(source: source, zones: (0..<count).map { index in
+    RecordedHeartRateZone(index: index + 1,
+      lowerBoundBpm: index == 0 ? nil : Double(80 + (index - 1) * 20),
+      upperBoundBpm: index == count - 1 ? nil : Double(80 + index * 20),
+      seconds: Double(index + 1) * 30.125)
+  })
+}
+
+extension ChatTests {
+  func testAppleRecordedZonesAreAvailableWithoutManualSettingsAndOverrideCalculatedZones() throws {
+    var run = makeRun()
+    run.recordedHeartRateZones = recordedChatZoneFixture()
+    let imported = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .metric)
+    XCTAssertEqual(imported.heartRateZoneSource, "appleSystem")
+    XCTAssertTrue(imported.hasRecordedHeartRateZones)
+    XCTAssertEqual(imported.heartRateZones?.count, 5)
+    XCTAssertNil(imported.heartRateZones?.first?.lowerBoundBpm)
+    XCTAssertNil(imported.heartRateZones?.last?.upperBoundBpm)
+    XCTAssertEqual(imported.heartRateZones?.first?.seconds, 30.125)
+    XCTAssertNil(imported.belowZoneOneSeconds)
+    // Imported zone time is available even without readable raw pulse samples.
+    XCTAssertEqual(imported.heartRateCoverage, 0)
+    let configured = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .metric,
+      zones: HeartRateZones(maximum: 210))
+    XCTAssertEqual(configured.heartRateZones, imported.heartRateZones)
+    XCTAssertEqual(configured.heartRateZoneSource, imported.heartRateZoneSource)
+  }
+
+  func testAppleZoneCountsSourcesAndOpenBoundsSurviveChatEncoding() throws {
+    for count in [3, 5, 9] {
+      for (source, expected) in [(RecordedHeartRateZones.Source.system, "appleSystem"),
+        (.user, "appleUser"), (.app, "appleApp")] {
+        var run = makeRun()
+        run.recordedHeartRateZones = recordedChatZoneFixture(count: count, source: source)
+        let context = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .imperial)
+        XCTAssertEqual(context.heartRateZoneSource, expected)
+        XCTAssertEqual(context.heartRateZones?.map(\.zone), Array(1...count))
+        let payload = try JSONEncoder().encode(context)
+        XCTAssertEqual(try JSONDecoder().decode(ChatRunContext.self, from: payload), context)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: payload) as? [String: Any])
+        XCTAssertEqual(json["heartRateZoneSource"] as? String, expected)
+        let zones = try XCTUnwrap(json["heartRateZones"] as? [[String: Any]])
+        XCTAssertNil(zones.first?["lowerBoundBpm"])
+        XCTAssertNil(zones.last?["upperBoundBpm"])
+        XCTAssertNil(json["belowZoneOneSeconds"])
+      }
+    }
+  }
+
+  func testLegacyCalculatedZonesStillDecodeAndInvalidRecordedGroupUsesExplicitFallback() throws {
+    let legacy: [String: Any] = ["isSample": false, "date": 1000, "unitRaw": "metric", "language": "en",
+      "heartRateZones": [["zone": 3, "lowerBoundBpm": 133, "upperBoundBpm": 152, "seconds": 100]]]
+    let old = try JSONDecoder().decode(ChatRunContext.self,
+      from: JSONSerialization.data(withJSONObject: legacy))
+    XCTAssertNil(old.heartRateZoneSource)
+    XCTAssertFalse(old.hasRecordedHeartRateZones)
+    XCTAssertEqual(old.heartRateZones?.first?.lowerBoundBpm, 133)
+    var run = makeRun()
+    run.recordedHeartRateZones = recordedChatZoneFixture(count: 2)
+    run.heartRate = (0..<150).map {
+      TimedValue(start: run.start.addingTimeInterval(Double($0) * 10), value: 140)
+    }
+    let fallback = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .metric,
+      zones: HeartRateZones(maximum: 190))
+    XCTAssertEqual(fallback.heartRateZoneSource, "runnerCalculated")
+    XCTAssertEqual(fallback.heartRateZones?.count, 5)
+    XCTAssertFalse(fallback.hasRecordedHeartRateZones)
+    let unavailable = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .metric)
+    XCTAssertNil(unavailable.heartRateZones)
+    XCTAssertNil(unavailable.heartRateZoneSource)
+  }
+}
+
+extension LiveChatModelTests {
+  func testPendingHistoryChoiceReceivesAppleBackfillBeforeItsFirstLiveSend() async throws {
+    let (store, service, model) = try setup()
+    _ = store
+    model.bindSession(uid: "runner-a", profile: profile, consentVersion: RunnerChatProfile.currentConsentVersion)
+    let start = Date(timeIntervalSince1970: 1000)
+    var run = RunData(start: start, end: start.addingTimeInterval(1500), duration: 1500, distanceMeters: 5000, source: "Fixture Apple Watch")
+    let old = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .imperial)
+    model.newChat(context: old)
+    let another = ChatRunContext(isSample: false, date: start, runID: UUID(), distanceMeters: 10000,
+      movingSeconds: 3000, averagePaceSecondsPerKm: 300, averageHeartRate: nil,
+      pacingVariation: nil, unitRaw: "imperial", language: .english, elapsedSeconds: 3000)
+    XCTAssertFalse(model.upgradeSelectedWorkout(another))
+    run.recordedHeartRateZones = recordedChatZoneFixture(count: 9, source: .user)
+    let enriched = ChatRunContext.make(snapshot: RunAnalyticsSnapshot(runs: [run]), units: .imperial)
+    model.draft = "Explain the zones for the history workout I chose."
+    // This covers the tap/send race before the view's asynchronous refresh task.
+    model.send(context: enriched)
+    await settle { service.requests.count == 1 }
+    let sent = try XCTUnwrap(service.requests.first?.input.workout)
+    XCTAssertEqual(sent.runID, old.runID)
+    XCTAssertEqual(sent.units, .imperial)
+    XCTAssertEqual(sent.heartRateZoneSource, "appleUser")
+    XCTAssertEqual(sent.heartRateZones?.count, 9)
+    XCTAssertNil(sent.heartRateZones?.first?.lowerBoundBpm)
+    XCTAssertEqual(model.currentContext, enriched)
+    XCTAssertNil(model.selectedContext)
+    model.stop()
+  }
+
+  func testRecordedZoneUpgradePreservesHistoricalBoundsAndImmutableRetryPayload() async throws {
+    let (store, service, model) = try setup()
+    _ = store
+    model.bindSession(uid: "runner-a", profile: profile, consentVersion: RunnerChatProfile.currentConsentVersion)
+    var old = ChatRunContext(isSample: false, date: Date(timeIntervalSince1970: 1000), runID: UUID(),
+      distanceMeters: 5000, movingSeconds: 1500, averagePaceSecondsPerKm: 300,
+      averageHeartRate: 140, pacingVariation: nil, unitRaw: "metric", language: .english,
+      elapsedSeconds: 1500)
+    old.heartRateZones = [ChatHeartRateZone(zone: 3, lowerBoundBpm: 133, upperBoundBpm: 152, seconds: 1000)]
+    old.belowZoneOneSeconds = 60
+    old.heartRateCoverage = 0.9
+    model.draft = "Explain the heart-rate zones in this run."
+    model.send(context: old)
+    await settle { service.requests.count == 1 }
+    let first = service.requests[0].input
+    let originalBytes = try XCTUnwrap(model.messages.last?.requestData)
+    service.requests[0].continuation.finish(throwing: URLError(.networkConnectionLost))
+    await settle { !model.isGenerating }
+    var imported = old
+    imported.heartRateZoneSource = "appleSystem"
+    imported.heartRateZones = recordedChatZoneFixture().zones.map {
+      ChatHeartRateZone(zone: $0.index, lowerBoundBpm: $0.lowerBoundBpm,
+        upperBoundBpm: $0.upperBoundBpm, seconds: $0.seconds)
+    }
+    imported.belowZoneOneSeconds = nil
+    imported.heartRateCoverage = 0.65
+    XCTAssertTrue(model.upgradeAttachedWorkout(imported))
+    XCTAssertEqual(model.currentContext, imported)
+    XCTAssertEqual(model.messages.last?.requestData, originalBytes)
+    model.retry()
+    await settle { service.requests.count == 2 }
+    XCTAssertEqual(service.requests[1].input.requestId, first.requestId)
+    XCTAssertEqual(service.requests[1].input.workout, old)
+    XCTAssertEqual(model.messages.last?.requestData, originalBytes)
+    service.requests[1].continuation.yield(.chunk("Your workout is ready to review."))
+    service.requests[1].continuation.finish()
+    await settle { !model.isGenerating }
+    var unavailableRefresh = old
+    unavailableRefresh.heartRateZoneSource = "runnerCalculated"
+    unavailableRefresh.heartRateCoverage = 0.4
+    XCTAssertTrue(model.upgradeAttachedWorkout(unavailableRefresh))
+    XCTAssertEqual(model.currentContext?.heartRateZones, imported.heartRateZones)
+    XCTAssertEqual(model.currentContext?.heartRateZoneSource, "appleSystem")
+    XCTAssertNil(model.currentContext?.belowZoneOneSeconds)
+    XCTAssertEqual(model.currentContext?.heartRateCoverage, 0.4)
+    var changedRecorded = imported
+    changedRecorded.heartRateZoneSource = "appleUser"
+    changedRecorded.heartRateZones = recordedChatZoneFixture(count: 3, source: .user).zones.map {
+      ChatHeartRateZone(zone: $0.index, lowerBoundBpm: $0.lowerBoundBpm,
+        upperBoundBpm: $0.upperBoundBpm, seconds: $0.seconds)
+    }
+    changedRecorded.heartRateCoverage = 0.4
+    XCTAssertFalse(model.upgradeAttachedWorkout(changedRecorded))
+    model.draft = "How much time is recorded in each zone?"
+    model.send(context: old)
+    await settle { service.requests.count == 3 }
+    XCTAssertEqual(service.requests[2].input.workout?.heartRateZones, imported.heartRateZones)
+    XCTAssertEqual(service.requests[2].input.workout?.heartRateZoneSource, "appleSystem")
+    model.stop()
+  }
+}

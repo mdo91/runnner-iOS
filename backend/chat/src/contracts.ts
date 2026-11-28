@@ -26,10 +26,11 @@ const splitSchema = z.tuple([
   heartRate.nullable(), power.nullable(), cadence.nullable(),
 ]);
 const pacePointSchema = z.tuple([seconds, distance.nullable(), pace, z.number().int().min(0).max(10_000)]);
+const zoneBoundary = finite.min(0).max(300);
 const heartRateZoneSchema = z.object({
-  zone: z.number().int().min(1).max(5), lowerBoundBpm: heartRate,
-  upperBoundBpm: heartRate.optional(), seconds,
-}).strict().refine(zone=>zone.upperBoundBpm===undefined || zone.upperBoundBpm>zone.lowerBoundBpm);
+  zone: z.number().int().min(1).max(9), lowerBoundBpm: zoneBoundary.optional(),
+  upperBoundBpm: zoneBoundary.optional(), seconds,
+}).strict().refine(zone=>zone.lowerBoundBpm===undefined || zone.upperBoundBpm===undefined || zone.upperBoundBpm>zone.lowerBoundBpm);
 const workoutSchema = z.object({
   isSample: z.literal(false), date: z.iso.datetime({offset: true}), runID: z.uuid().optional(),
   distanceMeters: finite.min(0).max(1_000_000).optional(), movingSeconds: finite.min(0).max(604_800).optional(),
@@ -47,9 +48,43 @@ const workoutSchema = z.object({
   totalSplitCount: z.number().int().min(0).max(1000).optional(),
   paceSeries: z.array(pacePointSchema).max(64).optional(),
   heartRateCoverage: finite.min(0).max(1).optional(), belowZoneOneSeconds: seconds.optional(),
-  heartRateZones: z.array(heartRateZoneSchema).max(5).optional(),
+  heartRateZoneSource: z.enum(['appleSystem','appleUser','appleApp','runnerCalculated']).optional(),
+  heartRateZones: z.array(heartRateZoneSchema).max(9).optional(),
   postWorkoutHeartRate: z.array(z.tuple([finite.min(0).max(120), heartRate])).max(16).optional(),
-}).strict();
+}).strict().superRefine((workout, context)=>{
+  const zones=workout.heartRateZones;
+  const invalid=(message:string,path:(string|number)[]=[])=>context.addIssue({code:'custom',message,path:['heartRateZones',...path]});
+  if(workout.heartRateZoneSource && !zones?.length) {
+    invalid('Zone provenance requires zone data.');
+    return;
+  }
+  if(!zones)return;
+  const recorded=workout.heartRateZoneSource?.startsWith('apple')===true;
+  if(recorded) {
+    // A recorded group preserves all of its original, contiguous zones. Apple
+    // uses unbounded first/last zones instead of a separate below-zone bucket.
+    if(zones.length<3)invalid('Recorded zone groups contain 3 to 9 zones.');
+    if(workout.belowZoneOneSeconds!==undefined)invalid('Recorded groups already include the lower unbounded range.');
+    zones.forEach((zone,index)=>{
+      if(zone.zone!==index+1)invalid('Recorded zones must be ordered and complete.',[index,'zone']);
+      if(index===0 ? zone.lowerBoundBpm!==undefined : zone.lowerBoundBpm===undefined)
+        invalid('Only the first recorded zone has no lower bound.',[index,'lowerBoundBpm']);
+      if(index===zones.length-1 ? zone.upperBoundBpm!==undefined : zone.upperBoundBpm===undefined)
+        invalid('Only the last recorded zone has no upper bound.',[index,'upperBoundBpm']);
+      if(index>0 && zone.lowerBoundBpm!==zones[index-1]!.upperBoundBpm)
+        invalid('Recorded zone boundaries must be contiguous.',[index,'lowerBoundBpm']);
+    });
+  } else {
+    // Retain the existing wire shape for older clients and calculated summaries,
+    // including representative/partial arrays with at most five zones.
+    if(zones.length>5)invalid('Calculated summaries contain at most five zones.');
+    zones.forEach((zone,index)=>{
+      if(zone.zone>5 || zone.lowerBoundBpm===undefined || zone.lowerBoundBpm<=0
+        || (zone.upperBoundBpm!==undefined && zone.upperBoundBpm<=0))
+        invalid('Calculated zones require the legacy positive lower bound.',[index]);
+    });
+  }
+});
 export const requestSchema = z.object({
   conversationId: z.uuid(), requestId: z.uuid(), prompt: z.string().trim().min(1).max(2000),
   history: z.array(z.object({role: z.enum(['user','assistant']), text: z.string().min(1).max(12_000)}).strict()).max(24),

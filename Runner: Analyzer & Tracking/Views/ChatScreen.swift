@@ -31,21 +31,26 @@ struct ChatScreen: View {
   private var ready: Bool { analytics.isCurrent(payloads: rows.map(\.payload)) }
   private var runContext: ChatRunContext? {
     if chat.conversation != nil { return chat.currentContext }
-    if let selected = chat.selectedContext { return selected }
+    if let selected = chat.selectedContext {
+      guard ready, let id = selected.runID,
+        let enriched = ChatRunContext.make(snapshot: analytics.snapshot, runID: id,
+          units: selected.units, zones: trainingSettings.preferences.zones) else { return selected }
+      return enriched.preservingWorkoutZones(from: selected)
+    }
     guard ready, !chat.isLive || !analytics.snapshot.runs.isEmpty else { return nil }
     return ChatRunContext.make(snapshot: analytics.snapshot, units: units, zones: trainingSettings.preferences.zones)
   }
   private var attachmentRefreshID: String {
-    let run = analytics.snapshot.runs.first { $0.id == chat.currentContext?.runID }
-    return "\(chat.conversation?.id.uuidString ?? "")-\(ready)-\(chat.hasSessionAccess)-\(chat.isGenerating)-\(run?.importedAt.timeIntervalSince1970 ?? 0)"
+    let attached = chat.currentContext ?? chat.selectedContext
+    let run = analytics.snapshot.runs.first { $0.id == attached?.runID }
+    return "\(chat.conversation?.id.uuidString ?? "")-\(attached?.runID?.uuidString ?? "")-\(ready)-\(chat.hasSessionAccess)-\(chat.isGenerating)-\(analytics.revision)-\(run?.importedAt.timeIntervalSince1970 ?? 0)"
   }
   private func upgradeLegacyAttachment() {
-    guard ready, let attached = chat.currentContext,
-      let run = analytics.snapshot.runs.first(where: { $0.id == attached.runID }) else { return }
-    let enriched = ChatRunContext.make(
-      snapshot: RunAnalyticsSnapshot(runs: [run], metrics: analytics.snapshot.metrics),
-      units: attached.units, zones: trainingSettings.preferences.zones)
-    chat.upgradeAttachedWorkout(enriched)
+    guard ready, let attached = chat.currentContext ?? chat.selectedContext, let id = attached.runID,
+      let enriched = ChatRunContext.make(snapshot: analytics.snapshot, runID: id,
+        units: attached.units, zones: trainingSettings.preferences.zones) else { return }
+    if chat.conversation == nil { chat.upgradeSelectedWorkout(enriched) }
+    else { chat.upgradeAttachedWorkout(enriched) }
   }
   private var copiedMessageText: String? {
     guard let copiedMessage else { return nil }

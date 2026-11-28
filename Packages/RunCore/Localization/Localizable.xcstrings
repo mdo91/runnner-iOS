@@ -10284,13 +10284,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recorded heart-rate coverage: %@%%"
+            "value": "Heart-rate sample coverage: %@%%"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abdeckung durch aufgezeichnete Herzfrequenz: %@%%"
+            "value": "Abdeckung durch Herzfrequenzmesswerte: %@%%"
           }
         }
       }
@@ -10481,13 +10481,93 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No recorded heart-rate zones are available for this workout."
+            "value": "Recorded heart-rate zones aren’t available in Runner for this workout."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für dieses Training sind keine aufgezeichneten Herzfrequenzzonen verfügbar."
+            "value": "Für dieses Training sind in Runner keine aufgezeichneten Herzfrequenzzonen verfügbar."
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneSource.appleSystem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded in Apple Health · Automatic zones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health aufgezeichnet · Automatische Zonen"
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneSource.appleUser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded in Apple Health · Zones set in Health"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health aufgezeichnet · In Health festgelegte Zonen"
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneSource.appleApp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded in Apple Health · Workout-specific zones"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health aufgezeichnet · Trainingsspezifische Zonen"
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneUpperBound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper bound: %@ bpm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obergrenze: %@ bpm"
+          }
+        }
+      }
+    },
+    "Chat.workout.zoneLowerBound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower bound: %@ bpm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untergrenze: %@ bpm"
           }
         }
       }

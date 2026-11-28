@@ -83,20 +83,26 @@ import SwiftData
       previous.runID == enriched.runID, enriched.elapsedSeconds != nil,
       canView(conversation)
     else { return false }
-    var updated = enriched
-    // Existing zone measurements use the boundaries shared with this conversation.
-    // New settings can enrich legacy attachments, but cannot reinterpret saved zones.
-    if previous.heartRateZones != nil {
-      updated.heartRateZones = previous.heartRateZones
-      updated.belowZoneOneSeconds = previous.belowZoneOneSeconds
-      updated.heartRateCoverage = previous.heartRateCoverage
-    }
+    let updated = enriched.preservingWorkoutZones(from: previous)
     guard previous != updated else { return false }
     let original = conversation.contextData
     do { conversation.contextData = try JSONEncoder().encode(updated) }
     catch { return false }
     guard persist() else { conversation.contextData = original; return false }
     objectWillChange.send()
+    return true
+  }
+
+  /// A history choice can receive a backfill before its first message is sent.
+  /// Only refresh that same run, never replace the choice with the latest import.
+  @discardableResult func upgradeSelectedWorkout(_ enriched: ChatRunContext) -> Bool {
+    guard conversation == nil, !isGenerating, !isReadOnly, hasSessionAccess,
+      let previous = selectedContext, !previous.isSample, !enriched.isSample,
+      previous.runID != nil, previous.runID == enriched.runID, enriched.elapsedSeconds != nil
+    else { return false }
+    let updated = enriched.preservingWorkoutZones(from: previous)
+    guard updated != previous else { return false }
+    selectedContext = updated
     return true
   }
 
@@ -127,6 +133,7 @@ import SwiftData
 
   func send(context requested: ChatRunContext?) {
     guard !isGenerating else { return }
+    if let requested { upgradeSelectedWorkout(requested) }
     let requested = conversation == nil ? selectedContext ?? requested : currentContext
     let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !prompt.isEmpty else { return }

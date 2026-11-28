@@ -201,8 +201,8 @@ struct ChatWorkoutCard: View {
 
   private var reportedZones: [ChatHeartRateZone] {
     (run.heartRateZones ?? []).filter {
-      (1...5).contains($0.zone) && $0.seconds.isFinite && $0.seconds >= 0
-        && $0.lowerBoundBpm.isFinite
+      (1...9).contains($0.zone) && $0.seconds.isFinite && $0.seconds >= 0
+        && ($0.lowerBoundBpm.map { $0.isFinite } ?? true)
         && ($0.upperBoundBpm.map { $0.isFinite } ?? true)
     }.sorted { $0.zone < $1.zone }
   }
@@ -223,7 +223,8 @@ struct ChatWorkoutCard: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("chat.context.zones.unavailable")
       } else {
-        Text("Chat.workout.zoneSource".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
+        Text(zoneSourceText).font(.caption).foregroundStyle(RunnerStyle.muted)
+          .accessibilityIdentifier("chat.context.zones.source")
           .fixedSize(horizontal: false, vertical: true)
         ForEach(reportedZones) { zone in
           VStack(alignment: .leading, spacing: 6) {
@@ -255,11 +256,25 @@ struct ChatWorkoutCard: View {
   private func zoneLabel(_ zone: ChatHeartRateZone) -> some View {
     Text("Chat.workout.zone".localized(String(zone.zone)) + " · " + UnitSystem.duration(zone.seconds)).monospacedDigit()
   }
+  private var zoneSourceText: String {
+    switch run.heartRateZoneSource {
+    case "appleSystem": return "Chat.workout.zoneSource.appleSystem".localized
+    case "appleUser": return "Chat.workout.zoneSource.appleUser".localized
+    case "appleApp": return "Chat.workout.zoneSource.appleApp".localized
+    default: return "Chat.workout.zoneSource".localized
+    }
+  }
   private func zoneRange(_ zone: ChatHeartRateZone) -> some View {
-    let lower = zone.lowerBoundBpm.formatted(.number.precision(.fractionLength(0...1)))
-    let range = zone.upperBoundBpm.map { lower + "–<" + $0.formatted(.number.precision(.fractionLength(0...1))) }
-      ?? "≥" + lower
-    return Text(range + " bpm").foregroundStyle(RunnerStyle.muted)
+    let lower = zone.lowerBoundBpm.map { $0.formatted(.number.precision(.fractionLength(0...1))) }
+    let upper = zone.upperBoundBpm.map { $0.formatted(.number.precision(.fractionLength(0...1))) }
+    let range: String
+    switch (lower, upper) {
+    case let (.some(lower), .some(upper)): range = lower + "–" + upper + " bpm"
+    case let (.none, .some(upper)): range = "Chat.workout.zoneUpperBound".localized(upper)
+    case let (.some(lower), .none): range = "Chat.workout.zoneLowerBound".localized(lower)
+    case (.none, .none): range = "Chat.value.unavailable".localized
+    }
+    return Text(range).foregroundStyle(RunnerStyle.muted)
   }
 
   @ViewBuilder private var recoveryChart: some View {
