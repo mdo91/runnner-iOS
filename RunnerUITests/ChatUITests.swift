@@ -168,6 +168,54 @@ import XCTest
     XCTAssertTrue(target.isHittable, "Expected the workout card control to scroll into view")
   }
 
+  private func revealFormControl(_ target: XCUIElement) {
+    let window = app.windows.firstMatch
+    for _ in 0..<12 {
+      let navigation = app.navigationBars.allElementsBoundByIndex.last
+      let top = (navigation?.frame.maxY ?? window.frame.minY) + 8
+      let keyboard = app.keyboards.firstMatch
+      let bottom = min(window.frame.maxY, keyboard.exists ? keyboard.frame.minY : window.frame.maxY) - 16
+      if target.exists {
+        let frame = target.frame
+        if frame.minY >= top, frame.maxY <= bottom, target.isHittable { return }
+      }
+      let upwards = !target.exists || target.frame.midY >= (top + bottom) / 2
+      let startY = top + (bottom - top) * (upwards ? 0.8 : 0.2)
+      let endY = top + (bottom - top) * (upwards ? 0.2 : 0.8)
+      let origin = window.coordinate(withNormalizedOffset: .zero)
+      origin.withOffset(CGVector(dx: window.frame.width * 0.92, dy: startY - window.frame.minY))
+        .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(
+          dx: window.frame.width * 0.92, dy: endY - window.frame.minY)),
+          withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+    XCTAssertTrue(target.exists && target.isHittable, "Expected the settings control to scroll into view")
+  }
+
+  private func configureHeartRateZones() {
+    app.buttons["Latest"].firstMatch.tap()
+    app.buttons["navigation.settings"].tap()
+    let zones = app.buttons["settings.zones"]
+    revealFormControl(zones)
+    zones.tap()
+    let maximum = app.textFields["zones.maximum"]
+    XCTAssertTrue(maximum.waitForExistence(timeout: 5))
+    revealFormControl(maximum)
+    maximum.tap()
+    maximum.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "190")
+    app.buttons["zones.generate"].tap()
+    app.buttons["zones.keyboardDone"].tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+    let save = app.buttons["zones.save"]
+    revealFormControl(save)
+    XCTAssertTrue(save.isEnabled)
+    save.tap()
+    XCTAssertTrue(save.waitForNonExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 5))
+    app.buttons["settings.done"].tap()
+    app.buttons["Chat"].firstMatch.tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+  }
+
   private func expandWorkoutDetails() {
     let expand = element("chat.context.expand")
     XCTAssertTrue(expand.waitForExistence(timeout: 5))
@@ -229,6 +277,9 @@ import XCTest
 
   func testHeartRateZonesAreVisibleWithoutExpandingSummary() {
     launch()
+    // Zones are deliberately unset by default; exercise the same explicit
+    // configuration a runner uses before verifying measured zone durations.
+    configureHeartRateZones()
     XCTAssertFalse(element("chat.context.details").exists)
     let zones = element("chat.context.zones")
     revealTranscriptControl(element("chat.context.zone.3"))
@@ -418,6 +469,8 @@ import XCTest
     XCTAssertTrue(element("chat.context").waitForExistence(timeout: 5))
     XCTAssertTrue(element("chat.context.chart.unavailable").waitForExistence(timeout: 5))
     XCTAssertFalse(element("chat.context.chart").exists, "No pace samples may be invented from a missing distance")
+    XCTAssertTrue(element("chat.context.zones.unavailable").waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.context.zone.3").exists, "Missing zone measurements must not be invented")
     expandWorkoutDetails()
     XCTAssertTrue(element("chat.context.metric.activeEnergy").exists)
     XCTAssertTrue(accessibleText(element("chat.context.metric.activeEnergy")).contains("382"))

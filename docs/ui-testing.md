@@ -10,7 +10,7 @@ Use Xcode 26 or newer and an installed iOS 26 simulator runtime. On this machine
 scripts/test-ui.sh
 ```
 
-With no destination argument, the runner creates and removes a disposable iPhone 16 / iOS 26.0 simulator. An explicit destination reuses your chosen simulator. Builds use ARM64 with two workers to limit memory usage.
+With no destination argument, the runner creates and removes a disposable iPhone 16 / iOS 26.0 simulator. UUID destinations wait for simulator boot and data migration to finish before XCTest launches. An explicit destination reuses your chosen simulator. Builds use ARM64 with two workers to limit memory usage.
 
 The shared `Runner.xctestplan` includes `RunnerTests` and `RunnerUITests`. To run a specific UI scenario:
 
@@ -25,6 +25,41 @@ Set `RUNNER_BUILD_JOBS=1` to limit compilation to one worker when memory is cons
 After a successful `xcodebuild`, the runner verifies recorded test counts and failures through the compatible result-object reader and saves a sibling `-summary.json`. Empty/all-skipped results fail validation. This also avoids Xcode 27's newer summary reader returning `unknown` with zero tests for some iOS 26.5 bundles; the recorded action metrics still contain the executed counts and failures.
 
 UI tests also save a direct screenshot and accessibility tree at teardown in the sibling `-screenshots` directory. The runner forwards this location with `TEST_RUNNER_RUNNER_EVIDENCE_DIR`; direct Xcode runs use `/tmp/runner-ui-results/direct-screenshots`. These copies survive disposable-simulator cleanup when a toolchain cannot decode older-runtime attachments. Failed accessibility audits record the detailed issue description. The original `.xcresult` and console log remain the authoritative test outcome; screenshot copies do not change failures or enable retries.
+
+## Simulator launch recovery
+
+Use a dedicated simulator for Runner when other apps are under UI automation. Sharing a device can move keyboard focus to another app and invalidate a typing test. Keep build and result directories on a volume with room for the artifacts; first boot and runtime cache preparation also need free space on the system volume.
+
+When the simulator launch bridge stalls and CoreSimulator reports a missing dyld shared cache, prepare only the runtime used by the test device. For an installed iOS 26.5 runtime:
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+xcrun simctl runtime dyld_shared_cache update com.apple.CoreSimulator.SimRuntime.iOS-26-5
+xcrun simctl bootstatus SIMULATOR_UUID -b
+xcrun simctl io SIMULATOR_UUID screenshot /tmp/runner-simulator-ready.png
+```
+
+Match the runtime identifier to the chosen device. Wait for cache generation and boot migration to complete, then confirm the display bridge responds before starting the test run. A runtime-specific cache update and a dedicated device allow recovery without restarting shared simulator services. Keep failed result bundles when retrying so infrastructure failures remain distinguishable from assertions.
+
+## Workout picker and zone scenarios
+
+The focused chat checks cover selecting an older run and restoring the original conversation/draft, resetting to the last import, picker cancellation and empty history, German accessibility text size, visible heart-rate zones, expanded details, imperial units and missing measurements.
+
+`testHeartRateZonesAreVisibleWithoutExpandingSummary` explicitly configures maximum heart rate and generates boundaries through Settings before checking the chat card. Ordinary fixtures leave zones unset, just as a new installation does. `testPartialWorkoutUsesChartFallbackAndKeepsAvailableEnergy` checks the unavailable-zone state and verifies that no zone row is invented.
+
+Validation on November 28, 2026 passed all eight focused checks on iPhone 17 Pro / iOS 26.5 after runtime cache preparation. The result bundle recorded eight tests, zero failures, zero skips and zero errors or warnings. Repeat that selection with:
+
+```sh
+scripts/test-ui.sh 'platform=iOS Simulator,id=<SIMULATOR_UUID>' \
+  -only-testing:RunnerUITests/ChatUITests/testGermanLargeTextWorkoutCardCanExpandAndReadRecordedDetails \
+  -only-testing:RunnerUITests/ChatUITests/testHeartRateZonesAreVisibleWithoutExpandingSummary \
+  -only-testing:RunnerUITests/ChatUITests/testHistoricalWorkoutStartsNewChatAndRestoresItsOwnSummary \
+  -only-testing:RunnerUITests/ChatUITests/testPartialWorkoutUsesChartFallbackAndKeepsAvailableEnergy \
+  -only-testing:RunnerUITests/ChatUITests/testWorkoutCardShowsRecordedPaceGraphAndExpandableSummary \
+  -only-testing:RunnerUITests/ChatUITests/testWorkoutCardUsesImperialDistanceAndPaceWithCanonicalHeartRateAndEnergy \
+  -only-testing:RunnerUITests/ChatUITests/testWorkoutPickerCancellationKeepsDraftAndEmptyHistoryIsExplained \
+  -only-testing:RunnerUITests/ChatUITests/testWorkoutPickerSupportsGermanLargeText
+```
 
 ## Isolation
 
