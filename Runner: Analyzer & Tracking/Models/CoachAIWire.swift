@@ -164,6 +164,25 @@ enum CoachAIError: LocalizedError, Equatable {
   case unavailable, pendingDeletion, consentRequired, invalidDraft, stale, alreadyCompleted, quota
   case inProgress, requestEnded, sessionExpired, verificationFailed, guestSessionEnded
 
+  private struct APIFailure: Decodable {
+    struct Detail: Decodable { let code: String }
+    let error: Detail
+  }
+
+  static func responseFailure(_ data: Data, status: Int) -> Self {
+    let code = (try? JSONDecoder().decode(APIFailure.self, from: data))?.error.code
+    return switch code {
+    case "COACH_COMPLETED": .alreadyCompleted
+    case "IN_PROGRESS": .inProgress
+    case "COACH_REQUEST_ENDED", "REQUEST_CONFLICT", "INVALID_REQUEST": .requestEnded
+    case "AUTH_EXPIRED": .sessionExpired
+    case "APP_CHECK_INVALID": .verificationFailed
+    case "AUTH_INVALID", "AUTH_REVOKED", "AUTH_DISABLED", "DATA_CLEARED": .guestSessionEnded
+    case "CONSENT_REQUIRED": .consentRequired
+    default: status == 429 ? .quota : .unavailable
+    }
+  }
+
   var errorDescription: String? {
     switch self {
     case .unavailable: coachAIText("error.unavailable")

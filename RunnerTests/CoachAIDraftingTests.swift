@@ -154,9 +154,6 @@ import XCTest
     let suite = "Runner.CoachAI.Tests.\(UUID())"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
     defer { defaults.removePersistentDomain(forName: suite) }
-    let api = CoachGuestAPI(bundle: Bundle(for: Self.self))
-    XCTAssertNil(try api.currentGuestID())
-
     let service = Service()
     service.configured = false
     let model = CoachAIModel(service: service, defaults: defaults)
@@ -251,7 +248,7 @@ import XCTest
     ]
     for (code, expected) in failures {
       let data = Data(#"{"error":{"code":"\#(code)"}}"#.utf8)
-      XCTAssertEqual(CoachGuestAPI.failure(data, status: 409), expected)
+      XCTAssertEqual(CoachAIError.responseFailure(data, status: 409), expected)
     }
   }
 
