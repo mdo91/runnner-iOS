@@ -7,6 +7,7 @@ struct CoachPlanState: Codable, Equatable {
   var skipped: Set<UUID> = []
   var edited: Set<UUID> = []
   var reviews: CoachRunLinks?
+  var handledEvidence: CoachAdjustment.Evidence?
 }
 
 enum CoachPlanEdit: Equatable {
@@ -153,6 +154,24 @@ enum CoachLocalError: LocalizedError {
       current.plan.revision == preview.baseRevision
     else { throw CoachLocalError.stale }
     try save(preview.state, previous: current)
+  }
+
+  func preview(_ adjustment: CoachAdjustment) throws -> CoachPlanPreview {
+    guard let current = state, current.plan.id == adjustment.planID,
+      current.plan.revision == adjustment.baseRevision,
+      !current.edited.contains(adjustment.sessionID)
+    else { throw CoachLocalError.stale }
+    let edit: CoachPlanEdit
+    switch adjustment.change {
+    case .shorten(let minutes): edit = .shorten(adjustment.sessionID, minutes)
+    case .easy: edit = .easy(adjustment.sessionID)
+    case .rest: edit = .skip(adjustment.sessionID)
+    }
+    let proposed = try preview(edit)
+    var next = proposed.state
+    next.handledEvidence = adjustment.evidence
+    return CoachPlanPreview(
+      before: proposed.before, after: proposed.after, baseRevision: proposed.baseRevision, state: next)
   }
 
   func undo() throws {

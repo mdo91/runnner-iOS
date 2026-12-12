@@ -85,3 +85,19 @@
 "review.recordedEffort" = "Recorded effort";
 "review.noRuns" = "No available runs";
 "review.chooseRun" = "Match a run";
+
+"recap.title" = "Weekly recap";
+"recap.planned" = "Scheduled sessions";
+"recap.linked" = "Linked sessions";
+"recap.skipped" = "Skipped sessions";
+"recap.awaiting" = "Awaiting a run match";
+"recap.recordedTime" = "Recorded moving time";
+"recap.comparableRuns" = "Comparable prior runs";
+"recap.faster" = "The latest linked run was %@ faster than comparable prior runs.";
+"recap.slower" = "The latest linked run was %@ slower than comparable prior runs.";
+"recap.same" = "The latest linked run matched your average pace on comparable prior runs.";
+"adjustment.title" = "Suggested workout change";
+"adjustment.review" = "Review change";
+"adjustment.reason" = "Why this change";
+"adjustment.skipped" = "You skipped your session on %@. A lighter upcoming workout can help you resume without making up missed training.";
+"adjustment.highEffort" = "You rated your run on %1$@ %2$d out of 10. Consider easing an upcoming workout.";

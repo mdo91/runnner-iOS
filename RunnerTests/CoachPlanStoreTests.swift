@@ -93,4 +93,30 @@ import XCTest
     try reopened.reconcileRuns(snapshot: .empty, deletedRunIDs: [run.id])
     XCTAssertNil(reopened.state?.reviews?.sessions[second.id])
   }
+
+  func testAdjustmentCanBeUndoneButItsOldPreviewCannotBeAppliedAgain() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let missed = try XCTUnwrap(created.sessions.first)
+    let store = CoachPlanStore(url: url, now: { missed.date })
+    try store.start(created)
+    try store.apply(store.preview(.skip(missed.id)))
+    let current = try XCTUnwrap(store.state)
+    let adjustment = try XCTUnwrap(CoachAdjustmentEngine.propose(
+      plan: current.plan, links: .init(), skipped: current.skipped, edited: current.edited,
+      snapshot: .empty, now: missed.date))
+
+    let pending = try store.preview(adjustment)
+    XCTAssertNil(store.state?.handledEvidence)
+    try store.apply(pending)
+    XCTAssertEqual(store.state?.handledEvidence, adjustment.evidence)
+    XCTAssertThrowsError(try store.apply(pending))
+    try store.undo()
+    XCTAssertNil(store.state?.handledEvidence)
+    XCTAssertEqual(store.state?.plan.sessions, current.plan.sessions)
+    XCTAssertEqual(store.state?.skipped, [missed.id])
+    XCTAssertThrowsError(try store.preview(adjustment))
+  }
 }

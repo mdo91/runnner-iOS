@@ -130,6 +130,18 @@ struct CoachScreen: View {
         }
       }
     }
+    if let suggestion = CoachAdjustmentEngine.propose(
+      plan: plan, links: state.reviews ?? CoachRunLinks(), skipped: state.skipped, edited: state.edited,
+      snapshot: analytics.snapshot, now: AppRuntime.now, handledEvidence: state.handledEvidence)
+    {
+      CoachAdjustmentSection(adjustment: suggestion, calendar: calendar)
+    }
+    if let recap = CoachWeekRecap(
+      plan: plan, links: state.reviews ?? CoachRunLinks(), skipped: state.skipped,
+      snapshot: analytics.snapshot, now: AppRuntime.now)
+    {
+      CoachWeekRecapSection(recap: recap)
+    }
     Section {
       if store.canUndo {
         Button(coachText("session.undo")) { perform { try store.undo() } }
