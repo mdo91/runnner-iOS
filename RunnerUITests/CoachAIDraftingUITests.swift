@@ -33,7 +33,7 @@ import XCTest
     let setup = app.buttons["coach.ai.reviewSetup"]
     XCTAssertTrue(setup.waitForExistence(timeout: 10), app.debugDescription)
     tap(setup, in: app)
-    XCTAssertTrue(app.textFields["coach.baseline.runs"].exists)
+    reveal(app.textFields["coach.baseline.runs"], in: app)
     XCTAssertFalse(app.staticTexts["Today and upcoming"].exists)
   }
 
