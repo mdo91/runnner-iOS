@@ -157,6 +157,8 @@ import XCTest
     try capture("05-activity")
     reveal(app.buttons["goal.add"])
     try capture("05-goals")
+    openTrends()
+    try capture("06-trends")
     tab(de ? "Aktuell" : "Latest")
     reveal(app.buttons["run.createPhoto"], towardTop: true)
     openRunPhoto()
@@ -174,6 +176,12 @@ import XCTest
     let button = app.buttons[name].firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 5))
     button.tap()
+  }
+  private func openTrends() {
+    let trends = app.buttons["activity.trends"]
+    XCTAssertTrue(trends.waitForExistence(timeout: 5))
+    trends.tap()
+    XCTAssertTrue(app.navigationBars["Trends"].waitForExistence(timeout: 5))
   }
   private func waitForLabel(_ element: XCUIElement, containing text: String) {
     let predicate = NSPredicate(format: "exists == true AND label CONTAINS %@", text)
@@ -893,8 +901,12 @@ import XCTest
 
   func testNavigationAndActivityCheckpointRegression() {
     launch()
-    XCTAssertFalse(app.buttons["Trends"].exists)
+    XCTAssertFalse(app.tabBars.buttons["Trends"].exists)
     for name in ["History", "Activity", "Chat", "Latest"] { tab(name) }
+    tab("Activity")
+    openTrends()
+    XCTAssertTrue(app.staticTexts["Built one run at a time"].exists)
+    app.navigationBars["Trends"].buttons["Activity"].tap()
     for _ in 0..<3 {
       tab("Activity")
       XCTAssertEqual(app.staticTexts["activity.total"].label, "3 runs")
@@ -1113,7 +1125,37 @@ import XCTest
     XCTAssertTrue(app.buttons["zones.save"].waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.buttons["settings.done"].waitForExistence(timeout: 10))
     app.buttons["settings.done"].tap()
-    XCTAssertTrue(app.navigationBars["Latest Run"].waitForExistence(timeout: 5))
+    tab("Activity")
+    openTrends()
+    reveal(app.staticTexts["load.total.7"])
+    waitForLabel(app.staticTexts["load.total.7"], containing: " effort")
+    reveal(app.staticTexts["Zone 3"], towardTop: true)
+    XCTAssertTrue(app.otherElements["zones.total.3"].exists || app.staticTexts["Zone 3"].exists)
+    app.terminate()
+    launch("partial")
+    tab("Activity")
+    openTrends()
+    reveal(app.staticTexts["load.total.7"])
+    waitForLabel(app.staticTexts["load.total.7"], containing: "unavailable")
+  }
+  func testTrendsBestEffortExclusionAndWorkoutNavigation() {
+    launch("repeated-route")
+    tab("Activity")
+    openTrends()
+    reveal(app.staticTexts["bests.annual"])
+    XCTAssertEqual(app.staticTexts["bests.annual"].label, "2026 best: 25:00")
+    XCTAssertTrue(app.buttons["bests.year"].exists)
+    let best = app.buttons["bests.rank.1"]
+    reveal(best)
+    let original = best.label
+    app.buttons["bests.exclude.1"].tap()
+    XCTAssertNotEqual(best.label, original)
+    app.buttons["bests.restore"].tap()
+    XCTAssertEqual(best.label, original)
+    best.tap()
+    XCTAssertTrue(app.staticTexts["explorer.count"].waitForExistence(timeout: 5))
+    XCTAssertEqual(app.staticTexts["explorer.count"].label, "1 run")
+    app.buttons["explorer.done"].tap()
   }
   func testRepeatedRouteNavigation() {
     launch("repeated-route")

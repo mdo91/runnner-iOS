@@ -11,6 +11,17 @@ struct ActivityScreen: View {
   var body: some View {
     ActivityContent(
       snapshot: analytics.snapshot, rows: rows, measurements: measurements, units: units)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          NavigationLink {
+            TrendsScreen(rows: rows, measurements: measurements, units: units)
+              .modifier(RunnerTabBarStyle())
+          } label: {
+            Text("Common.Copy.trends.text".localized)
+          }
+          .accessibilityIdentifier("activity.trends")
+        }
+      }
   }
 }
 
