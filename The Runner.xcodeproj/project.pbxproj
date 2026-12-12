@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        C27900000000000000000001 /* CoachAIWire.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27900000000000000000002 /* CoachAIWire.swift */; };
+        C27900000000000000000003 /* CoachAIDraftResolver.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27900000000000000000004 /* CoachAIDraftResolver.swift */; };
+        C27900000000000000000005 /* CoachAIModel.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27900000000000000000006 /* CoachAIModel.swift */; };
         C27300000000000000000001 /* CoachPlanStore.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27300000000000000000002 /* CoachPlanStore.swift */; };
         C27300000000000000000003 /* AppRuntime.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27300000000000000000004 /* AppRuntime.swift */; };
         C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */ = {isa = PBXBuildFile; fileRef = C27200000000000000000002 /* RecordedWorkoutZones.swift */; };
@@ -60,6 +63,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        C27900000000000000000002 /* CoachAIWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/CoachAIWire.swift"; sourceTree = SOURCE_ROOT; };
+        C27900000000000000000004 /* CoachAIDraftResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/CoachAIDraftResolver.swift"; sourceTree = SOURCE_ROOT; };
+        C27900000000000000000006 /* CoachAIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/CoachAIModel.swift"; sourceTree = SOURCE_ROOT; };
         C27300000000000000000002 /* CoachPlanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/CoachPlanStore.swift"; sourceTree = SOURCE_ROOT; };
         C27300000000000000000004 /* AppRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Models/AppRuntime.swift"; sourceTree = SOURCE_ROOT; };
         C27200000000000000000002 /* RecordedWorkoutZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Runner: Analyzer & Tracking/Managers/RecordedWorkoutZones.swift"; sourceTree = SOURCE_ROOT; };
@@ -147,6 +153,9 @@
                 C27200000000000000000002 /* RecordedWorkoutZones.swift */,
                 C27000000000000000000004 /* ChatService.swift */,
                 C27000000000000000000006 /* ChatModel.swift */,
+                C27900000000000000000002 /* CoachAIWire.swift */,
+                C27900000000000000000004 /* CoachAIDraftResolver.swift */,
+                C27900000000000000000006 /* CoachAIModel.swift */,
                 C27300000000000000000002 /* CoachPlanStore.swift */,
                 C27300000000000000000004 /* AppRuntime.swift */,
                 B26100000000000000000002 /* AnalyticsStore.swift */,
@@ -360,6 +369,9 @@
                 C27200000000000000000001 /* RecordedWorkoutZones.swift in test Sources */,
                 C27000000000000000000003 /* ChatService.swift in test Sources */,
                 C27000000000000000000005 /* ChatModel.swift in test Sources */,
+                C27900000000000000000001 /* CoachAIWire.swift in test Sources */,
+                C27900000000000000000003 /* CoachAIDraftResolver.swift in test Sources */,
+                C27900000000000000000005 /* CoachAIModel.swift in test Sources */,
                 C27300000000000000000001 /* CoachPlanStore.swift in test Sources */,
                 C27300000000000000000003 /* AppRuntime.swift in test Sources */,
                 B26100000000000000000001 /* AnalyticsStore.swift in test Sources */,

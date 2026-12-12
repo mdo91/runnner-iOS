@@ -13,6 +13,7 @@ import SwiftUI
   @StateObject private var chat: ChatModel
   @StateObject private var chatProfile = ChatProfileStore(defaults: AppRuntime.defaults)
   @StateObject private var coachPlan = CoachPlanStore.local()
+  @StateObject private var coachAI = CoachAIModel.local()
   @Environment(\.scenePhase) private var scenePhase
   private let container: ModelContainer
   init() {
@@ -75,7 +76,7 @@ import SwiftUI
     WindowGroup {
       ReleaseRootView().environmentObject(health).environmentObject(account)
         .environmentObject(historySync).environmentObject(training).environmentObject(chat)
-        .environmentObject(chatProfile).environmentObject(coachPlan)
+        .environmentObject(chatProfile).environmentObject(coachPlan).environmentObject(coachAI)
         .defaultAppStorage(AppRuntime.defaults)
         .environment(\.calendar, AppRuntime.calendar)
         .environment(\.timeZone, AppRuntime.calendar.timeZone)
@@ -99,6 +100,7 @@ import SwiftUI
         .onChange(of: scenePhase) { _, phase in
           if phase == .active {
             Task {
+              await coachAI.flushDeletion()
               await account.checkAppleCredentialState()
               if let uid = account.userID { await APIClient.flushChatDataDeletion(expectedUID: uid) }
             }

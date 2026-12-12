@@ -5,6 +5,7 @@ import SwiftUI
 struct CoachScreen: View {
   @EnvironmentObject private var store: CoachPlanStore
   @EnvironmentObject private var analytics: AnalyticsStore
+  @EnvironmentObject private var coachAI: CoachAIModel
   @Query(filter: #Predicate<DeletedHealthRecord> { $0.kind == "run" })
   private var deletedRuns: [DeletedHealthRecord]
   @AppStorage("units") private var unitPreference = "metric"
@@ -12,6 +13,7 @@ struct CoachScreen: View {
   @State private var selectedWeek: Int?
   @State private var editSession: CoachSession?
   @State private var resetPlan = false
+  @State private var showAI = false
   @State private var error: String?
 
   var body: some View {
@@ -38,6 +40,17 @@ struct CoachScreen: View {
         let snapshot = analytics.unreadableCount == 0 ? analytics.snapshot : .empty
         try store.reconcileRuns(snapshot: snapshot, deletedRunIDs: Set(deletedRuns.map(\.id)))
       }
+    }
+    .toolbar {
+      if coachAI.configured {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button(coachAIText("entry")) { showAI = true }
+            .accessibilityIdentifier("coach.ai.entry")
+        }
+      }
+    }
+    .sheet(isPresented: $showAI) {
+      NavigationStack { CoachAIDraftingScreen() }
     }
     .sheet(isPresented: $createPlan) {
       NavigationStack { CoachPlanSetup(suggested: baseline) }
@@ -161,13 +174,6 @@ private struct CoachReviewRefresh: Equatable {
   let planID: UUID?
   let planRevision: Int?
   let deletedRunIDs: Set<UUID>
-}
-
-struct CoachSetupValues {
-  var distance = CoachRaceDistance.fiveK
-  var raceDate: Date?
-  var minutesByWeekday: [Int: Int] = [1: 75, 3: 35, 5: 35]
-  var longDay = 1
 }
 
 struct CoachPlanSetup: View {
