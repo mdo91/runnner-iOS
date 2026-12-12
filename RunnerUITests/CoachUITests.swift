@@ -20,12 +20,14 @@ import XCTest
     enter("40", in: "coach.baseline.longest", app: app)
     let confirm = app.switches["coach.baseline.confirm"]
     reveal(confirm, in: app)
-    confirm.tap()
+    confirm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    XCTAssertEqual(confirm.value as? String, "1")
     let preview = app.buttons["coach.preview"]
     reveal(preview, in: app)
+    XCTAssertTrue(preview.isEnabled)
     preview.tap()
     let activate = app.buttons["coach.activate"]
-    XCTAssertTrue(activate.waitForExistence(timeout: 5))
+    XCTAssertTrue(activate.waitForExistence(timeout: 5), app.debugDescription)
     activate.tap()
     XCTAssertTrue(app.staticTexts["Today and upcoming"].waitForExistence(timeout: 5))
     app.terminate()

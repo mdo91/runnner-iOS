@@ -120,9 +120,9 @@ struct CoachPlanSetup: View {
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var store: CoachPlanStore
   @State private var values: CoachSetupValues
-  @State private var runsPerWeek: Int
-  @State private var weeklyMinutes: Int
-  @State private var longestMinutes: Int
+  @State private var runsPerWeek: String
+  @State private var weeklyMinutes: String
+  @State private var longestMinutes: String
   @State private var confirmedBaseline = false
   @State private var draft: CoachPlan?
   @State private var error: String?
@@ -138,9 +138,9 @@ struct CoachPlanSetup: View {
   init(suggested: CoachBaseline?, initial: CoachSetupValues = CoachSetupValues()) {
     self.suggested = suggested
     _values = State(initialValue: initial)
-    _runsPerWeek = State(initialValue: suggested?.runsPerWeek ?? 0)
-    _weeklyMinutes = State(initialValue: suggested?.weeklyMinutes ?? 0)
-    _longestMinutes = State(initialValue: suggested?.longestRunMinutes ?? 0)
+    _runsPerWeek = State(initialValue: suggested.map { String($0.runsPerWeek) } ?? "")
+    _weeklyMinutes = State(initialValue: suggested.map { String($0.weeklyMinutes) } ?? "")
+    _longestMinutes = State(initialValue: suggested.map { String($0.longestRunMinutes) } ?? "")
   }
 
   var body: some View {
@@ -239,20 +239,27 @@ struct CoachPlanSetup: View {
     Binding(get: { values.minutesByWeekday[day] ?? 40 }, set: { values.minutesByWeekday[day] = $0 })
   }
 
-  private func integerField(_ title: String, value: Binding<Int>, id: String) -> some View {
-    TextField(coachText(title), value: value, format: .number.grouping(.never))
+  private func integerField(_ title: String, value: Binding<String>, id: String) -> some View {
+    TextField(coachText(title), text: value)
       .keyboardType(.numberPad).accessibilityIdentifier(id)
   }
 
   private func generate() {
     error = nil
+    guard let runs = Int(runsPerWeek.trimmingCharacters(in: .whitespacesAndNewlines)),
+      let weekly = Int(weeklyMinutes.trimmingCharacters(in: .whitespacesAndNewlines)),
+      let longest = Int(longestMinutes.trimmingCharacters(in: .whitespacesAndNewlines))
+    else {
+      error = coachText("error.baseline")
+      return
+    }
     do {
       draft = try CoachPlanEngine.generate(.init(
         planID: UUID(), distance: values.distance, startDate: AppRuntime.now, raceDate: values.raceDate,
         timeZoneIdentifier: calendar.timeZone.identifier,
         availability: values.minutesByWeekday.map { CoachAvailability(weekday: $0.key, maximumMinutes: $0.value) },
         longRunWeekday: values.longDay,
-        baseline: CoachBaseline(runsPerWeek: runsPerWeek, weeklyMinutes: weeklyMinutes, longestRunMinutes: longestMinutes)
+        baseline: CoachBaseline(runsPerWeek: runs, weeklyMinutes: weekly, longestRunMinutes: longest)
       ))
     } catch let issue as CoachPlanError {
       switch issue {
