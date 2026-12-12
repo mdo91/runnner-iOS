@@ -360,7 +360,7 @@ struct ChatScreen: View {
     VStack(spacing: 0) {
       Rectangle().fill(RunnerStyle.border).frame(height: 0.5)
       VStack(alignment: .leading, spacing: 12) {
-        if chat.draft.isEmpty {
+        if chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           ScrollView(.horizontal) {
             HStack(spacing: 8) {
               ForEach(ChatPrompt.all) { prompt in
