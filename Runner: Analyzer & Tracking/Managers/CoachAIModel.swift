@@ -132,7 +132,7 @@ import SwiftUI
   }
 
   func discardDraft() {
-    if let task {
+    if let task, consentGranted, !pendingDeletion {
       // A canceled network request may already have reached the provider.
       task.cancel()
       retryAction = .sameRequest
