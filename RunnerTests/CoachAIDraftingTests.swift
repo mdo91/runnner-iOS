@@ -54,6 +54,17 @@ import XCTest
     XCTAssertEqual(
       try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now),
       .shorten(second.id, 15))
+    let sourceRest = #"{"type":"edit_plan","action":"rest","target":{"relative":"next"},"moveTo":null,"durationMinutes":null}"#
+    guard case let .edit(rest) = try decode(sourceRest) else { return XCTFail("Expected edit intent") }
+    XCTAssertEqual(
+      try CoachAIDraftResolver.edit(rest, state: state, expected: revision, now: now),
+      .rest(second.id))
+    state.prescribedRest = [second.id]
+    let third = try XCTUnwrap(plan.sessions.dropFirst(2).first)
+    XCTAssertEqual(
+      try CoachAIDraftResolver.edit(rest, state: state, expected: revision, now: now),
+      .rest(third.id))
+
     state.plan.revision += 1
     XCTAssertThrowsError(try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now)) {
       guard case CoachAIError.stale = $0 else { return XCTFail("Expected stale plan error") }

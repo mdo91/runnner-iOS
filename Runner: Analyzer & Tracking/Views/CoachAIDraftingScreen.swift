@@ -106,7 +106,8 @@ struct CoachAIDraftingScreen: View {
 
   private var baseline: CoachBaseline? {
     CoachPlanEngine.suggestBaseline(
-      from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
+      from: CoachRunMatcher.distinctRuns(analytics.snapshot.runs, snapshot: analytics.snapshot),
+      now: AppRuntime.now, calendar: AppRuntime.calendar)
   }
 
   @ViewBuilder private func disclosure(_ review: RequestReview) -> some View {
