@@ -30,9 +30,86 @@ final class CoachRunReviewTests: XCTestCase {
     let duplicateSession = workout(day: 8)
     let matching = run(day: 8, hour: 10, minutes: 33)
     let additional = run(day: 8, hour: 15, minutes: 29)
-    XCTAssertTrue(reconcile([session], .init(runs: [matching, additional])).sessions.isEmpty)
+    let ambiguous = reconcile([session], .init(runs: [matching, additional]))
+    XCTAssertTrue(ambiguous.sessions.isEmpty)
+    XCTAssertTrue(ambiguous.needsReview(sessionID: session.id))
+    XCTAssertEqual(reconcile([session], .init(runs: [matching]), state: ambiguous), ambiguous)
     XCTAssertTrue(reconcile([session, duplicateSession], .init(runs: [matching])).sessions.isEmpty)
     XCTAssertTrue(reconcile([session], .init(runs: [matching]), skipped: [session.id]).sessions.isEmpty)
+  }
+
+  func testSameDayRunStartedBeforeActivationRequiresManualSelection() throws {
+    let session = workout(day: 8)
+    let earlier = run(day: 8, hour: 8, minutes: 30)
+    let later = run(day: 8, hour: 14, minutes: 30)
+    let activatedAt = day(8, hour: 8).addingTimeInterval(15 * 60)
+    let firstSnapshot = RunAnalyticsSnapshot(runs: [earlier])
+    let noMatch = reconcile([session], firstSnapshot, activatedAt: activatedAt)
+    XCTAssertTrue(noMatch.sessions.isEmpty)
+    let manual = CoachRunMatcher.linkManually(
+      runID: earlier.id, sessionID: session.id, state: noMatch, snapshot: firstSnapshot, now: day(10))
+    XCTAssertEqual(manual?.sessions[session.id]?.runID, earlier.id)
+    let snapshot = RunAnalyticsSnapshot(runs: [earlier, later])
+    XCTAssertEqual(reconcile([session], snapshot, activatedAt: activatedAt).sessions[session.id]?.runID, later.id)
+  }
+
+  func testLegacyFirstDayNeedsManualSelectionAndExistingLinkStaysConfirmed() throws {
+    let first = workout(day: 6)
+    let second = workout(day: 7)
+    let earlier = run(day: 6, hour: 8, minutes: 30)
+    let later = run(day: 7, hour: 14, minutes: 30)
+    let snapshot = RunAnalyticsSnapshot(runs: [earlier, later])
+    let result = reconcile([first, second], snapshot)
+    XCTAssertNil(result.sessions[first.id])
+    XCTAssertEqual(result.sessions[second.id]?.runID, later.id)
+
+    var legacy = CoachRunLinks()
+    legacy.sessions[first.id] = CoachRunLink(runID: earlier.id, effort: 7)
+    legacy.sessions[second.id] = CoachRunLink(runID: later.id, effort: 8)
+    let restored = try JSONDecoder().decode(CoachRunLinks.self, from: JSONEncoder().encode(legacy))
+    let additional = run(day: 7, hour: 18, minutes: 30)
+    let reconciled = reconcile([first, second], .init(runs: [earlier, later, additional]), state: restored)
+    XCTAssertEqual(reconciled.sessions, legacy.sessions)
+    XCTAssertFalse(reconciled.needsReview(sessionID: second.id))
+  }
+
+  func testLateDistinctRunSuspendsMatchThroughPartialSyncAndRelaunch() throws {
+    let session = workout(day: 8)
+    let original = run(day: 8, hour: 8, minutes: 30)
+    var duplicate = run(day: 8, hour: 8, minutes: 31)
+    duplicate.distanceMeters = 5_000
+    duplicate.sourceBundle = "second.HealthKit.writer"
+    let late = run(day: 8, hour: 14, minutes: 30)
+    var result = reconcile([session], .init(runs: [original]))
+    result.recordEffort(8, sessionID: session.id)
+    XCTAssertEqual(reconcile([session], .init(runs: [duplicate]), state: result), result)
+    XCTAssertEqual(CoachRunMatcher.availableLink(
+      try XCTUnwrap(result.sessions[session.id]), state: result, snapshot: .init(runs: [duplicate])),
+      CoachRunLink(runID: duplicate.id, effort: 8))
+
+    let deferred = reconcile([session], .init(runs: [late]), state: result)
+    XCTAssertTrue(deferred.needsReview(sessionID: session.id))
+    XCTAssertNil(deferred.sessions[session.id])
+    let restored = try JSONDecoder().decode(CoachRunLinks.self, from: JSONEncoder().encode(deferred))
+    XCTAssertEqual(reconcile([session], .empty, state: restored), deferred)
+    let selected = try XCTUnwrap(CoachRunMatcher.linkManually(runID: duplicate.id, sessionID: session.id,
+      state: restored, snapshot: .init(runs: [duplicate]), now: day(10)))
+    XCTAssertEqual(selected.sessions[session.id], CoachRunLink(runID: duplicate.id, effort: 8))
+    XCTAssertFalse(selected.needsReview(sessionID: session.id))
+    XCTAssertEqual(reconcile([session], .init(runs: [late]), state: selected), selected)
+  }
+
+  func testDuplicateRecordingsAutoLinkOnceAndPreferUsefulMeasurements() {
+    let session = workout(day: 8)
+    let original = run(day: 8, hour: 8, minutes: 30)
+    var duplicate = run(day: 8, hour: 8, minutes: 31)
+    duplicate.distanceMeters = 5_000
+    let snapshot = RunAnalyticsSnapshot(runs: [original, duplicate])
+    let result = reconcile([session], snapshot)
+    XCTAssertEqual(result.sessions[session.id]?.runID, duplicate.id)
+    XCTAssertFalse(result.needsReview(sessionID: session.id))
+    XCTAssertEqual(CoachRunMatcher.distinctRuns([duplicate, original], snapshot: snapshot), [duplicate])
+    XCTAssertEqual(CoachRunMatcher.distinctRuns([duplicate, original], snapshot: snapshot, preferring: original.id), [original])
   }
 
   func testManualOffDayLinkCountsCrossWriterDuplicatesOnce() {
@@ -140,10 +217,10 @@ final class CoachRunReviewTests: XCTestCase {
 
   private func reconcile(
     _ sessions: [CoachSession], _ snapshot: RunAnalyticsSnapshot, state: CoachRunLinks = .init(),
-    skipped: Set<UUID> = [], deleted: Set<UUID> = []
+    skipped: Set<UUID> = [], deleted: Set<UUID> = [], activatedAt: Date? = nil
   ) -> CoachRunLinks {
     CoachRunMatcher.reconcile(
       plan: plan(sessions), skipped: skipped, state: state, snapshot: snapshot,
-      deletedRunIDs: deleted, now: day(10))
+      deletedRunIDs: deleted, now: day(10), activatedAt: activatedAt)
   }
 }

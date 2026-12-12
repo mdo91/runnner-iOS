@@ -101,6 +101,52 @@ final class CoachAdjustmentsTests: XCTestCase {
     }
   }
 
+  func testPrescribedRestIsExcludedFromTrainingTotalsAndNeverBecomesMissedEvidence() throws {
+    let missed = session(day: 1, kind: .easy)
+    let rest = session(day: 3, kind: .quality)
+    let next = session(day: 5, kind: .longRun)
+    let plan = plan([missed, rest, next])
+    let recap = try XCTUnwrap(CoachWeekRecap(
+      plan: plan, links: .init(), skipped: [missed.id], prescribedRest: [rest.id],
+      snapshot: .empty, now: day(4)))
+    XCTAssertEqual(recap.plannedCount, 2)
+    XCTAssertEqual(recap.skippedCount, 1)
+    XCTAssertEqual(recap.restCount, 1)
+    XCTAssertEqual(recap.awaitingMatchCount, 0)
+    XCTAssertNil(CoachAdjustmentEngine.propose(
+      plan: plan, links: .init(), skipped: [missed.id], prescribedRest: [rest.id], edited: [],
+      snapshot: .empty, now: day(4), handledEvidence: .skipped(missed.date)))
+  }
+
+  func testDuplicateHistoryDoesNotEstablishPaceTrendUntilFiveDistinctRuns() throws {
+    let currentSession = session(day: 6, kind: .easy)
+    let training = plan([currentSession])
+    let current = measuredRun(day: 6)
+    let distinct = (1...4).map(measuredRun(day:))
+    var duplicate = distinct[0]
+    duplicate.id = UUID()
+    duplicate.sourceBundle = "different.writer"
+    var links = CoachRunLinks()
+    links.sessions[currentSession.id] = CoachRunLink(runID: current.id)
+    let snapshot = RunAnalyticsSnapshot(runs: distinct + [duplicate, current])
+    let recap = try XCTUnwrap(CoachWeekRecap(
+      plan: training, links: links, skipped: [], snapshot: snapshot, now: day(7)))
+    XCTAssertEqual(recap.comparableRunCount, 4)
+    XCTAssertNil(recap.paceChangePercent)
+
+    let fullSnapshot = RunAnalyticsSnapshot(runs: snapshot.runs + [measuredRun(day: 5)])
+    let eligible = try XCTUnwrap(CoachWeekRecap(
+      plan: training, links: links, skipped: [], snapshot: fullSnapshot, now: day(7)))
+    XCTAssertEqual(eligible.comparableRunCount, 5)
+    XCTAssertNotNil(eligible.paceChangePercent)
+  }
+
+  private func measuredRun(day number: Int) -> RunData {
+    var result = run(day: number)
+    result.heartRate = [.init(start: result.start, end: result.end, value: 145)]
+    return result
+  }
+
   private func day(_ number: Int) -> Date {
     Date(timeIntervalSince1970: Double(number * 86_400))
   }

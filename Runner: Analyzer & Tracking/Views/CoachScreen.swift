@@ -1,8 +1,10 @@
 import RunCore
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct CoachScreen: View {
+  @Environment(\.scenePhase) private var scenePhase
   @EnvironmentObject private var store: CoachPlanStore
   @EnvironmentObject private var analytics: AnalyticsStore
   @Query(filter: #Predicate<DeletedHealthRecord> { $0.kind == "run" })
@@ -13,6 +15,8 @@ struct CoachScreen: View {
   @State private var editSession: CoachSession?
   @State private var resetPlan = false
   @State private var error: String?
+  @State private var coachNow = AppRuntime.now
+  @State private var clockRevision = 0
 
   var body: some View {
     List {
@@ -32,6 +36,10 @@ struct CoachScreen: View {
       }
     }
     .navigationTitle(coachText("title"))
+    .task(id: clockRefresh) { await refreshClock() }
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+      clockRevision += 1
+    }
     .task(id: reviewRefresh) {
       guard !analytics.loading else { return }
       perform {
@@ -63,13 +71,37 @@ struct CoachScreen: View {
   }
 
   private var baseline: CoachBaseline? {
-    CoachPlanEngine.suggestBaseline(from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
+    let snapshot = analytics.snapshot
+    return CoachPlanEngine.suggestBaseline(
+      from: CoachRunMatcher.distinctRuns(snapshot.runs, snapshot: snapshot),
+      now: coachNow, calendar: AppRuntime.calendar)
+  }
+
+  private var clockRefresh: CoachClockRefresh {
+    CoachClockRefresh(
+      timeZoneIdentifier: store.state?.plan.request.timeZoneIdentifier, phase: scenePhase, revision: clockRevision)
+  }
+
+  @MainActor private func refreshClock() async {
+    guard scenePhase == .active else { return }
+    coachNow = AppRuntime.now
+    guard let plan = store.state?.plan else { return }
+    let calendar = coachCalendar(for: plan)
+    while !Task.isCancelled {
+      let now = AppRuntime.now
+      coachNow = now
+      guard !AppRuntime.isFixture, let midnight = calendar.dateInterval(of: .day, for: now)?.end else { return }
+      do {
+        try await Task.sleep(for: .seconds(midnight.timeIntervalSince(now)))
+      } catch { return }
+    }
   }
 
   private var reviewRefresh: CoachReviewRefresh {
     CoachReviewRefresh(
       analyticsRevision: analytics.loading ? nil : analytics.revision,
       planID: store.state?.plan.id, planRevision: store.state?.plan.revision,
+      planDay: store.state.map { coachCalendar(for: $0.plan).startOfDay(for: coachNow) },
       deletedRunIDs: Set(deletedRuns.map(\.id)))
   }
 
@@ -78,13 +110,15 @@ struct CoachScreen: View {
   @ViewBuilder private func activePlan(_ state: CoachPlanState) -> some View {
     let plan = state.plan
     let calendar = coachCalendar(for: plan)
-    let today = calendar.startOfDay(for: AppRuntime.now)
+    let today = calendar.startOfDay(for: coachNow)
     let reviews = state.reviews ?? CoachRunLinks()
     let links = reviews.sessions
-    let upcoming = plan.sessions.first { $0.date >= today && !state.skipped.contains($0.id) }
+    let todaySessions = plan.sessions.filter { $0.date == today }
+    let upcoming = state.upcomingSessions(from: coachNow).first
     let weeks = Set(plan.sessions.map(\.week)).sorted()
     let recap = CoachWeekRecap(
-      plan: plan, links: reviews, skipped: state.skipped, snapshot: analytics.snapshot, now: AppRuntime.now)
+      plan: plan, links: reviews, skipped: state.skipped, prescribedRest: state.prescribedRest ?? [],
+      snapshot: analytics.snapshot, now: coachNow)
     let currentWeek = recap?.week ?? 1
     let week = selectedWeek ?? weeks.first(where: { $0 >= currentWeek }) ?? weeks.last ?? 1
 
@@ -92,18 +126,28 @@ struct CoachScreen: View {
       LabeledContent(coachText("plan.goal"), value: coachText("distance.\(plan.request.distance.rawValue)"))
       LabeledContent(coachText("plan.end"), value: coachDate(plan.goalDate, calendar: calendar))
     }
-    Section(coachText("plan.today")) {
-      if let upcoming {
-        CoachSessionRow(session: upcoming, calendar: calendar, showSteps: true)
-        if upcoming.date <= today || links[upcoming.id] != nil {
-          CoachRunReviewCard(session: upcoming, snapshot: analytics.snapshot, units: units)
+    if !todaySessions.isEmpty {
+      Section(coachText("plan.today")) {
+        ForEach(todaySessions) { session in
+          let disposition = state.disposition(for: session.id)
+          CoachSessionRow(session: session, calendar: calendar, disposition: disposition, showSteps: true)
+          if disposition == nil {
+            CoachRunReviewCard(session: session, snapshot: analytics.snapshot, units: units)
+            if session.id == upcoming?.id && session.kind != .race {
+              editButton(for: session)
+            }
+          }
         }
-        if upcoming.kind != .race && links[upcoming.id] == nil {
-          Button(coachText("session.edit")) { editSession = upcoming }
-            .accessibilityIdentifier("coach.edit.\(upcoming.kind.rawValue)")
+      }
+    }
+    if upcoming?.date != today {
+      Section(coachText("plan.next")) {
+        if let upcoming {
+          CoachSessionRow(session: upcoming, calendar: calendar, showSteps: true)
+          if upcoming.kind != .race { editButton(for: upcoming) }
+        } else {
+          Text(coachText("plan.noUpcoming"))
         }
-      } else {
-        Text(coachText("plan.noUpcoming"))
       }
     }
     Section(coachText("plan.thisWeek")) {
@@ -113,21 +157,24 @@ struct CoachScreen: View {
         }
       }
       ForEach(plan.sessions.filter { $0.week == week }) { session in
-        let skipped = state.skipped.contains(session.id)
+        let disposition = state.disposition(for: session.id)
         let linked = links[session.id] != nil
         DisclosureGroup {
-          CoachSessionSteps(session: session)
-          if !skipped && (session.date <= today || linked) {
+          if disposition == nil { CoachSessionSteps(session: session) }
+          if disposition == nil && (session.date <= today || linked) {
             CoachRunReviewCard(session: session, snapshot: analytics.snapshot, units: units)
           }
-          if !skipped && !linked && session.kind != .race && session.date >= today {
+          if state.hasPendingWorkout(session.id) && session.kind != .race && session.date >= today {
             Button(coachText("session.edit")) { editSession = session }
           }
         } label: {
           VStack(alignment: .leading, spacing: 4) {
-            CoachSessionRow(session: session, calendar: calendar, skipped: skipped)
+            CoachSessionRow(session: session, calendar: calendar, disposition: disposition)
             if linked {
               Label(coachText("review.linked"), systemImage: "checkmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
+            } else if state.reviews?.needsReview(sessionID: session.id) == true {
+              Label(coachText("review.needsReview"), systemImage: "questionmark.circle")
                 .font(.caption).foregroundStyle(.secondary)
             }
           }
@@ -135,8 +182,8 @@ struct CoachScreen: View {
       }
     }
     if let suggestion = CoachAdjustmentEngine.propose(
-      plan: plan, links: reviews, skipped: state.skipped, edited: state.edited,
-      snapshot: analytics.snapshot, now: AppRuntime.now, handledEvidence: state.handledEvidence)
+      plan: plan, links: reviews, skipped: state.skipped, prescribedRest: state.prescribedRest ?? [],
+      edited: state.edited, snapshot: analytics.snapshot, now: coachNow, handledEvidence: state.handledEvidence)
     {
       CoachAdjustmentSection(adjustment: suggestion, calendar: calendar)
     }
@@ -151,15 +198,27 @@ struct CoachScreen: View {
     }
   }
 
+  private func editButton(for session: CoachSession) -> some View {
+    Button(coachText("session.edit")) { editSession = session }
+      .accessibilityIdentifier("coach.edit.\(session.kind.rawValue)")
+  }
+
   private func perform(_ action: () throws -> Void) {
     do { try action() } catch { self.error = error.localizedDescription }
   }
+}
+
+private struct CoachClockRefresh: Equatable {
+  let timeZoneIdentifier: String?
+  let phase: ScenePhase
+  let revision: Int
 }
 
 private struct CoachReviewRefresh: Equatable {
   let analyticsRevision: Int?
   let planID: UUID?
   let planRevision: Int?
+  let planDay: Date?
   let deletedRunIDs: Set<UUID>
 }
 

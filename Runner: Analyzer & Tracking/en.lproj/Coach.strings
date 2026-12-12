@@ -70,6 +70,8 @@
 
 "review.title" = "Workout review";
 "review.linked" = "Run linked";
+"review.needsReview" = "Choose a run";
+"review.ambiguous" = "More than one run matches this session. Choose the run you want to count.";
 "review.linkedUnavailable" = "The linked run is unavailable in your current Health history.";
 "review.link" = "Match a run";
 "review.changeLink" = "Change matched run";
@@ -102,3 +104,6 @@
 "adjustment.reason" = "Why this change";
 "adjustment.skipped" = "You skipped your session on %@. A lighter upcoming workout can help you resume without making up missed training.";
 "adjustment.highEffort" = "You rated your run on %1$@ %2$d out of 10. Consider easing an upcoming workout.";
+"plan.next" = "Next workout";
+"session.rest" = "Prescribed rest";
+"recap.rest" = "Prescribed rest";
