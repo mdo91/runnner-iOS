@@ -4,6 +4,9 @@
 "composer.label" = "Describe a plan or change";
 "composer.review" = "Review message";
 "composer.working" = "Preparing a draft";
+"composer.reviewRetry" = "Review original message to retry";
+"composer.reviewNew" = "Review a new request";
+"composer.retryDetail" = "Retrying checks the same request without starting a second draft.";
 "consent.title" = "Review before sharing";
 "consent.shareTitle" = "Shared with OpenAI";
 "consent.details" = "Runner sends only the text below and your chosen language to its server and OpenAI. It keeps your Apple Health data, existing plan, and workout history on your iPhone. An anonymous guest credential controls service access. OpenAI may retain data for abuse monitoring. Avoid names, contact details, and private health information.";
@@ -11,6 +14,9 @@
 "consent.adult" = "I am 18 or older";
 "consent.allow" = "Allow Runner to send messages I approve to OpenAI";
 "consent.send" = "Send this message";
+"consent.retry" = "Retry this request";
+"consent.sendNew" = "Send as a new request";
+"consent.newRequestQuota" = "This starts a separate draft and can count toward your AI drafting limit.";
 "draft.title" = "Coach draft";
 "draft.createDetail" = "Review the selected distance and training days, then confirm your running baseline.";
 "draft.reviewSetup" = "Review plan setup";
@@ -20,7 +26,7 @@
 "settings.delete" = "Delete AI data";
 "settings.confirm" = "Withdraw Coach AI consent and delete its guest session? Your training plan and Apple Health data will remain on your iPhone.";
 "settings.off" = "AI drafting is off. You can opt in when you choose to send a message from Coach.";
-"settings.deletionPending" = "AI access is off. Runner will retry deletion using the original guest session when it connects.";
+"settings.deletionPending" = "AI access is off until deletion is confirmed. Runner retries when you reopen the app, or you can retry here.";
 "settings.retryDeletion" = "Retry deletion";
 "error.message" = "Enter a message of up to 2,000 characters.";
 "error.unavailable" = "AI drafting is unavailable right now. You can still manage your plan on this device.";
@@ -28,5 +34,10 @@
 "error.consentRequired" = "Review the sharing information and give consent to use AI drafting.";
 "error.invalidDraft" = "Coach could not match this request to a supported plan or workout change. Try specifying the goal or the session date.";
 "error.stale" = "Your plan changed while this draft was prepared. Ask again to review a new draft.";
-"error.alreadyCompleted" = "This request could not be retrieved. Review and send a new message if you still need a draft.";
+"error.alreadyCompleted" = "This draft finished, but its response is no longer available. You can review a new request.";
 "error.quota" = "The AI drafting limit has been reached. You can still manage your plan on this device.";
+"error.inProgress" = "This draft is still being prepared. Wait a moment, then retry the same request.";
+"error.requestEnded" = "This request has ended. You can review a new request if you still need a draft.";
+"error.sessionExpired" = "The guest session needs to reconnect. Retry the same request in a moment.";
+"error.verificationFailed" = "Runner could not verify this device. Check your connection and retry the same request.";
+"error.guestSessionEnded" = "This guest session has ended. Use Delete AI Data in Settings before opting in again.";

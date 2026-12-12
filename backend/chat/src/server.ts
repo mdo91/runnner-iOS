@@ -30,7 +30,8 @@ if (coachEnabled || guestProject || guestAppId) {
   if (!guestProject || !guestAppId || guestProject===identityProject || guestAppId===appId) {
     throw new Error('Coach AI requires a separate Firebase guest identity project and app.');
   }
-  coach={auth:firebaseCoachGuestAuth(guestProject,guestAppId)};
+  const deletionKey=required('COACH_DELETION_HMAC_KEY');
+  coach={auth:firebaseCoachGuestAuth(guestProject,guestAppId,deletionKey)};
   if (coachEnabled && client) {
     const receiptKey=required('COACH_RECEIPT_HMAC_KEY');
     if (Buffer.byteLength(receiptKey,'utf8')<32) throw new Error('Coach AI requires a receipt key of at least 32 bytes.');

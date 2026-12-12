@@ -12,6 +12,12 @@ export interface CoachRoutes {
 }
 
 export function registerCoachRoutes(app: FastifyInstance, coach: CoachRoutes | undefined, store: QuotaStore) {
+  app.post('/v1/coach/session', async (request, reply) => {
+    if (!coach) throw new APIError('PROVIDER_UNAVAILABLE', 503, 'Coach AI is unavailable.');
+    const identity = await coach.auth.authenticate(request, 'session');
+    return reply.header('Cache-Control', 'no-store').send({deletionToken: coach.auth.issueDeletionToken(identity.uid)});
+  });
+
   app.delete('/v1/coach/data', async (request, reply) => {
     if (!coach) throw new APIError('PROVIDER_UNAVAILABLE', 503, 'Coach AI is unavailable.');
     const identity = await coach.auth.authenticate(request, 'delete');

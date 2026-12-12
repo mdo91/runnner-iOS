@@ -5,9 +5,33 @@ import SwiftUI
 struct CoachPlanState: Codable, Equatable {
   var plan: CoachPlan
   var skipped: Set<UUID> = []
+  var prescribedRest: Set<UUID>?
   var edited: Set<UUID> = []
   var reviews: CoachRunLinks?
+  var activatedAt: Date?
   var handledEvidence: CoachAdjustment.Evidence?
+
+  var inactiveSessions: Set<UUID> { skipped.union(prescribedRest ?? []) }
+
+  func disposition(for sessionID: UUID) -> CoachSessionDisposition? {
+    if prescribedRest?.contains(sessionID) == true { return .rest }
+    return skipped.contains(sessionID) ? .missed : nil
+  }
+
+  func hasPendingWorkout(_ sessionID: UUID) -> Bool {
+    disposition(for: sessionID) == nil && reviews?.sessions[sessionID] == nil
+      && reviews?.needsReview(sessionID: sessionID) != true
+  }
+
+  func upcomingSessions(from now: Date) -> [CoachSession] {
+    let today = coachCalendar(for: plan).startOfDay(for: now)
+    return plan.sessions.filter { $0.date >= today && hasPendingWorkout($0.id) }
+  }
+}
+
+enum CoachSessionDisposition: String {
+  case missed = "skipped"
+  case rest
 }
 
 enum CoachPlanEdit: Equatable {
@@ -15,10 +39,11 @@ enum CoachPlanEdit: Equatable {
   case shorten(UUID, Int)
   case easy(UUID)
   case skip(UUID)
+  case rest(UUID)
 
   var sessionID: UUID {
     switch self {
-    case .move(let id, _), .shorten(let id, _), .easy(let id), .skip(let id): id
+    case .move(let id, _), .shorten(let id, _), .easy(let id), .skip(let id), .rest(let id): id
     }
   }
 }
@@ -28,6 +53,8 @@ struct CoachPlanPreview {
   let after: CoachSession?
   let baseRevision: Int
   fileprivate let state: CoachPlanState
+
+  var disposition: CoachSessionDisposition? { state.disposition(for: before.id) }
 }
 
 enum CoachLocalError: LocalizedError {
@@ -91,13 +118,13 @@ enum CoachLocalError: LocalizedError {
 
   func start(_ plan: CoachPlan) throws {
     guard loadError == nil, state == nil else { throw CoachLocalError.unavailable }
-    try save(CoachPlanState(plan: plan), previous: nil)
+    try save(CoachPlanState(plan: plan, activatedAt: now()), previous: nil)
   }
 
   func preview(_ edit: CoachPlanEdit) throws -> CoachPlanPreview {
     guard let current = state,
       let index = current.plan.sessions.firstIndex(where: { $0.id == edit.sessionID }),
-      !current.skipped.contains(edit.sessionID), current.reviews?.sessions[edit.sessionID] == nil
+      current.hasPendingWorkout(edit.sessionID)
     else { throw CoachLocalError.unavailable }
     let before = current.plan.sessions[index]
     let calendar = coachCalendar(for: current.plan)
@@ -116,7 +143,7 @@ enum CoachLocalError: LocalizedError {
         day != before.date, offset / 7 == originalOffset / 7,
         let availability = current.plan.request.availability.first(where: { $0.weekday == weekday }),
         let minutes = before.plannedMinutes, minutes <= availability.maximumMinutes,
-        !current.plan.sessions.contains(where: { $0.date == day && !current.skipped.contains($0.id) }),
+        !current.plan.sessions.contains(where: { $0.date == day && current.disposition(for: $0.id) == nil }),
         respectsWorkoutSpacing(before, on: day, in: current, calendar: calendar)
       else { throw CoachLocalError.invalidChange }
       after?.date = day
@@ -139,6 +166,9 @@ enum CoachLocalError: LocalizedError {
       after?.steps = [CoachWorkoutStep(kind: .run, minutes: minutes, effort: .easy)]
     case .skip:
       next.skipped.insert(before.id)
+      after = nil
+    case .rest:
+      next.prescribedRest = (next.prescribedRest ?? []).union([before.id])
       after = nil
     }
 
@@ -169,7 +199,7 @@ enum CoachLocalError: LocalizedError {
     switch adjustment.change {
     case .shorten(let minutes): edit = .shorten(adjustment.sessionID, minutes)
     case .easy: edit = .easy(adjustment.sessionID)
-    case .rest: edit = .skip(adjustment.sessionID)
+    case .rest: edit = .rest(adjustment.sessionID)
     }
     let proposed = try preview(edit)
     var next = proposed.state
@@ -187,8 +217,9 @@ enum CoachLocalError: LocalizedError {
     let previousSessions = Dictionary(uniqueKeysWithValues: restored.plan.sessions.map { ($0.id, $0) })
     for session in current.plan.sessions {
       guard let original = previousSessions[session.id] else { continue }
-      let changed = session != original || current.skipped.contains(session.id) != restored.skipped.contains(session.id)
-      if changed && (current.reviews?.sessions[session.id] != nil || session.date < today || original.date < today) {
+      let changed = session != original || current.disposition(for: session.id) != restored.disposition(for: session.id)
+      if changed && (current.reviews?.sessions[session.id] != nil
+        || current.reviews?.needsReview(sessionID: session.id) == true || session.date < today || original.date < today) {
         throw CoachLocalError.unavailable
       }
     }
@@ -200,13 +231,13 @@ enum CoachLocalError: LocalizedError {
   func reconcileRuns(snapshot: RunAnalyticsSnapshot, deletedRunIDs: Set<UUID>) throws {
     guard let current = state else { return }
     let next = CoachRunMatcher.reconcile(
-      plan: current.plan, skipped: current.skipped, state: current.reviews ?? CoachRunLinks(),
-      snapshot: snapshot, deletedRunIDs: deletedRunIDs, now: now())
+      plan: current.plan, skipped: current.inactiveSessions, state: current.reviews ?? CoachRunLinks(),
+      snapshot: snapshot, deletedRunIDs: deletedRunIDs, now: now(), activatedAt: current.activatedAt)
     try saveReviews(next)
   }
 
   func linkRun(_ runID: UUID, sessionID: UUID, snapshot: RunAnalyticsSnapshot) throws {
-    guard let current = state, !current.skipped.contains(sessionID),
+    guard let current = state, current.disposition(for: sessionID) == nil,
       current.plan.sessions.contains(where: { $0.id == sessionID }),
       let next = CoachRunMatcher.linkManually(
         runID: runID, sessionID: sessionID, state: current.reviews ?? CoachRunLinks(),
@@ -269,7 +300,7 @@ enum CoachLocalError: LocalizedError {
   ) -> Bool {
     guard session.kind == .quality || session.kind == .longRun else { return true }
     return !state.plan.sessions.contains { other in
-      guard other.id != session.id, !state.skipped.contains(other.id),
+      guard other.id != session.id, state.disposition(for: other.id) == nil,
         other.kind == .quality || other.kind == .longRun || other.kind == .race,
         let gap = calendar.dateComponents([.day], from: day, to: other.date).day
       else { return false }

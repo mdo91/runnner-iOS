@@ -103,6 +103,7 @@ export class QuotaStore {
         if (existing.state==='completed' && typeof existing.reply==='string' && existing.epoch===actor.epoch)
           return {actorKey:key,requestPath:path,epoch:actor.epoch,requestId,replay:existing.reply};
         if (existing.state==='running' && existing.leaseUntil > now) throw new APIError('IN_PROGRESS',409,'This analysis is already in progress.');
+        if (draftOnly) throw new APIError('COACH_REQUEST_ENDED',409,'This draft request has ended.');
         throw new APIError(existing.errorCode??'PROVIDER_UNAVAILABLE',409,'This request has ended. Retry with a new request identifier.');
       }
       // A crashed generation remains conservatively charged, rather than silently
@@ -202,12 +203,14 @@ export class QuotaStore {
     const key=actorKey(uid), now=this.clock();
     const clearedEpoch=await this.documents.transaction(async tx=>{
       const actor=await tx.get(userPath(key))??{epoch:0};
+      if (retire && actor.retired && !actor.clearing) return undefined;
       const active=actor.active?await tx.get(actor.active.path):undefined;
       actor.epoch=(actor.epoch??0)+1;actor.clearing=true;actor.expiresAt=new Date(now+35*DAY);
       if (retire) actor.retired=true;
       if (active) {active.cleared=true;delete active.reply;refundQuota(actor,active);tx.set(actor.active.path,active);}
       tx.set(userPath(key),actor);return actor.epoch as number;
     });
+    if (clearedEpoch === undefined) return;
     // Keep only bounded, hashed-identity security/accounting records; remove all
     // cached generated text. Quotas are retained to prevent allowance-reset abuse.
     const paths=await this.documents.requests(key);

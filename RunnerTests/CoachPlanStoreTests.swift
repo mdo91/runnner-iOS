@@ -120,6 +120,37 @@ import XCTest
     XCTAssertThrowsError(try store.preview(adjustment))
   }
 
+  func testCompletedTodayAndRestAreExcludedFromNextWorkoutAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let today = try XCTUnwrap(created.sessions.first)
+    let rest = try XCTUnwrap(created.sessions.dropFirst().first)
+    let following = try XCTUnwrap(created.sessions.dropFirst(2).first)
+    var now = today.date.addingTimeInterval(3_600)
+    let store = CoachPlanStore(url: url, now: { now })
+    try store.start(created)
+    let run = RunData(start: today.date, end: today.date.addingTimeInterval(1_800),
+      duration: 1_800, distanceMeters: nil, source: "Fixture")
+    try store.linkRun(run.id, sessionID: today.id, snapshot: .init(runs: [run]))
+    XCTAssertEqual(store.state?.upcomingSessions(from: now).first, rest)
+    try store.apply(store.preview(.rest(rest.id)))
+
+    let reopened = CoachPlanStore(url: url, now: { now })
+    XCTAssertEqual(reopened.state?.disposition(for: rest.id), .rest)
+    XCTAssertTrue(reopened.state?.skipped.isEmpty == true)
+    XCTAssertEqual(reopened.state?.reviews?.sessions[today.id]?.runID, run.id)
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    try reopened.undo()
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, rest)
+    try reopened.apply(reopened.preview(.rest(rest.id)))
+
+    now = try XCTUnwrap(coachCalendar(for: created).date(byAdding: .day, value: 1, to: rest.date))
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    XCTAssertThrowsError(try reopened.undo())
+  }
+
   func testPreviewCannotChangeASessionAfterPlanLocalMidnight() throws {
     let url = FileManager.default.temporaryDirectory
       .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
@@ -139,5 +170,28 @@ import XCTest
     }
     XCTAssertEqual(store.state?.plan, created)
     XCTAssertTrue(store.state?.skipped.isEmpty == true)
+  }
+
+  func testMatchUsesActualActivationTimeAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let first = try XCTUnwrap(created.sessions.first)
+    let duration = Double(try XCTUnwrap(first.plannedMinutes)) * 60
+    let activation = first.date.addingTimeInterval(10 * 60 * 60)
+    let before = activation.addingTimeInterval(-duration / 2)
+    let after = activation.addingTimeInterval(duration)
+    let old = RunData(start: before, end: before.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+    let eligible = RunData(start: after, end: after.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+
+    try CoachPlanStore(url: url, now: { activation }).start(created)
+    let reopened = CoachPlanStore(url: url, now: { after.addingTimeInterval(duration * 2) })
+    try reopened.reconcileRuns(snapshot: .init(runs: [old]), deletedRunIDs: [])
+    XCTAssertNil(reopened.state?.reviews?.sessions[first.id])
+    try reopened.reconcileRuns(snapshot: .init(runs: [old, eligible]), deletedRunIDs: [])
+    XCTAssertEqual(reopened.state?.reviews?.sessions[first.id]?.runID, eligible.id)
   }
 }

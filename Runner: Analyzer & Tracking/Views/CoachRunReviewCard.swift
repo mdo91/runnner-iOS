@@ -17,7 +17,8 @@ struct CoachRunReviewCard: View {
 
   private func content(links: CoachRunLinks) -> some View {
     let link = links.sessions[session.id]
-    let review = link.flatMap { CoachSessionReview(session: session, link: $0, snapshot: snapshot) }
+    let recording = link.flatMap { CoachRunMatcher.availableLink($0, state: links, snapshot: snapshot) }
+    let review = recording.flatMap { CoachSessionReview(session: session, link: $0, snapshot: snapshot) }
     return VStack(alignment: .leading, spacing: 12) {
       if let review {
         Label(coachText("review.title"), systemImage: "checkmark.circle")
@@ -36,6 +37,10 @@ struct CoachRunReviewCard: View {
         Text(coachText("review.linkedUnavailable"))
           .font(.subheadline)
           .foregroundStyle(RunnerStyle.muted)
+      } else if links.needsReview(sessionID: session.id) {
+        Text(coachText("review.ambiguous"))
+          .font(.subheadline)
+          .accessibilityIdentifier("coach.review.ambiguous")
       }
       ViewThatFits(in: .horizontal) {
         HStack { linkActions(link) }
@@ -47,7 +52,7 @@ struct CoachRunReviewCard: View {
       }
     }
     .sheet(isPresented: $choosingRun) {
-      runPicker(links: links, existing: link?.runID)
+      runPicker(links: links, existing: recording?.runID)
     }
   }
 

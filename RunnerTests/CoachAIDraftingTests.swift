@@ -54,6 +54,17 @@ import XCTest
     XCTAssertEqual(
       try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now),
       .shorten(second.id, 15))
+    let sourceRest = #"{"type":"edit_plan","action":"rest","target":{"relative":"next"},"moveTo":null,"durationMinutes":null}"#
+    guard case let .edit(rest) = try decode(sourceRest) else { return XCTFail("Expected edit intent") }
+    XCTAssertEqual(
+      try CoachAIDraftResolver.edit(rest, state: state, expected: revision, now: now),
+      .rest(second.id))
+    state.prescribedRest = [second.id]
+    let third = try XCTUnwrap(plan.sessions.dropFirst(2).first)
+    XCTAssertEqual(
+      try CoachAIDraftResolver.edit(rest, state: state, expected: revision, now: now),
+      .rest(third.id))
+
     state.plan.revision += 1
     XCTAssertThrowsError(try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now)) {
       guard case CoachAIError.stale = $0 else { return XCTFail("Expected stale plan error") }
@@ -75,6 +86,7 @@ import XCTest
     model.submit(request, revision: emptyPlan, allowNewConsent: true)
     try await waitUntil { !model.working }
     XCTAssertEqual(service.messages, [request.message])
+    XCTAssertEqual(service.events, ["enroll", "save original deletion credential", "draft"])
     XCTAssertNotNil(model.result)
     XCTAssertFalse(defaults.persistentDomain(forName: suite)?.values.contains {
       ($0 as? String) == request.message || ($0 as? String) == "Test follow-up"
@@ -88,18 +100,119 @@ import XCTest
     XCTAssertTrue(model.pendingDeletion)
 
     service.uid = "replacement"
-    await model.flushDeletion()
-    XCTAssertEqual(service.deletions, ["original"])
-    XCTAssertTrue(model.pendingDeletion)
-    model.submit(request, revision: emptyPlan, allowNewConsent: true)
-    XCTAssertEqual(service.enrollments, 1)
-
-    service.uid = "original"
     service.failDeletion = false
     await model.flushDeletion()
     XCTAssertEqual(service.deletions, ["original", "original"])
     XCTAssertFalse(model.pendingDeletion)
+    XCTAssertEqual(service.uid, "replacement")
+  }
+
+  func testLostDeletionResponseRetriesOriginalCredentialAfterRelaunchAndFirebaseSessionLoss() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let service = Service()
+    let model = CoachAIModel(service: service, defaults: defaults)
+    let request = try XCTUnwrap(CoachAIRequest(message: "Draft a 10K plan", language: .english))
+    model.submit(request, revision: CoachAIPlanRevision(nil), allowNewConsent: true)
+    try await waitUntil { !model.working }
+
+    service.loseDeletionResponse = true
+    model.revokeAndDelete()
+    try await waitUntil { !model.clearing && service.deletions.count == 1 }
+    XCTAssertTrue(model.pendingDeletion)
+    XCTAssertFalse(model.consentGranted)
+    XCTAssertNil(service.uid)
+
+    let relaunched = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertTrue(relaunched.pendingDeletion)
+    relaunched.submit(request, revision: CoachAIPlanRevision(nil), allowNewConsent: true)
+    XCTAssertEqual(service.enrollments, 1)
+    service.loseDeletionResponse = false
+    await relaunched.flushDeletion()
+    XCTAssertEqual(service.deletions, ["original", "original"])
+    XCTAssertFalse(relaunched.pendingDeletion)
+    XCTAssertFalse(relaunched.hasGuest)
+  }
+
+  func testDeletionFindsRestoredEnrollmentBeforeAnyLocalGuestMarker() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let service = Service()
+    service.uid = "restored"
+    let model = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertTrue(model.hasGuest)
+    model.revokeAndDelete()
+    try await waitUntil { !model.pendingDeletion }
+    XCTAssertEqual(service.deletions, ["restored"])
     XCTAssertFalse(model.hasGuest)
+    XCTAssertEqual(service.enrollments, 0)
+  }
+
+  func testDraftWaitsForDeletionCredentialPersistence() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let service = Service()
+    service.failToSaveDeletionCredential = true
+    let model = CoachAIModel(service: service, defaults: defaults)
+    let request = try XCTUnwrap(CoachAIRequest(message: "Review a 10K plan", language: .english))
+    model.submit(request, revision: CoachAIPlanRevision(nil), allowNewConsent: true)
+    try await waitUntil { !model.working }
+    XCTAssertTrue(service.requests.isEmpty)
+    XCTAssertEqual(model.retryableRequest, request)
+    service.failToSaveDeletionCredential = false
+    model.retry()
+    try await waitUntil { !model.working }
+    XCTAssertEqual(service.requests, [request])
+  }
+
+  func testUncertainDraftRetryReusesApprovedRequestAndRequiresConfirmationForReplacement() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let service = Service()
+    service.draftFailures = [URLError(.networkConnectionLost), CoachAIError.inProgress, CoachAIError.alreadyCompleted]
+    let model = CoachAIModel(service: service, defaults: defaults)
+    let request = try XCTUnwrap(CoachAIRequest(message: "Draft a 10K plan", language: .german))
+    let replacement = try XCTUnwrap(CoachAIRequest(message: request.message, language: .german))
+    let revision = CoachAIPlanRevision(nil)
+
+    model.submit(request, revision: revision, allowNewConsent: true)
+    try await waitUntil { !model.working }
+    model.discardDraft()
+    XCTAssertEqual(model.retryableRequest, request)
+    model.submit(replacement, revision: revision, allowNewConsent: false)
+    XCTAssertEqual(service.requests, [request])
+    model.retry()
+    try await waitUntil { !model.working }
+    XCTAssertEqual(model.error, CoachAIError.inProgress.localizedDescription)
+    model.retry()
+    try await waitUntil { !model.working }
+    XCTAssertEqual(model.error, CoachAIError.alreadyCompleted.localizedDescription)
+    XCTAssertEqual(model.retryAction, .newRequest)
+    XCTAssertNil(model.retryableRequest)
+    model.retry()
+    model.submit(replacement, revision: revision, allowNewConsent: false)
+    XCTAssertEqual(service.requests, [request, request, request])
+
+    model.submit(replacement, revision: revision, allowNewConsent: false, confirmedNewRequest: true)
+    try await waitUntil { !model.working }
+    XCTAssertEqual(service.requests, [request, request, request, replacement])
+    XCTAssertEqual(model.result?.revision, revision)
+    XCTAssertNil(model.retryAction)
+  }
+
+  func testCoachTransportDistinguishesReceiptAndCredentialOutcomes() {
+    let failures: [String: CoachAIError] = [
+      "IN_PROGRESS": .inProgress, "COACH_COMPLETED": .alreadyCompleted, "COACH_REQUEST_ENDED": .requestEnded,
+      "AUTH_EXPIRED": .sessionExpired, "AUTH_REVOKED": .guestSessionEnded, "APP_CHECK_INVALID": .verificationFailed,
+    ]
+    for (code, expected) in failures {
+      let data = Data(#"{"error":{"code":"\#(code)"}}"#.utf8)
+      XCTAssertEqual(CoachGuestAPI.failure(data, status: 409), expected)
+    }
   }
 
   private let now = Date(timeIntervalSince1970: 1_799_020_800)
@@ -125,29 +238,50 @@ import XCTest
   @MainActor private final class Service: CoachAIServicing {
     let configured = true
     var uid: String?
+    var credentialUID: String?
     var enrollments = 0
-    var messages: [String] = []
+    var events: [String] = []
+    var requests: [CoachAIRequest] = []
+    var messages: [String] { requests.map(\.message) }
     var deletions: [String] = []
     var failDeletion = false
+    var loseDeletionResponse = false
+    var failToSaveDeletionCredential = false
+    var draftFailures: [Error] = []
 
+    func rememberedGuestID() throws -> String? { credentialUID }
     func currentGuestID() throws -> String? { uid }
 
     func prepareGuest(expectedUID: String?) async throws -> String {
       enrollments += 1
+      events.append("enroll")
       let original = expectedUID ?? "original"
+      if let uid, uid != original { throw CoachAIError.guestSessionEnded }
+      if uid == nil, expectedUID != nil { throw CoachAIError.guestSessionEnded }
       uid = original
       return original
     }
 
+    func ensureDeletionCredential(guestUID: String) async throws {
+      if failToSaveDeletionCredential { throw CoachAIError.unavailable }
+      events.append("save \(guestUID) deletion credential")
+      credentialUID = guestUID
+    }
+
     func draft(_ input: CoachAIRequest, guestUID: String) async throws -> CoachAIIntent {
-      messages.append(input.message)
+      events.append("draft")
+      requests.append(input)
+      if !draftFailures.isEmpty { throw draftFailures.removeFirst() }
       return .clarify("Test follow-up")
     }
 
     func delete(guestUID: String) async throws {
       deletions.append(guestUID)
+      guard credentialUID == guestUID || uid == guestUID else { throw CoachAIError.guestSessionEnded }
       if failDeletion { throw CoachAIError.unavailable }
-      uid = nil
+      if uid == guestUID { uid = nil }
+      if loseDeletionResponse { throw URLError(.networkConnectionLost) }
+      credentialUID = nil
     }
   }
 }
