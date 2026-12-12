@@ -30,6 +30,7 @@ enum CoachAIDraftResolver {
     let today = calendar.startOfDay(for: now)
     let future = state.plan.sessions.filter {
       $0.date >= today && $0.kind != .race && !state.skipped.contains($0.id)
+        && state.reviews?.sessions[$0.id] == nil
     }.sorted { $0.date < $1.date }
     let targetDate = input.target.relative == .next
       ? future.first?.date

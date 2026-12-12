@@ -74,9 +74,11 @@ import Foundation
     if auth.currentUser?.uid == guestUID { try auth.signOut() }
   }
 
-  private var configuration: NSDictionary? {
-    guard let path = bundle.path(forResource: "ServiceConfig", ofType: "plist") else { return nil }
-    return NSDictionary(contentsOfFile: path)
+  private var configuration: [String: Any]? {
+    guard let url = bundle.url(forResource: "ServiceConfig", withExtension: "plist"),
+      let data = try? Data(contentsOf: url)
+    else { return nil }
+    return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
   }
 
   private var baseURL: URL? {

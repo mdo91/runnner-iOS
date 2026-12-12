@@ -47,6 +47,13 @@ import XCTest
       try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now),
       .shorten(first.id, 15))
     XCTAssertEqual(state.plan, plan)
+    let second = try XCTUnwrap(plan.sessions.dropFirst().first)
+    var reviews = CoachRunLinks()
+    reviews.sessions[first.id] = CoachRunLink(runID: UUID())
+    state.reviews = reviews
+    XCTAssertEqual(
+      try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now),
+      .shorten(second.id, 15))
     state.plan.revision += 1
     XCTAssertThrowsError(try CoachAIDraftResolver.edit(change, state: state, expected: revision, now: now)) {
       guard case CoachAIError.stale = $0 else { return XCTFail("Expected stale plan error") }
