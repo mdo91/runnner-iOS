@@ -23,22 +23,35 @@ import XCTest
     XCTAssertEqual(exact.label, "Draft a 10K plan.")
     let send = app.buttons["coach.ai.send"]
     XCTAssertFalse(send.isEnabled)
-    tap(app.switches["coach.ai.adult"], in: app)
+    turnOn(app.switches["coach.ai.adult"], in: app)
     XCTAssertFalse(send.isEnabled)
-    tap(app.switches["coach.ai.allow"], in: app)
+    turnOn(app.switches["coach.ai.allow"], in: app)
+    XCTAssertTrue(send.isEnabled, app.debugDescription)
     tap(send, in: app)
+    XCTAssertTrue(editor.waitForExistence(timeout: 5), app.debugDescription)
 
     let setup = app.buttons["coach.ai.reviewSetup"]
-    XCTAssertTrue(setup.waitForExistence(timeout: 10))
+    XCTAssertTrue(setup.waitForExistence(timeout: 10), app.debugDescription)
     tap(setup, in: app)
     XCTAssertTrue(app.textFields["coach.baseline.runs"].exists)
     XCTAssertFalse(app.staticTexts["Today and upcoming"].exists)
   }
 
+  private func turnOn(_ element: XCUIElement, in app: XCUIApplication) {
+    reveal(element, in: app)
+    // A SwiftUI toggle's accessible frame can include its label. Tap the switch itself.
+    element.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+    XCTAssertEqual(element.value as? String, "1", app.debugDescription)
+  }
+
   private func tap(_ element: XCUIElement, in app: XCUIApplication) {
+    reveal(element, in: app)
+    element.tap()
+  }
+
+  private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
     for _ in 0..<7 {
       if element.exists && element.isHittable {
-        element.tap()
         return
       }
       app.swipeUp()

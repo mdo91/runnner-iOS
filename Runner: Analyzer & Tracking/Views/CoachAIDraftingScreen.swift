@@ -7,17 +7,12 @@ struct CoachAIDraftingScreen: View {
   @EnvironmentObject private var store: CoachPlanStore
   @EnvironmentObject private var analytics: AnalyticsStore
   @State private var message = ""
-  @State private var review: Review?
+  @State private var review: CoachAIRequest?
   @State private var approvedSharing = false
   @State private var adult = false
   @State private var setup: DraftSetup?
   @State private var editPreview: CoachPlanPreview?
   @State private var hint: String?
-
-  private struct Review: Identifiable {
-    let request: CoachAIRequest
-    var id: UUID { request.requestId }
-  }
 
   private struct DraftSetup: Identifiable {
     let values: CoachSetupValues
@@ -26,7 +21,9 @@ struct CoachAIDraftingScreen: View {
 
   var body: some View {
     Form {
-      if let preview = editPreview, let plan = store.state?.plan {
+      if let review {
+        disclosure(review)
+      } else if let preview = editPreview, let plan = store.state?.plan {
         CoachEditComparison(preview: preview, calendar: coachCalendar(for: plan))
         Section {
           Button(coachText("session.apply")) {
@@ -56,7 +53,7 @@ struct CoachAIDraftingScreen: View {
               hint = coachAIText("error.message")
               return
             }
-            review = Review(request: request)
+            review = request
           }
           .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.working
             || model.pendingDeletion)
@@ -72,21 +69,18 @@ struct CoachAIDraftingScreen: View {
         Section { Text(coachAIText("error.pendingDeletion")) }
       }
     }
-    .navigationTitle(coachAIText("title"))
+    .navigationTitle(coachAIText(review == nil ? "title" : "consent.title"))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button(coachText("action.cancel")) { dismiss() }
+        Button(coachText("action.cancel")) {
+          if review != nil { review = nil }
+          else { dismiss() }
+        }
       }
-    }
-    .sheet(item: $review) { value in
-      NavigationStack { disclosure(value.request) }
     }
     .sheet(item: $setup) { draft in
       NavigationStack { CoachPlanSetup(suggested: baseline, initial: draft.values) }
-    }
-    .onDisappear {
-      model.discardDraft()
     }
     .onChange(of: model.consentGranted) { _, granted in
       if !granted { message = ""; review = nil; setup = nil; editPreview = nil; hint = nil }
@@ -98,40 +92,31 @@ struct CoachAIDraftingScreen: View {
       from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
   }
 
-  private func disclosure(_ request: CoachAIRequest) -> some View {
-    Form {
-      Section(coachAIText("consent.shareTitle")) {
-        Text(coachAIText("consent.details"))
-      }
-      Section(coachAIText("consent.exactText")) {
-        Text(verbatim: request.message).textSelection(.enabled)
-          .accessibilityIdentifier("coach.ai.disclosureText")
-      }
-      if !model.consentGranted {
-        Section {
-          Toggle(coachAIText("consent.adult"), isOn: $adult)
-            .accessibilityIdentifier("coach.ai.adult")
-          Toggle(coachAIText("consent.allow"), isOn: $approvedSharing)
-            .accessibilityIdentifier("coach.ai.allow")
-        }
-      }
+  @ViewBuilder private func disclosure(_ request: CoachAIRequest) -> some View {
+    Section(coachAIText("consent.shareTitle")) {
+      Text(coachAIText("consent.details"))
+    }
+    Section(coachAIText("consent.exactText")) {
+      Text(verbatim: request.message).textSelection(.enabled)
+        .accessibilityIdentifier("coach.ai.disclosureText")
+    }
+    if !model.consentGranted {
       Section {
-        Button(coachAIText("consent.send")) {
-          model.submit(
-            request, revision: CoachAIPlanRevision(store.state?.plan),
-            allowNewConsent: adult && approvedSharing)
-          review = nil
-        }
-        .disabled((!model.consentGranted && !(adult && approvedSharing)) || model.pendingDeletion)
-        .accessibilityIdentifier("coach.ai.send")
+        Toggle(coachAIText("consent.adult"), isOn: $adult)
+          .accessibilityIdentifier("coach.ai.adult")
+        Toggle(coachAIText("consent.allow"), isOn: $approvedSharing)
+          .accessibilityIdentifier("coach.ai.allow")
       }
     }
-    .navigationTitle(coachAIText("consent.title"))
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button(coachText("action.cancel")) { review = nil }
+    Section {
+      Button(coachAIText("consent.send")) {
+        model.submit(
+          request, revision: CoachAIPlanRevision(store.state?.plan),
+          allowNewConsent: adult && approvedSharing)
+        review = nil
       }
+      .disabled((!model.consentGranted && !(adult && approvedSharing)) || model.pendingDeletion)
+      .accessibilityIdentifier("coach.ai.send")
     }
   }
 

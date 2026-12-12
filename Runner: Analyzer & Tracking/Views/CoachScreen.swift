@@ -49,7 +49,7 @@ struct CoachScreen: View {
         }
       }
     }
-    .sheet(isPresented: $showAI) {
+    .sheet(isPresented: $showAI, onDismiss: { coachAI.discardDraft() }) {
       NavigationStack { CoachAIDraftingScreen() }
     }
     .sheet(isPresented: $createPlan) {
