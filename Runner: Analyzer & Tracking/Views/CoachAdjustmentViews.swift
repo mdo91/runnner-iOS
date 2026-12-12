@@ -13,6 +13,9 @@ struct CoachWeekRecapSection: View {
         Text(coachText("recap.duplicateRecordings")).font(.footnote).foregroundStyle(.secondary)
       }
       LabeledContent(coachText("recap.skipped"), value: recap.skippedCount.formatted())
+      if recap.restCount > 0 {
+        LabeledContent(coachText("recap.rest"), value: recap.restCount.formatted())
+      }
       LabeledContent(coachText("recap.awaiting"), value: recap.awaitingMatchCount.formatted())
       if let minutes = recap.actualMovingMinutes {
         LabeledContent(coachText("recap.recordedTime"), value: UnitSystem.duration(minutes * 60))

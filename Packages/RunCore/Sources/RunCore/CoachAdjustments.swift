@@ -29,7 +29,7 @@ public enum CoachAdjustmentEngine {
   /// Respond only to an explicit skip or a high check-in on a workout that
   /// wasn't prescribed as a quality effort. A missing import is not evidence.
   public static func propose(
-    plan: CoachPlan, links: CoachRunLinks, skipped: Set<UUID>, edited: Set<UUID>,
+    plan: CoachPlan, links: CoachRunLinks, skipped: Set<UUID>, prescribedRest: Set<UUID> = [], edited: Set<UUID>,
     snapshot: RunAnalyticsSnapshot, now: Date, handledEvidence: CoachAdjustment.Evidence? = nil
   ) -> CoachAdjustment? {
     guard let calendar = planCalendar(plan) else { return nil }
@@ -39,6 +39,7 @@ public enum CoachAdjustmentEngine {
     else { return nil }
 
     let evidence = plan.sessions.compactMap { session -> CoachAdjustment.Evidence? in
+      guard !prescribedRest.contains(session.id) else { return nil }
       if skipped.contains(session.id), session.date <= today {
         return .skipped(session.date)
       }
@@ -52,10 +53,11 @@ public enum CoachAdjustmentEngine {
     .max { $0.date < $1.date }
     guard let evidence, evidence != handledEvidence else { return nil }
 
+    let inactive = skipped.union(prescribedRest)
     let candidates = plan.sessions.filter {
       $0.date >= today && $0.date < upcoming && $0.date > evidence.date
-        && $0.kind != .race && !skipped.contains($0.id) && !edited.contains($0.id)
-        && links.sessions[$0.id] == nil
+        && $0.kind != .race && !inactive.contains($0.id) && !edited.contains($0.id)
+        && links.sessions[$0.id] == nil && !links.needsReview(sessionID: $0.id)
     }
     .sorted { $0.date < $1.date }
     let nextHard = candidates.first { $0.kind == .quality || $0.kind == .longRun }
@@ -82,13 +84,14 @@ public struct CoachWeekRecap: Equatable, Sendable {
   public let linkedCount: Int
   public let duplicateLinkCount: Int
   public let skippedCount: Int
+  public let restCount: Int
   public let awaitingMatchCount: Int
   public let actualMovingMinutes: Double?
   public let comparableRunCount: Int
   public let paceChangePercent: Double?
 
   public init?(
-    plan: CoachPlan, links: CoachRunLinks, skipped: Set<UUID>,
+    plan: CoachPlan, links: CoachRunLinks, skipped: Set<UUID>, prescribedRest: Set<UUID> = [],
     snapshot: RunAnalyticsSnapshot, now: Date
   ) {
     guard let calendar = planCalendar(plan),
@@ -97,23 +100,27 @@ public struct CoachWeekRecap: Equatable, Sendable {
     else { return nil }
     let week = min(elapsedDays / 7 + 1, finalWeek)
     let sessions = plan.sessions.filter { $0.week == week }
-    let skippedCount = sessions.filter { skipped.contains($0.id) }.count
-    let linked = sessions.filter { !skipped.contains($0.id) }.compactMap { links.sessions[$0.id] }
+    let restCount = sessions.filter { prescribedRest.contains($0.id) }.count
+    let inactive = skipped.union(prescribedRest)
+    let linked = sessions.filter { !inactive.contains($0.id) }.compactMap { links.sessions[$0.id] }
     let unique = CoachRunMatcher.distinctLinks(linked, state: links, snapshot: snapshot)
     let moving = unique.compactMap { link in snapshot.metrics[link.runID]?.movingSeconds }
       .filter { $0.isFinite && $0 > 0 }
     let linkedIDs = Set(unique.map(\.runID))
     let latestRun = snapshot.runs.first { linkedIDs.contains($0.id) }
     let baseline = latestRun.map {
-      HistoricalBaseline.make(for: $0, history: snapshot.runs, vo2: [], recovery: [], metricsByRun: snapshot.metrics)
+      HistoricalBaseline.make(
+        for: $0, history: CoachRunMatcher.distinctRuns(snapshot.runs, snapshot: snapshot, preferring: $0.id),
+        vo2: [], recovery: [], metricsByRun: snapshot.metrics)
     }
     self.week = week
-    plannedCount = sessions.count
+    plannedCount = sessions.count - restCount
     linkedCount = unique.count
     duplicateLinkCount = linked.count - unique.count
-    self.skippedCount = skippedCount
+    skippedCount = sessions.filter { skipped.contains($0.id) && !prescribedRest.contains($0.id) }.count
+    self.restCount = restCount
     awaitingMatchCount = sessions.filter {
-      $0.date <= now && !skipped.contains($0.id) && links.sessions[$0.id] == nil
+      $0.date <= now && !inactive.contains($0.id) && links.sessions[$0.id] == nil
     }.count
     actualMovingMinutes = moving.isEmpty ? nil : moving.reduce(0, +) / 60
     comparableRunCount = baseline?.comparableRunCount ?? 0

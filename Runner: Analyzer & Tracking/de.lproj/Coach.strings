@@ -70,6 +70,8 @@
 
 "review.title" = "Trainingsauswertung";
 "review.linked" = "Lauf verknüpft";
+"review.needsReview" = "Lauf auswählen";
+"review.ambiguous" = "Mehrere Läufe passen zu dieser Einheit. Wähle den Lauf aus, der zählen soll.";
 "review.linkedUnavailable" = "Der verknüpfte Lauf ist im aktuellen Health-Verlauf nicht verfügbar.";
 "review.link" = "Lauf zuordnen";
 "review.changeLink" = "Zugeordneten Lauf ändern";
@@ -102,3 +104,6 @@
 "adjustment.reason" = "Grund für die Änderung";
 "adjustment.skipped" = "Du hast die Einheit am %@ übersprungen. Eine leichtere nächste Einheit kann dir den Wiedereinstieg erleichtern, ohne verpasstes Training nachzuholen.";
 "adjustment.highEffort" = "Du hast deinen Lauf am %1$@ mit %2$d von 10 bewertet. Eine leichtere nächste Einheit kann sinnvoll sein.";
+"plan.next" = "Nächste Einheit";
+"session.rest" = "Empfohlene Pause";
+"recap.rest" = "Empfohlene Pausen";
