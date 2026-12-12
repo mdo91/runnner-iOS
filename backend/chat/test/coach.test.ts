@@ -16,6 +16,7 @@ import {budgetCycle, MemoryDocuments, QuotaStore} from '../src/store.js';
 const day = 86_400_000;
 const usage = {inputTokens: 30, outputTokens: 25, costUsd: 0.001};
 const receiptKey = 'runner-test-only-key-for-hmac-receipts';
+const deletionKey = 'runner-test-only-key-for-hmac-deletions';
 const createDraft: CoachResponse = {
   intent: {
     type: 'create_plan', goal: 'half_marathon', raceDate: null,
@@ -40,6 +41,7 @@ function fixture(opts: {auth?: CoachGuestAuth; provider?: CoachProvider; enabled
   const purposes: string[] = [];
   const auth: CoachGuestAuth = opts.auth ?? {
     authenticate: async (_request, purpose) => { purposes.push(purpose); return {uid: 'test-guest'}; },
+    issueDeletionToken: () => 'fixture-deletion-token',
     deleteUser: async uid => { deleted.push(uid); },
   };
   const provider: CoachProvider = opts.provider ?? {
@@ -55,9 +57,10 @@ function fixture(opts: {auth?: CoachGuestAuth; provider?: CoachProvider; enabled
     store,
     coach: {auth, drafting: opts.enabled === false ? undefined : {receiptKey, provider}},
   });
-  const post = (payload: object) => app.inject({method: 'POST', url: '/v1/coach/drafts', payload});
-  const remove = () => app.inject({method: 'DELETE', url: '/v1/coach/data'});
-  return {app, post, remove, documents, store, deleted, calls, purposes, advance: (ms: number) => { now += ms; }, now: () => now};
+  const enroll = (headers?: Record<string, string>) => app.inject({method: 'POST', url: '/v1/coach/session', headers});
+  const post = (payload: object, headers?: Record<string, string>) => app.inject({method: 'POST', url: '/v1/coach/drafts', payload, headers});
+  const remove = (headers?: Record<string, string>) => app.inject({method: 'DELETE', url: '/v1/coach/data', headers});
+  return {app, enroll, post, remove, documents, store, deleted, calls, purposes, advance: (ms: number) => { now += ms; }, now: () => now};
 }
 
 function deferred() {
@@ -123,8 +126,12 @@ test('disabling Coach generation leaves legacy Chat and guest deletion available
     assert.equal(health.chatReady, true);
     assert.equal(health.coachReady, false);
     assert.equal((await f.post(request())).statusCode, 503);
+    const session = await f.enroll();
+    assert.equal(session.statusCode, 200);
+    assert.equal(session.headers['cache-control'], 'no-store');
+    assert.deepEqual(session.json(), {deletionToken: 'fixture-deletion-token'});
     assert.equal((await f.remove()).statusCode, 204);
-    assert.deepEqual(f.purposes, ['delete']);
+    assert.deepEqual(f.purposes, ['session', 'delete']);
     assert.deepEqual(f.deleted, ['test-guest']);
     assert.equal(f.calls.length, 0);
   } finally { await f.app.close(); }
@@ -213,7 +220,9 @@ test('provider failures settle usage once and replay no private error informatio
     const failure = await f.post(body);
     assert.equal(failure.statusCode, 503);
     assert.equal(failure.json().error.code, 'PROVIDER_UNAVAILABLE');
-    assert.equal((await f.post(body)).statusCode, 409);
+    const terminal = await f.post(body);
+    assert.equal(terminal.statusCode, 409);
+    assert.equal(terminal.json().error.code, 'COACH_REQUEST_ENDED');
     assert.equal(attempts, 1);
     const totals = f.documents.data.get(`chatBudgets/${budgetCycle(f.now(), 26)}`);
     assert.equal(totals?.reservedUsd, 0);
@@ -223,12 +232,15 @@ test('provider failures settle usage once and replay no private error informatio
 
 test('guest verifier checks App Check and anonymous identity, and only deletion may skip revocation lookup', async () => {
   const revocationChecks: boolean[] = [];
-  const auth = coachGuestAuth('guest-app', {
+  const auth = coachGuestAuth('guest-project', 'guest-app', deletionKey, {
     appCheck: async token => token === 'attested' ? 'guest-app' : 'legacy-app',
     idToken: async (token, checkRevoked) => {
       revocationChecks.push(checkRevoked);
       if (token === 'other-project') {
         throw Object.assign(new Error('Wrong project audience'), {code: 'auth/argument-error'});
+      }
+      if (token === 'revoked-guest' && checkRevoked) {
+        throw Object.assign(new Error('Revoked'), {code: 'auth/id-token-revoked'});
       }
       return {uid: 'guest', provider: token === 'guest-token' ? 'anonymous' : 'apple.com'};
     },
@@ -249,8 +261,79 @@ test('guest verifier checks App Check and anonymous identity, and only deletion 
   await assert.rejects(auth.authenticate({
     headers: {'x-firebase-appcheck': 'attested', authorization: 'Bearer other-project'},
   } as FastifyRequest, 'draft'), {code: 'AUTH_INVALID'});
-  assert.deepEqual(revocationChecks, [true, false, true, true]);
+  await assert.rejects(auth.authenticate({
+    headers: {'x-firebase-appcheck': 'attested', authorization: 'Bearer legacy-token'},
+  } as FastifyRequest, 'session'), {code: 'AUTH_INVALID'});
+  await assert.rejects(auth.authenticate({
+    headers: {'x-firebase-appcheck': 'attested', authorization: 'Bearer revoked-guest'},
+  } as FastifyRequest, 'session'), {code: 'AUTH_REVOKED'});
+  assert.deepEqual(revocationChecks, [true, false, true, true, true, true]);
   await auth.deleteUser('guest');
+});
+
+test('an attested deletion credential survives guest token loss and a missed deletion response', async () => {
+  const guests = new Set(['test-guest', 'unrelated-guest']);
+  const deleted: string[] = [];
+  const verifier = {
+    appCheck: async (token: string) => token === 'attested' ? 'guest-app' : 'legacy-app',
+    idToken: async (token: string, checkRevoked: boolean) => {
+      if (token === 'expired') throw Object.assign(new Error('Expired'), {code: 'auth/id-token-expired'});
+      if (checkRevoked && !guests.has(token)) throw Object.assign(new Error('Gone'), {code: 'auth/user-not-found'});
+      return {uid: token, provider: 'anonymous'};
+    },
+    deleteUser: async (uid: string) => {
+      if (!guests.delete(uid)) throw Object.assign(new Error('Gone'), {code: 'auth/user-not-found'});
+      deleted.push(uid);
+    },
+  };
+  const f = fixture({auth: coachGuestAuth('guest-project', 'guest-app', deletionKey, verifier)});
+  const headers = (authorization: string, attestation = 'attested') => ({
+    authorization, 'x-firebase-appcheck': attestation,
+  });
+  try {
+    const guest = headers('Bearer test-guest');
+    const body = request();
+    const legacy = await f.store.begin('test-guest', body.requestId, 'legacy-hash');
+    const session = await f.enroll(guest);
+    assert.equal(session.statusCode, 200);
+    assert.equal(session.headers['cache-control'], 'no-store');
+    const {deletionToken} = session.json<{deletionToken: string}>();
+    assert.equal((await f.post(body, guest)).statusCode, 200);
+
+    const proof = headers(`CoachDeletion ${deletionToken}`);
+    assert.equal((await f.enroll(proof)).json().error.code, 'AUTH_INVALID');
+    assert.equal((await f.post(request(), proof)).json().error.code, 'AUTH_INVALID');
+    assert.equal((await f.remove(headers(proof.authorization, 'wrong-app'))).json().error.code, 'APP_CHECK_INVALID');
+    const wrongProject = coachGuestAuth('different-project', 'guest-app', deletionKey, verifier);
+    const wrongApp = coachGuestAuth('guest-project', 'different-app', deletionKey, verifier);
+    const [version, , signature] = deletionToken.split('.');
+    const otherUID = Buffer.from('unrelated-guest').toString('base64url');
+    for (const invalidToken of [
+      wrongProject.issueDeletionToken('test-guest'),
+      wrongApp.issueDeletionToken('test-guest'),
+      `${version}.${otherUID}.${signature}`,
+      `${deletionToken}=`,
+    ]) {
+      const invalid = await f.remove(headers(`CoachDeletion ${invalidToken}`));
+      assert.equal(invalid.statusCode, 401);
+      assert.equal(invalid.json().error.code, 'AUTH_INVALID');
+    }
+    assert.deepEqual(deleted, []);
+    assert.equal((await f.remove(headers('Bearer expired'))).json().error.code, 'AUTH_EXPIRED');
+    assert.equal((await f.remove(proof)).statusCode, 204);
+    assert.equal((await f.enroll(guest)).json().error.code, 'AUTH_REVOKED');
+    const cleared = structuredClone(f.documents.data);
+    f.advance(60_000);
+    const retry = await f.remove(proof);
+    assert.equal(retry.statusCode, 204);
+    assert.equal(retry.headers['cache-control'], 'no-store');
+    assert.deepEqual(f.documents.data, cleared);
+    assert.deepEqual(deleted, ['test-guest']);
+    assert.equal(guests.has('unrelated-guest'), true);
+    assert.equal(await f.store.finish(legacy, {reply: 'Legacy still works', usageKnown: true}), true);
+    assert.equal((await f.store.begin('test-guest', body.requestId, 'legacy-hash')).replay, 'Legacy still works');
+    assert.equal(JSON.stringify([...f.documents.data.entries()]).includes(deletionToken), false);
+  } finally { await f.app.close(); }
 });
 
 test('only supported distances and bounded, unambiguous edit requests validate', () => {
