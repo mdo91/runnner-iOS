@@ -1,0 +1,303 @@
+import RunCore
+import SwiftUI
+
+struct CoachScreen: View {
+  @EnvironmentObject private var store: CoachPlanStore
+  @EnvironmentObject private var analytics: AnalyticsStore
+  @State private var createPlan = false
+  @State private var selectedWeek: Int?
+  @State private var editSession: CoachSession?
+  @State private var resetPlan = false
+  @State private var error: String?
+
+  var body: some View {
+    List {
+      if let state = store.state {
+        activePlan(state)
+      } else if let issue = store.loadError {
+        Section {
+          Text(issue)
+          Button(coachText("plan.delete"), role: .destructive) { resetPlan = true }
+        }
+      } else {
+        Section {
+          Text(coachText("plan.intro"))
+          Button(coachText("plan.create")) { createPlan = true }
+            .accessibilityIdentifier("coach.create")
+        }
+      }
+    }
+    .navigationTitle(coachText("title"))
+    .sheet(isPresented: $createPlan) {
+      NavigationStack { CoachPlanSetup(suggested: baseline) }
+    }
+    .sheet(item: $editSession) { session in
+      NavigationStack {
+        if let plan = store.state?.plan {
+          CoachEditScreen(session: session, plan: plan)
+        }
+      }
+    }
+    .confirmationDialog(coachText("plan.deleteConfirm"), isPresented: $resetPlan, titleVisibility: .visible) {
+      Button(coachText("plan.delete"), role: .destructive) {
+        perform { try store.clear() }
+        selectedWeek = nil
+      }
+    }
+    .alert(coachText("title"), isPresented: Binding(
+      get: { error != nil }, set: { if !$0 { error = nil } }
+    )) {
+      Button(coachText("action.ok"), role: .cancel) { error = nil }
+    } message: { Text(error ?? "") }
+  }
+
+  private var baseline: CoachBaseline? {
+    CoachPlanEngine.suggestBaseline(from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
+  }
+
+  @ViewBuilder private func activePlan(_ state: CoachPlanState) -> some View {
+    let plan = state.plan
+    let calendar = coachCalendar(for: plan)
+    let today = calendar.startOfDay(for: AppRuntime.now)
+    let upcoming = plan.sessions.first { $0.date >= today && !state.skipped.contains($0.id) }
+    let weeks = Set(plan.sessions.map(\.week)).sorted()
+    let week = selectedWeek ?? upcoming?.week ?? weeks.last ?? 1
+
+    Section {
+      LabeledContent(coachText("plan.goal"), value: coachText("distance.\(plan.request.distance.rawValue)"))
+      LabeledContent(coachText("plan.end"), value: coachDate(plan.goalDate, calendar: calendar))
+    }
+    Section(coachText("plan.today")) {
+      if let upcoming {
+        CoachSessionRow(session: upcoming, calendar: calendar, showSteps: true)
+        if upcoming.kind != .race {
+          Button(coachText("session.edit")) { editSession = upcoming }
+            .accessibilityIdentifier("coach.edit.\(upcoming.kind.rawValue)")
+        }
+      } else {
+        Text(coachText("plan.noUpcoming"))
+      }
+    }
+    Section(coachText("plan.thisWeek")) {
+      Picker(coachText("plan.week"), selection: Binding(get: { week }, set: { selectedWeek = $0 })) {
+        ForEach(weeks, id: \.self) { value in
+          Text(String(format: coachText("format.week"), value)).tag(value)
+        }
+      }
+      ForEach(plan.sessions.filter { $0.week == week }) { session in
+        let skipped = state.skipped.contains(session.id)
+        DisclosureGroup {
+          CoachSessionSteps(session: session)
+          if !skipped && session.kind != .race && session.date >= today {
+            Button(coachText("session.edit")) { editSession = session }
+          }
+        } label: {
+          CoachSessionRow(session: session, calendar: calendar, skipped: skipped)
+        }
+      }
+    }
+    Section {
+      if store.canUndo {
+        Button(coachText("session.undo")) { perform { try store.undo() } }
+      }
+      Button(coachText("plan.delete"), role: .destructive) { resetPlan = true }
+    }
+  }
+
+  private func perform(_ action: () throws -> Void) {
+    do { try action() } catch { self.error = error.localizedDescription }
+  }
+}
+
+struct CoachSetupValues {
+  var distance = CoachRaceDistance.fiveK
+  var raceDate: Date?
+  var minutesByWeekday: [Int: Int] = [1: 75, 3: 35, 5: 35]
+  var longDay = 1
+}
+
+struct CoachPlanSetup: View {
+  @Environment(\.dismiss) private var dismiss
+  @EnvironmentObject private var store: CoachPlanStore
+  @State private var values: CoachSetupValues
+  @State private var runsPerWeek: Int
+  @State private var weeklyMinutes: Int
+  @State private var longestMinutes: Int
+  @State private var confirmedBaseline = false
+  @State private var draft: CoachPlan?
+  @State private var error: String?
+  private let suggested: CoachBaseline?
+  private let days = [2, 3, 4, 5, 6, 7, 1]
+  private var calendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = AppRuntime.calendar.locale ?? .current
+    calendar.timeZone = AppRuntime.calendar.timeZone
+    return calendar
+  }
+
+  init(suggested: CoachBaseline?, initial: CoachSetupValues = CoachSetupValues()) {
+    self.suggested = suggested
+    _values = State(initialValue: initial)
+    _runsPerWeek = State(initialValue: suggested?.runsPerWeek ?? 0)
+    _weeklyMinutes = State(initialValue: suggested?.weeklyMinutes ?? 0)
+    _longestMinutes = State(initialValue: suggested?.longestRunMinutes ?? 0)
+  }
+
+  var body: some View {
+    if let draft {
+      CoachDraftScreen(plan: draft, onBack: { self.draft = nil }) {
+        do {
+          try store.start(draft)
+          dismiss()
+        } catch {
+          self.error = error.localizedDescription
+          self.draft = nil
+        }
+      }
+    } else {
+      setupForm
+    }
+  }
+
+  private var setupForm: some View {
+    Form {
+      Section(coachText("plan.goal")) {
+        Picker(coachText("plan.distance"), selection: $values.distance) {
+          ForEach(CoachRaceDistance.allCases.filter { $0.preset != nil }, id: \.self) { goal in
+            Text(coachText("distance.\(goal.rawValue)")).tag(goal)
+          }
+        }.accessibilityIdentifier("coach.distance")
+        Toggle(coachText("plan.haveDate"), isOn: hasDate)
+        if values.raceDate != nil {
+          DatePicker(coachText("plan.raceDate"), selection: date,
+            in: calendar.startOfDay(for: AppRuntime.now)..., displayedComponents: .date)
+        }
+      }
+      Section(coachText("plan.availability")) {
+        ForEach(days, id: \.self) { weekday in
+          Toggle(dayName(weekday), isOn: isAvailable(weekday))
+          if values.minutesByWeekday[weekday] != nil {
+            Stepper(String(format: coachText("format.minutes"), values.minutesByWeekday[weekday] ?? 30),
+              value: availableMinutes(weekday), in: 10...240, step: 5)
+          }
+        }
+        if !values.minutesByWeekday.isEmpty {
+          Picker(coachText("plan.longDay"), selection: $values.longDay) {
+            ForEach(days.filter { values.minutesByWeekday[$0] != nil }, id: \.self) { day in
+              Text(dayName(day)).tag(day)
+            }
+          }
+        }
+      }
+      Section(coachText("plan.baseline")) {
+        Text(coachText(suggested == nil ? "baseline.manual" : "baseline.suggested"))
+          .font(.footnote)
+        integerField("baseline.runs", value: $runsPerWeek, id: "coach.baseline.runs")
+        integerField("baseline.minutes", value: $weeklyMinutes, id: "coach.baseline.minutes")
+        integerField("baseline.longest", value: $longestMinutes, id: "coach.baseline.longest")
+        Toggle(coachText("baseline.confirm"), isOn: $confirmedBaseline)
+          .accessibilityIdentifier("coach.baseline.confirm")
+      }
+      if let error { Section { Text(error).foregroundStyle(.red) } }
+      Section {
+        Button(coachText("plan.preview")) { generate() }
+          .disabled(!confirmedBaseline)
+          .accessibilityIdentifier("coach.preview")
+      }
+    }
+    .navigationTitle(coachText("plan.create"))
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(coachText("action.cancel")) { dismiss() } } }
+  }
+
+  private var hasDate: Binding<Bool> {
+    Binding(get: { values.raceDate != nil }, set: { enabled in
+      let days = (values.distance.preset?.weeks ?? 8) * 7
+      values.raceDate = enabled ? calendar.date(byAdding: .day, value: days, to: AppRuntime.now) : nil
+    })
+  }
+
+  private var date: Binding<Date> {
+    Binding(get: { values.raceDate ?? AppRuntime.now }, set: { values.raceDate = $0 })
+  }
+
+  private func dayName(_ weekday: Int) -> String {
+    calendar.weekdaySymbols[weekday - 1]
+  }
+
+  private func isAvailable(_ day: Int) -> Binding<Bool> {
+    Binding(get: { values.minutesByWeekday[day] != nil }, set: { enabled in
+      values.minutesByWeekday[day] = enabled ? 40 : nil
+      if values.minutesByWeekday[values.longDay] == nil {
+        values.longDay = days.first(where: { values.minutesByWeekday[$0] != nil }) ?? 1
+      }
+    })
+  }
+
+  private func availableMinutes(_ day: Int) -> Binding<Int> {
+    Binding(get: { values.minutesByWeekday[day] ?? 40 }, set: { values.minutesByWeekday[day] = $0 })
+  }
+
+  private func integerField(_ title: String, value: Binding<Int>, id: String) -> some View {
+    TextField(coachText(title), value: value, format: .number.grouping(.never))
+      .keyboardType(.numberPad).accessibilityIdentifier(id)
+  }
+
+  private func generate() {
+    error = nil
+    do {
+      draft = try CoachPlanEngine.generate(.init(
+        planID: UUID(), distance: values.distance, startDate: AppRuntime.now, raceDate: values.raceDate,
+        timeZoneIdentifier: calendar.timeZone.identifier,
+        availability: values.minutesByWeekday.map { CoachAvailability(weekday: $0.key, maximumMinutes: $0.value) },
+        longRunWeekday: values.longDay,
+        baseline: CoachBaseline(runsPerWeek: runsPerWeek, weeklyMinutes: weeklyMinutes, longestRunMinutes: longestMinutes)
+      ))
+    } catch let issue as CoachPlanError {
+      switch issue {
+      case .insufficientBaseline(let required):
+        error = String(format: coachText("error.baselineMinimum"), required.runsPerWeek,
+          required.weeklyMinutes, required.longestRunMinutes)
+      case .raceDateTooSoon(let earliest):
+        error = String(format: coachText("error.raceTooSoon"), coachDate(earliest, calendar: calendar))
+      case .invalidAvailability: error = coachText("error.availability")
+      case .invalidBaseline: error = coachText("error.baseline")
+      default: error = coachText("error.plan")
+      }
+    } catch {
+      self.error = coachText("error.plan")
+    }
+  }
+}
+
+private struct CoachDraftScreen: View {
+  let plan: CoachPlan
+  let onBack: () -> Void
+  let onAccept: () -> Void
+
+  var body: some View {
+    let calendar = coachCalendar(for: plan)
+    List {
+      Section {
+        LabeledContent(coachText("plan.distance"), value: coachText("distance.\(plan.request.distance.rawValue)"))
+        LabeledContent(coachText("plan.start"), value: coachDate(plan.startDate, calendar: calendar))
+        LabeledContent(coachText("plan.end"), value: coachDate(plan.goalDate, calendar: calendar))
+      }
+      ForEach(Set(plan.sessions.map(\.week)).sorted(), id: \.self) { week in
+        Section(String(format: coachText("format.week"), week)) {
+          ForEach(plan.sessions.filter { $0.week == week }) { session in
+            CoachSessionRow(session: session, calendar: calendar)
+          }
+        }
+      }
+    }
+    .navigationTitle(coachText("plan.preview"))
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) { Button(coachText("action.back"), action: onBack) }
+      ToolbarItem(placement: .confirmationAction) {
+        Button(coachText("plan.activate"), action: onAccept).accessibilityIdentifier("coach.activate")
+      }
+    }
+  }
+}

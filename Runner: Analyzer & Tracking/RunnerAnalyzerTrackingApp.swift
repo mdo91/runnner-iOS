@@ -12,6 +12,7 @@ import SwiftUI
   @StateObject private var historySync = HistorySyncManager()
   @StateObject private var chat: ChatModel
   @StateObject private var chatProfile = ChatProfileStore(defaults: AppRuntime.defaults)
+  @StateObject private var coachPlan = CoachPlanStore.local()
   @Environment(\.scenePhase) private var scenePhase
   private let container: ModelContainer
   init() {
@@ -23,7 +24,7 @@ import SwiftUI
       FirebaseApp.configure()
     }
     let account = AccountManager()
-    if AppRuntime.isFixture {
+    if AppRuntime.isFixture, !AppRuntime.coachEnabled {
       account.signedIn = true
       account.userID = "fixture-account"
     }
@@ -74,7 +75,7 @@ import SwiftUI
     WindowGroup {
       ReleaseRootView().environmentObject(health).environmentObject(account)
         .environmentObject(historySync).environmentObject(training).environmentObject(chat)
-        .environmentObject(chatProfile)
+        .environmentObject(chatProfile).environmentObject(coachPlan)
         .defaultAppStorage(AppRuntime.defaults)
         .environment(\.calendar, AppRuntime.calendar)
         .environment(\.timeZone, AppRuntime.calendar.timeZone)

@@ -1,0 +1,55 @@
+import XCTest
+
+@MainActor final class CoachUITests: XCTestCase {
+  private let fixtureID = UUID().uuidString
+
+  func testManualPlanCanStartAndReopenWithoutAnAccountOrHealthData() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-scenario", "coach-empty", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchEnvironment = ["RUNNER_TEST_ID": fixtureID]
+    app.launch()
+    let coach = app.tabBars.buttons["Coach"]
+    XCTAssertTrue(coach.waitForExistence(timeout: 15))
+    coach.tap()
+    let create = app.buttons["coach.create"]
+    XCTAssertTrue(create.waitForExistence(timeout: 5))
+    create.tap()
+    enter("3", in: "coach.baseline.runs", app: app)
+    enter("90", in: "coach.baseline.minutes", app: app)
+    enter("40", in: "coach.baseline.longest", app: app)
+    let confirm = app.switches["coach.baseline.confirm"]
+    reveal(confirm, in: app)
+    confirm.tap()
+    let preview = app.buttons["coach.preview"]
+    reveal(preview, in: app)
+    preview.tap()
+    let activate = app.buttons["coach.activate"]
+    XCTAssertTrue(activate.waitForExistence(timeout: 5))
+    activate.tap()
+    XCTAssertTrue(app.staticTexts["Today and upcoming"].waitForExistence(timeout: 5))
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(coach.waitForExistence(timeout: 10))
+    coach.tap()
+    XCTAssertTrue(app.staticTexts["Today and upcoming"].waitForExistence(timeout: 5))
+  }
+
+  private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<7 {
+      if element.exists && element.isHittable { return }
+      app.swipeUp()
+    }
+    XCTAssertTrue(element.isHittable)
+  }
+
+  private func enter(_ text: String, in identifier: String, app: XCUIApplication) {
+    let field = app.textFields[identifier]
+    reveal(field, in: app)
+    field.tap()
+    if let value = field.value as? String, value != field.placeholderValue {
+      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count))
+    }
+    field.typeText(text)
+  }
+}

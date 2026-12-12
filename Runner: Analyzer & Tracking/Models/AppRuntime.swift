@@ -14,6 +14,17 @@ enum AppRuntime {
     return nil
   }
   static var isFixture: Bool { scenario != nil }
+  static var coachEnabled: Bool {
+    if scenario?.hasPrefix("coach") == true { return true }
+    #if DEBUG
+      if ProcessInfo.processInfo.environment["RUNNER_COACH_ENABLED"] == "1" { return true }
+    #endif
+    guard let url = Bundle.main.url(forResource: "ServiceConfig", withExtension: "plist"),
+      let data = try? Data(contentsOf: url),
+      let config = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+    else { return false }
+    return config["COACH_ENABLED"] as? Bool == true
+  }
   /// Native photo tools can be checked in a disposable simulator while Health/cloud stay isolated.
   static var useFixturePhotos: Bool {
     #if DEBUG

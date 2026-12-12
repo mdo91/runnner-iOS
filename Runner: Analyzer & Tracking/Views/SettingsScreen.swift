@@ -12,6 +12,7 @@ struct SettingsScreen: View {
   @EnvironmentObject private var historySync: HistorySyncManager
   @EnvironmentObject private var chat: ChatModel
   @EnvironmentObject private var chatProfile: ChatProfileStore
+  @EnvironmentObject private var coachPlan: CoachPlanStore
   @State private var chatSettingsSheet: ChatSettingsSheet?
   @AppStorage("units") private var units = "metric"
   @State private var targetError: String?
@@ -175,6 +176,7 @@ struct SettingsScreen: View {
           try context.delete(model: CloudSyncCheckpoint.self)
           try context.delete(model: DeletedHealthRecord.self)
           try context.save()
+          try coachPlan.clear()
           training.clear()
           health.didRequestAccess = false
           AppRuntime.defaults.set(false, forKey: "healthRequested")
