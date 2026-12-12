@@ -35,7 +35,7 @@
         "points": [
           "Review activity totals, your training calendar, and recurring goals.",
           "Compare activity totals across weeks and months.",
-          "Ask the optional OpenAI running coach after sign-in and separate consent."
+          "Ask questions in optional Running Chat after Apple sign-in and separate OpenAI consent."
         ],
         "image": "progress",
         "alt": "Runner climbing steps beside a rising progress line"
@@ -93,6 +93,14 @@
             "The backend keeps hashed account security/quota records for up to 35 days and request receipts/cached generated text for up to 24 hours. It does not save raw prompts or profile values in application logs. Chat-data clearing and account deletion remove cached generated text; minimal quota/deletion-security markers can remain until expiry to prevent abuse and delayed restoration. Local chats and profile can be cleared in Settings.",
             "OpenAI API inputs and outputs are not used for training unless the API organization opts into data sharing. Runner uses the Responses API with storage disabled. OpenAI may retain abuse-monitoring content for up to 30 days by default, with exceptions described in its <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API data policy</a>. The chat service/database are in europe-west1; this does not guarantee that OpenAI or authentication processing stays in that region.",
             "Withdrawing chat consent stops new generations and requests cached-text cleanup. Offline cleanup is retried when the same account reconnects. Chat provides fitness information and does not provide medical diagnosis or treatment."
+          ]
+        },
+        {
+          "heading": "Optional Coach AI drafting",
+          "paragraphs": [
+            "If your build offers Coach AI drafting and you consent, Runner sends the message you review and its language to OpenAI through the Runner service. The guest session uses Firebase Anonymous Authentication and App Check. Apple sign-in is optional for Coach. Training plans and imported Health workouts stay on your iPhone during drafting.",
+            "Runner keeps request status and a keyed fingerprint for about 24 hours and limited records for usage limits and service safety for about 35 days. Runner does not store the prompt or generated draft on its server. The OpenAI API retention details above also apply to Coach drafts.",
+            "Use Delete AI Data to revoke Coach AI consent and remove the guest identity and eligible service data. If you are offline, Runner retries when it can connect. Your local plan remains available."
           ]
         },
         {
@@ -253,7 +261,7 @@
         "points": [
           "Verfolge Aktivitätssummen, Trainingskalender und wiederkehrende Ziele.",
           "Vergleiche deine Aktivität über Wochen und Monate hinweg.",
-          "Frage den optionalen OpenAI-Laufcoach nach Anmeldung und separater Einwilligung."
+          "Stelle Fragen im optionalen Laufchat nach der Apple-Anmeldung und separater OpenAI-Einwilligung."
         ],
         "image": "progress",
         "alt": "Läufer steigt neben einer Fortschrittslinie Stufen hinauf"
@@ -311,6 +319,14 @@
             "Der Server bewahrt gehashte Sicherheits- und Kontingentdatensätze bis zu 35 Tage sowie Anfragebelege und zwischengespeicherte Antworten bis zu 24 Stunden auf. Rohe Nachrichten und Profilwerte werden nicht in Anwendungsprotokollen gespeichert. Das Löschen von Chat-Daten oder des Kontos entfernt zwischengespeicherte Antworten; minimale Kontingent- und Löschschutzmarker können zur Missbrauchsprävention bis zum Ablauf bestehen bleiben. Lokale Chats und das Profil lassen sich in den Einstellungen löschen.",
             "OpenAI-API-Eingaben und -Antworten werden nicht zum Training verwendet, sofern die API-Organisation nicht der Datenfreigabe zustimmt. Runner verwendet die Responses API mit deaktivierter Speicherung. OpenAI kann Inhalte zur Missbrauchsüberwachung standardmäßig bis zu 30 Tage aufbewahren; Ausnahmen erklärt die <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API-Datenrichtlinie</a>. Chatdienst und Datenbank liegen in europe-west1; dies garantiert nicht, dass OpenAI oder Authentifizierung ausschließlich dort verarbeiten.",
             "Ein Widerruf der Chat-Einwilligung stoppt neue Antworten und veranlasst die Bereinigung zwischengespeicherter Texte. Ist das Gerät offline, wird die Bereinigung beim erneuten Verbinden desselben Kontos wiederholt. Der Chat bietet Fitnessinformationen und keine medizinische Diagnose oder Behandlung."
+          ]
+        },
+        {
+          "heading": "Optionale KI-Entwürfe im Coach",
+          "paragraphs": [
+            "Wenn deine App-Version KI-Entwürfe im Coach anbietet und du einwilligst, sendet Runner die von dir geprüfte Nachricht und ihre Sprache über den Runner-Dienst an OpenAI. Die Gastsitzung verwendet die anonyme Authentifizierung von Firebase und App Check. Eine Apple-Anmeldung ist für Coach optional. Trainingspläne und importierte Health-Trainings bleiben bei der Erstellung auf deinem iPhone.",
+            "Runner speichert den Anfragestatus und einen mit einem geheimen Schlüssel gebildeten Fingerabdruck etwa 24 Stunden lang. Begrenzte Einträge für Nutzungslimits und Dienstsicherheit bleiben etwa 35 Tage erhalten. Runner speichert weder deine Nachricht noch den generierten Entwurf auf seinem Server. Die oben beschriebenen Aufbewahrungsregeln der OpenAI API gelten auch für Coach-Entwürfe.",
+            "Unter „KI-Daten löschen“ widerrufst du die Einwilligung für Coach-KI und löschst die Gastkennung und die löschbaren Dienstdaten. Wenn du offline bist, wiederholt Runner die Löschung, sobald eine Verbindung möglich ist. Dein lokaler Plan bleibt verfügbar."
           ]
         },
         {
