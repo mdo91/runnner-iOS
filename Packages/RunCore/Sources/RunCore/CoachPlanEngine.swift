@@ -14,10 +14,12 @@ public enum CoachPlanEngine {
     var counts = Array(repeating: 0, count: 4)
     var durations = Array(repeating: 0.0, count: 4)
     var longest = 0.0
-    var lastAccepted: RunData?
+    var acceptedInStartWindow: [RunData] = []
     var seen = Set<UUID>()
     for run in runs.sorted(by: {
-      $0.start == $1.start ? $0.end < $1.end : $0.start > $1.start
+      if $0.start != $1.start { return $0.start > $1.start }
+      if $0.end != $1.end { return $0.end < $1.end }
+      return $0.id.uuidString < $1.id.uuidString
     }) {
       guard run.start >= firstDay, run.end <= now, run.duration.isFinite,
         seen.insert(run.id).inserted
@@ -25,17 +27,17 @@ public enum CoachPlanEngine {
       let seconds = min(run.end.timeIntervalSince(run.start), run.duration)
       guard (60...21_600).contains(seconds) else { continue }
       // The same session may arrive from the watch and a second Health writer.
-      // Keep one conservative estimate when both timestamps and duration agree.
-      if lastAccepted.map({ prior in
-        abs(run.start.timeIntervalSince(prior.start)) <= 60
-          && abs(run.end.timeIntervalSince(prior.end)) <= 60
+      // A different workout can fall between copies in start-date order.
+      acceptedInStartWindow.removeAll { $0.start.timeIntervalSince(run.start) > 60 }
+      if acceptedInStartWindow.contains(where: { prior in
+        abs(run.end.timeIntervalSince(prior.end)) <= 60
           && abs(run.duration - prior.duration) <= 60
-      }) == true { continue }
+      }) { continue }
       let day = calendar.startOfDay(for: run.start)
       guard let daysAgo = calendar.dateComponents([.day], from: day, to: today).day,
         (0...27).contains(daysAgo)
       else { continue }
-      lastAccepted = run
+      acceptedInStartWindow.append(run)
       counts[daysAgo / 7] += 1
       durations[daysAgo / 7] += seconds
       longest = max(longest, seconds)
