@@ -160,8 +160,9 @@ struct CoachAIPlanRevision: Equatable {
   }
 }
 
-enum CoachAIError: LocalizedError {
+enum CoachAIError: LocalizedError, Equatable {
   case unavailable, pendingDeletion, consentRequired, invalidDraft, stale, alreadyCompleted, quota
+  case inProgress, requestEnded, sessionExpired, verificationFailed, guestSessionEnded
 
   var errorDescription: String? {
     switch self {
@@ -172,6 +173,11 @@ enum CoachAIError: LocalizedError {
     case .stale: coachAIText("error.stale")
     case .alreadyCompleted: coachAIText("error.alreadyCompleted")
     case .quota: coachAIText("error.quota")
+    case .inProgress: coachAIText("error.inProgress")
+    case .requestEnded: coachAIText("error.requestEnded")
+    case .sessionExpired: coachAIText("error.sessionExpired")
+    case .verificationFailed: coachAIText("error.verificationFailed")
+    case .guestSessionEnded: coachAIText("error.guestSessionEnded")
     }
   }
 }

@@ -7,7 +7,7 @@ struct CoachAIDraftingScreen: View {
   @EnvironmentObject private var store: CoachPlanStore
   @EnvironmentObject private var analytics: AnalyticsStore
   @State private var message = ""
-  @State private var review: CoachAIRequest?
+  @State private var review: RequestReview?
   @State private var approvedSharing = false
   @State private var adult = false
   @State private var setup: DraftSetup?
@@ -17,6 +17,12 @@ struct CoachAIDraftingScreen: View {
   private struct DraftSetup: Identifiable {
     let values: CoachSetupValues
     var id = UUID()
+  }
+
+  private struct RequestReview {
+    enum Action: Equatable { case send, retry, replace }
+    let request: CoachAIRequest
+    let action: Action
   }
 
   var body: some View {
@@ -45,7 +51,7 @@ struct CoachAIDraftingScreen: View {
             .frame(minHeight: 115)
             .accessibilityLabel(coachAIText("composer.label"))
             .accessibilityIdentifier("coach.ai.message")
-          Button(coachAIText("composer.review")) {
+          Button(coachAIText(model.retryAction == nil ? "composer.review" : "composer.reviewNew")) {
             hint = nil
             adult = false
             approvedSharing = false
@@ -53,12 +59,23 @@ struct CoachAIDraftingScreen: View {
               hint = coachAIText("error.message")
               return
             }
-            review = request
+            review = RequestReview(request: request, action: model.retryAction == nil ? .send : .replace)
           }
           .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.working
             || model.pendingDeletion)
           .accessibilityIdentifier("coach.ai.review")
           if model.working { ProgressView(coachAIText("composer.working")) }
+        }
+        if let request = model.retryableRequest {
+          Section {
+            Button(coachAIText("composer.reviewRetry")) {
+              hint = nil
+              review = RequestReview(request: request, action: .retry)
+            }
+            .accessibilityIdentifier("coach.ai.reviewRetry")
+          } footer: {
+            Text(coachAIText("composer.retryDetail"))
+          }
         }
         if let result = model.result { responseSection(result) }
       }
@@ -92,12 +109,12 @@ struct CoachAIDraftingScreen: View {
       from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
   }
 
-  @ViewBuilder private func disclosure(_ request: CoachAIRequest) -> some View {
+  @ViewBuilder private func disclosure(_ review: RequestReview) -> some View {
     Section(coachAIText("consent.shareTitle")) {
       Text(coachAIText("consent.details"))
     }
     Section(coachAIText("consent.exactText")) {
-      Text(verbatim: request.message).textSelection(.enabled)
+      Text(verbatim: review.request.message).textSelection(.enabled)
         .accessibilityIdentifier("coach.ai.disclosureText")
     }
     if !model.consentGranted {
@@ -109,14 +126,27 @@ struct CoachAIDraftingScreen: View {
       }
     }
     Section {
-      Button(coachAIText("consent.send")) {
-        model.submit(
-          request, revision: CoachAIPlanRevision(store.state?.plan),
-          allowNewConsent: adult && approvedSharing)
-        review = nil
+      if review.action == .replace { Text(coachAIText("consent.newRequestQuota")).font(.footnote) }
+      Button(coachAIText(sendKey(review.action))) {
+        if review.action == .retry {
+          model.retry()
+        } else {
+          model.submit(
+            review.request, revision: CoachAIPlanRevision(store.state?.plan),
+            allowNewConsent: adult && approvedSharing, confirmedNewRequest: review.action == .replace)
+        }
+        self.review = nil
       }
-      .disabled((!model.consentGranted && !(adult && approvedSharing)) || model.pendingDeletion)
+      .disabled((!model.consentGranted && !(adult && approvedSharing)) || model.pendingDeletion || model.working)
       .accessibilityIdentifier("coach.ai.send")
+    }
+  }
+
+  private func sendKey(_ action: RequestReview.Action) -> String {
+    switch action {
+    case .send: "consent.send"
+    case .retry: "consent.retry"
+    case .replace: "consent.sendNew"
     }
   }
 

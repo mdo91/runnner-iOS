@@ -87,6 +87,7 @@ import SwiftUI
           chat.configure(context: container.mainContext)
           bindChatSession()
           if !AppRuntime.isFixture { health.configure(container.mainContext) }
+          await coachAI.flushDeletion()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
           guard phase == .active, !AppRuntime.isFixture else { return }
