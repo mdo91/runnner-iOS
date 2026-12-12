@@ -58,6 +58,8 @@ public struct RunData: Codable, Sendable, Identifiable, Equatable {
   public var route: [RoutePoint]
   public var dynamics: [String: [TimedValue]]
   public var importedAt: Date
+  /// The original import time when a metric refresh advances the cache revision.
+  public var firstImportedAt: Date?
   /// Optional recorded workout summaries. Missing keys preserve older cached workouts.
   public var totalEnergyKcal: Double?
   public var recordedElevationGainMeters: Double?

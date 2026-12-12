@@ -483,6 +483,7 @@ import SwiftData
       // A refresh with identical workout data should preserve the saved revision and its analytics cache.
       let importedAt = run.importedAt
       run.importedAt = previous?.importedAt ?? importedAt
+      run.firstImportedAt = previous?.firstImportedAt
       if run != previous {
         var withoutZoneEnrichment = run
         withoutZoneEnrichment.recordedHeartRateZones = previous?.recordedHeartRateZones

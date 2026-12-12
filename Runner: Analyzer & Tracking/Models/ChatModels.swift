@@ -203,7 +203,9 @@ struct ChatRunContext: Codable, Sendable, Equatable {
   static func make(snapshot: RunAnalyticsSnapshot, units: UnitSystem,
     zones: HeartRateZones? = nil) -> ChatRunContext {
     let latestImport = snapshot.runs.max {
-      if $0.importedAt != $1.importedAt { return $0.importedAt < $1.importedAt }
+      let lhs = $0.firstImportedAt ?? $0.importedAt
+      let rhs = $1.firstImportedAt ?? $1.importedAt
+      if lhs != rhs { return lhs < rhs }
       if $0.start != $1.start { return $0.start < $1.start }
       return $0.id.uuidString > $1.id.uuidString
     }

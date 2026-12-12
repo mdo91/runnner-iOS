@@ -851,6 +851,40 @@ extension ChatTests {
 
 
 extension ChatTests {
+  func testRefreshingAnOlderRunPreservesItsSavedReportAndOriginalImportOrder() throws {
+    var older = makeRun()
+    older.importedAt = Date(timeIntervalSince1970: 1000)
+    var newer = makeRun()
+    newer.importedAt = Date(timeIntervalSince1970: 2000)
+    let row = try RecordedRun(older)
+    let metrics = try JSONSerialization.jsonObject(with: JSONEncoder().encode(RunCalculator.metrics(older)))
+    let report = try JSONSerialization.data(withJSONObject: [
+      "schemaVersion": 1, "id": older.id.uuidString, "status": "complete", "metrics": metrics,
+      "explanation": ["summary": "Saved report", "insights": [], "nextRun": "Easy run"],
+      "endurance": ["status": "available", "detail": "Recorded"],
+      "missingData": [], "generatedAt": older.end.timeIntervalSinceReferenceDate
+    ])
+    row.reportData = report
+
+    var refreshed = older
+    refreshed.importedAt = Date(timeIntervalSince1970: 3000)
+    refreshed.recordedAverageHeartRate = 145
+    XCTAssertFalse(RunRevision.hasSameAnalysisData(older, refreshed))
+    try row.update(refreshed)
+
+    let stored = try XCTUnwrap(row.run)
+    XCTAssertEqual(stored.importedAt, refreshed.importedAt)
+    XCTAssertEqual(stored.firstImportedAt, older.importedAt)
+    XCTAssertEqual(row.reportData, report)
+    XCTAssertEqual(row.report?.explanation.summary, "Saved report")
+    let snapshot = RunAnalyticsSnapshot(runs: [stored, newer])
+    XCTAssertEqual(ChatRunContext.make(snapshot: snapshot, units: .metric).runID, newer.id)
+
+    refreshed.importedAt = Date(timeIntervalSince1970: 4000)
+    try row.update(refreshed)
+    XCTAssertEqual(row.run?.firstImportedAt, older.importedAt)
+  }
+
   func testNewChatDefaultsToLastImportedRunAndExplicitHistoryChoiceDoesNotFallBack() throws {
     var newestWorkout = makeRun(distance: 5000)
     newestWorkout.importedAt = Date(timeIntervalSince1970: 2000)
