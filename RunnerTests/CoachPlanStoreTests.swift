@@ -24,6 +24,7 @@ import XCTest
       try store.start(created)
       let reopened = CoachPlanStore(url: url, now: { self.now })
       XCTAssertEqual(reopened.state?.plan, created)
+      XCTAssertEqual(reopened.state?.activatedAt, now)
       try reopened.clear()
       try reopened.clear()
       XCTAssertNil(CoachPlanStore(url: url).state)
@@ -46,6 +47,7 @@ import XCTest
     let reopened = CoachPlanStore(url: url, now: { self.now })
     try reopened.undo()
     XCTAssertEqual(reopened.state?.plan.sessions, created.sessions)
+    XCTAssertEqual(reopened.state?.activatedAt, now)
     XCTAssertTrue(reopened.state?.skipped.isEmpty == true)
     XCTAssertThrowsError(try reopened.apply(change))
   }
@@ -92,5 +94,28 @@ import XCTest
     XCTAssertEqual(reopened.state?.reviews?.sessions[second.id]?.runID, run.id)
     try reopened.reconcileRuns(snapshot: .empty, deletedRunIDs: [run.id])
     XCTAssertNil(reopened.state?.reviews?.sessions[second.id])
+  }
+
+  func testMatchUsesActualActivationTimeAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let first = try XCTUnwrap(created.sessions.first)
+    let duration = Double(try XCTUnwrap(first.plannedMinutes)) * 60
+    let activation = first.date.addingTimeInterval(10 * 60 * 60)
+    let before = activation.addingTimeInterval(-duration / 2)
+    let after = activation.addingTimeInterval(duration)
+    let old = RunData(start: before, end: before.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+    let eligible = RunData(start: after, end: after.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+
+    try CoachPlanStore(url: url, now: { activation }).start(created)
+    let reopened = CoachPlanStore(url: url, now: { after.addingTimeInterval(duration * 2) })
+    try reopened.reconcileRuns(snapshot: .init(runs: [old]), deletedRunIDs: [])
+    XCTAssertNil(reopened.state?.reviews?.sessions[first.id])
+    try reopened.reconcileRuns(snapshot: .init(runs: [old, eligible]), deletedRunIDs: [])
+    XCTAssertEqual(reopened.state?.reviews?.sessions[first.id]?.runID, eligible.id)
   }
 }

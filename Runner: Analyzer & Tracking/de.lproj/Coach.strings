@@ -70,6 +70,8 @@
 
 "review.title" = "Trainingsauswertung";
 "review.linked" = "Lauf verknüpft";
+"review.needsReview" = "Lauf auswählen";
+"review.ambiguous" = "Mehrere Läufe passen zu dieser Einheit. Wähle den Lauf aus, der zählen soll.";
 "review.linkedUnavailable" = "Der verknüpfte Lauf ist im aktuellen Health-Verlauf nicht verfügbar.";
 "review.link" = "Lauf zuordnen";
 "review.changeLink" = "Zugeordneten Lauf ändern";

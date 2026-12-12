@@ -70,6 +70,8 @@
 
 "review.title" = "Workout review";
 "review.linked" = "Run linked";
+"review.needsReview" = "Choose a run";
+"review.ambiguous" = "More than one run matches this session. Choose the run you want to count.";
 "review.linkedUnavailable" = "The linked run is unavailable in your current Health history.";
 "review.link" = "Match a run";
 "review.changeLink" = "Change matched run";
