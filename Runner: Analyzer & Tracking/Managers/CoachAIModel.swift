@@ -132,7 +132,7 @@ import SwiftUI
   }
 
   func discardDraft() {
-    if let task {
+    if let task, consentGranted, !pendingDeletion {
       // A canceled network request may already have reached the provider.
       task.cancel()
       retryAction = .sameRequest
@@ -158,6 +158,8 @@ import SwiftUI
 
   func flushDeletion() async {
     guard pendingDeletion, task == nil, !clearing else { return }
+    // A restart may have happened after the pending marker was saved but before consent was cleared.
+    defaults.removeObject(forKey: Key.consent)
     clearing = true
     defer { clearing = false }
     do {

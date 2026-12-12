@@ -37,6 +37,7 @@ import Security
   }
 
   func currentGuestID() throws -> String? {
+    guard identityConfiguration != nil else { return nil }
     let (auth, _) = try services()
     guard let user = auth.currentUser else { return nil }
     guard user.isAnonymous else { throw CoachAIError.unavailable }

@@ -104,9 +104,11 @@ public struct CoachWeekRecap: Equatable, Sendable {
     let inactive = skipped.union(prescribedRest)
     let linked = sessions.filter { !inactive.contains($0.id) }.compactMap { links.sessions[$0.id] }
     let unique = CoachRunMatcher.distinctLinks(linked, state: links, snapshot: snapshot)
-    let moving = unique.compactMap { link in snapshot.metrics[link.runID]?.movingSeconds }
+    let linkedIDs = Set(unique.compactMap {
+      CoachRunMatcher.availableLink($0, state: links, snapshot: snapshot)?.runID
+    })
+    let moving = linkedIDs.compactMap { snapshot.metrics[$0]?.movingSeconds }
       .filter { $0.isFinite && $0 > 0 }
-    let linkedIDs = Set(unique.map(\.runID))
     let latestRun = snapshot.runs.first { linkedIDs.contains($0.id) }
     let baseline = latestRun.map {
       HistoricalBaseline.make(

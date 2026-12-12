@@ -123,15 +123,16 @@ struct CoachScreen: View {
   @ViewBuilder private func activePlan(_ state: CoachPlanState) -> some View {
     let plan = state.plan
     let calendar = coachCalendar(for: plan)
-    let today = calendar.startOfDay(for: coachNow)
+    let now = AppRuntime.now
+    let today = calendar.startOfDay(for: now)
     let reviews = state.reviews ?? CoachRunLinks()
     let links = reviews.sessions
     let todaySessions = plan.sessions.filter { $0.date == today }
-    let upcoming = state.upcomingSessions(from: coachNow).first
+    let upcoming = state.upcomingSessions(from: now).first
     let weeks = Set(plan.sessions.map(\.week)).sorted()
     let recap = CoachWeekRecap(
       plan: plan, links: reviews, skipped: state.skipped, prescribedRest: state.prescribedRest ?? [],
-      snapshot: analytics.snapshot, now: coachNow)
+      snapshot: analytics.snapshot, now: now)
     let currentWeek = recap?.week ?? 1
     let week = selectedWeek ?? weeks.first(where: { $0 >= currentWeek }) ?? weeks.last ?? 1
 
@@ -196,7 +197,7 @@ struct CoachScreen: View {
     }
     if let suggestion = CoachAdjustmentEngine.propose(
       plan: plan, links: reviews, skipped: state.skipped, prescribedRest: state.prescribedRest ?? [],
-      edited: state.edited, snapshot: analytics.snapshot, now: coachNow, handledEvidence: state.handledEvidence)
+      edited: state.edited, snapshot: analytics.snapshot, now: now, handledEvidence: state.handledEvidence)
     {
       CoachAdjustmentSection(adjustment: suggestion, calendar: calendar)
     }

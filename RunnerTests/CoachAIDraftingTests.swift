@@ -150,6 +150,46 @@ import XCTest
     XCTAssertEqual(service.enrollments, 0)
   }
 
+  func testBuildWithoutGuestRegistrationHasNoCurrentGuestAndDoesNotQueueFreshDeletion() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let api = CoachGuestAPI(bundle: Bundle(for: Self.self))
+    XCTAssertNil(try api.currentGuestID())
+
+    let service = Service()
+    service.configured = false
+    let model = CoachAIModel(service: service, defaults: defaults)
+    model.revokeAndDelete()
+    try await waitUntil { !model.pendingDeletion }
+    XCTAssertTrue(service.deletions.isEmpty)
+
+    service.credentialUID = "original"
+    service.failDeletion = true
+    model.revokeAndDelete()
+    try await waitUntil { !model.clearing && service.deletions.count == 1 }
+    XCTAssertTrue(model.pendingDeletion)
+    XCTAssertEqual(service.deletions, ["original"])
+  }
+
+  func testResumingInterruptedRevocationClearsPersistedConsent() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set(true, forKey: "coach.ai.deletionPending")
+    defaults.set(CoachAIRequest.consentVersion, forKey: "coach.ai.consentVersion")
+    let service = Service()
+    service.uid = "restored"
+    let model = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertFalse(model.consentGranted)
+
+    await model.flushDeletion()
+    let relaunched = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertFalse(relaunched.pendingDeletion)
+    XCTAssertFalse(relaunched.consentGranted)
+    XCTAssertEqual(service.deletions, ["restored"])
+  }
+
   func testDraftWaitsForDeletionCredentialPersistence() async throws {
     let suite = "Runner.CoachAI.Tests.\(UUID())"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -215,6 +255,33 @@ import XCTest
     }
   }
 
+  func testClosingDraftWhileWorkingRetainsSameRequestAndRequiresReplacementConfirmation() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let service = Service()
+    service.pauseDraft = true
+    let model = CoachAIModel(service: service, defaults: defaults)
+    let request = try XCTUnwrap(CoachAIRequest(message: "Draft a 10K plan", language: .english))
+    let replacement = try XCTUnwrap(CoachAIRequest(message: "Draft a 5K plan", language: .english))
+    let revision = CoachAIPlanRevision(nil)
+
+    model.submit(request, revision: revision, allowNewConsent: true)
+    try await waitUntil { service.requests.count == 1 }
+    model.discardDraft()
+    try await waitUntil { !model.working }
+    XCTAssertNil(model.result)
+    XCTAssertEqual(model.retryableRequest, request)
+    model.submit(replacement, revision: revision, allowNewConsent: false)
+    XCTAssertEqual(service.requests, [request])
+
+    service.pauseDraft = false
+    model.retry()
+    try await waitUntil { !model.working }
+    XCTAssertEqual(service.requests, [request, request])
+    XCTAssertNotNil(model.result)
+  }
+
   private let now = Date(timeIntervalSince1970: 1_799_020_800)
 
   private var calendar: Calendar {
@@ -236,7 +303,7 @@ import XCTest
   }
 
   @MainActor private final class Service: CoachAIServicing {
-    let configured = true
+    var configured = true
     var uid: String?
     var credentialUID: String?
     var enrollments = 0
@@ -247,6 +314,7 @@ import XCTest
     var failDeletion = false
     var loseDeletionResponse = false
     var failToSaveDeletionCredential = false
+    var pauseDraft = false
     var draftFailures: [Error] = []
 
     func rememberedGuestID() throws -> String? { credentialUID }
@@ -271,6 +339,7 @@ import XCTest
     func draft(_ input: CoachAIRequest, guestUID: String) async throws -> CoachAIIntent {
       events.append("draft")
       requests.append(input)
+      if pauseDraft { try await Task.sleep(for: .seconds(60)) }
       if !draftFailures.isEmpty { throw draftFailures.removeFirst() }
       return .clarify("Test follow-up")
     }

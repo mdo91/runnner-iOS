@@ -99,6 +99,13 @@ final class CoachAdjustmentsTests: XCTestCase {
       XCTAssertEqual(recap.actualMovingMinutes, 60)
       XCTAssertEqual(recap.awaitingMatchCount, 0)
     }
+
+    var singleSource = saved
+    singleSource.sessions.removeValue(forKey: second.id)
+    let partial = try XCTUnwrap(CoachWeekRecap(
+      plan: plan, links: singleSource, skipped: [], snapshot: .init(runs: [duplicate, different]), now: day(4)))
+    XCTAssertEqual(partial.linkedCount, 2)
+    XCTAssertEqual(partial.actualMovingMinutes, 60)
   }
 
   func testPrescribedRestIsExcludedFromTrainingTotalsAndNeverBecomesMissedEvidence() throws {
@@ -143,7 +150,9 @@ final class CoachAdjustmentsTests: XCTestCase {
 
   private func measuredRun(day number: Int) -> RunData {
     var result = run(day: number)
-    result.heartRate = [.init(start: result.start, end: result.end, value: 145)]
+    result.heartRate = stride(from: 0, to: Int(result.duration), by: 20).map {
+      .init(start: result.start.addingTimeInterval(Double($0)), value: 145)
+    }
     return result
   }
 
