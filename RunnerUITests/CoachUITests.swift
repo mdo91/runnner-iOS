@@ -29,12 +29,13 @@ import XCTest
     let activate = app.buttons["coach.activate"]
     XCTAssertTrue(activate.waitForExistence(timeout: 5), app.debugDescription)
     activate.tap()
-    XCTAssertTrue(app.staticTexts["Today and upcoming"].waitForExistence(timeout: 5))
+    let nextWorkout = app.staticTexts["Next workout"]
+    XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))
     app.terminate()
     app.launch()
     XCTAssertTrue(coach.waitForExistence(timeout: 10))
     coach.tap()
-    XCTAssertTrue(app.staticTexts["Today and upcoming"].waitForExistence(timeout: 5))
+    XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))
   }
 
   private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
