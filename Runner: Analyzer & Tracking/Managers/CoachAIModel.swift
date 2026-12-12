@@ -79,6 +79,7 @@ import SwiftUI
 
   func retry() {
     guard task == nil, consentGranted, !pendingDeletion, retryAction == .sameRequest, let attempt else { return }
+    guard configured else { show(.unavailable); return }
     guard ContinuousClock.now < attempt.resendBefore else {
       retryAction = .newRequest
       self.attempt = nil

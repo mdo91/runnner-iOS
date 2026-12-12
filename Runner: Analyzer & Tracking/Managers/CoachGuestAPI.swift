@@ -1,3 +1,4 @@
+import CryptoKit
 import FirebaseAppCheck
 import FirebaseAuth
 import FirebaseCore
@@ -58,8 +59,8 @@ import Security
 
   func ensureDeletionCredential(guestUID: String) async throws {
     let scope = try deletionScope()
-    if let saved = try CoachGuestDeletionStore.load(), saved.token != nil || saved.uid == guestUID {
-      guard saved.uid == guestUID, saved.scope == scope, saved.token != nil else {
+    if let saved = try CoachGuestDeletionStore.load(), saved.token != nil || saved.isForGuest(guestUID) {
+      guard saved.isForGuest(guestUID), saved.scope == scope, saved.token != nil else {
         throw CoachAIError.guestSessionEnded
       }
       return
@@ -85,11 +86,12 @@ import Security
   func delete(guestUID: String) async throws {
     let scope = try deletionScope()
     let saved = try CoachGuestDeletionStore.load()
-    if let saved, saved.token != nil || saved.uid == guestUID {
-      guard saved.uid == guestUID, saved.scope == scope else { throw CoachAIError.guestSessionEnded }
+    let originalRecord = saved?.isForGuest(guestUID) == true
+    if let saved, saved.token != nil || originalRecord {
+      guard originalRecord, saved.scope == scope else { throw CoachAIError.guestSessionEnded }
     }
     // A cleared token records a 204. Keep that acknowledgement through local sign-out and preference cleanup.
-    if !(saved?.uid == guestUID && saved?.token == nil) {
+    if !(originalRecord && saved?.token == nil) {
       let authorization = saved?.token.map(Authorization.deletion) ?? .firebase(guestUID)
       do {
         _ = try await send(item: "data", method: "DELETE", status: 204, authorization: authorization)
@@ -243,9 +245,22 @@ private struct CoachGuestDeletionRecord: Codable {
     let app: String
   }
 
-  let uid: String
+  let uid: String?
+  let fingerprint: Data
   let scope: Scope
   let token: String?
+
+  init(uid: String, scope: Scope, token: String?) {
+    // An acknowledged deletion needs only a fingerprint to finish local cleanup after a restart.
+    self.uid = token == nil ? nil : uid
+    fingerprint = Self.fingerprint(of: uid)
+    self.scope = scope
+    self.token = token
+  }
+
+  func isForGuest(_ uid: String) -> Bool { fingerprint == Self.fingerprint(of: uid) }
+
+  private static func fingerprint(of uid: String) -> Data { Data(SHA256.hash(data: Data(uid.utf8))) }
 }
 
 private enum CoachGuestDeletionStore {

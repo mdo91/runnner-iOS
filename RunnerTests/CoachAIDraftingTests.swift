@@ -105,7 +105,6 @@ import XCTest
     XCTAssertEqual(service.deletions, ["original", "original"])
     XCTAssertFalse(model.pendingDeletion)
     XCTAssertEqual(service.uid, "replacement")
-    XCTAssertEqual(service.legacyAccountID, "apple-account")
   }
 
   func testLostDeletionResponseRetriesOriginalCredentialAfterRelaunchAndFirebaseSessionLoss() async throws {
@@ -134,7 +133,6 @@ import XCTest
     XCTAssertEqual(service.deletions, ["original", "original"])
     XCTAssertFalse(relaunched.pendingDeletion)
     XCTAssertFalse(relaunched.hasGuest)
-    XCTAssertEqual(service.legacyAccountID, "apple-account")
   }
 
   func testDeletionFindsRestoredEnrollmentBeforeAnyLocalGuestMarker() async throws {
@@ -239,7 +237,6 @@ import XCTest
 
   @MainActor private final class Service: CoachAIServicing {
     let configured = true
-    let legacyAccountID = "apple-account"
     var uid: String?
     var credentialUID: String?
     var enrollments = 0
