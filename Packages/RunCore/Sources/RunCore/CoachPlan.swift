@@ -24,8 +24,16 @@ public enum CoachRaceDistance: String, Codable, CaseIterable, Sendable {
         weeks: 10, taperWeeks: 1,
         minimum: CoachBaseline(runsPerWeek: 3, weeklyMinutes: 90, longestRunMinutes: 40),
         maximumWeeklyMinutes: 230, maximumLongRunMinutes: 85)
-    case .halfMarathon, .marathon:
-      nil
+    case .halfMarathon:
+      CoachPlanPreset(
+        weeks: 12, taperWeeks: 2,
+        minimum: CoachBaseline(runsPerWeek: 3, weeklyMinutes: 150, longestRunMinutes: 65),
+        maximumWeeklyMinutes: 320, maximumLongRunMinutes: 125)
+    case .marathon:
+      CoachPlanPreset(
+        weeks: 18, taperWeeks: 3,
+        minimum: CoachBaseline(runsPerWeek: 4, weeklyMinutes: 210, longestRunMinutes: 105),
+        maximumWeeklyMinutes: 450, maximumLongRunMinutes: 180)
     }
   }
 }
