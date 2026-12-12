@@ -89,6 +89,7 @@
 "recap.title" = "Wochenrückblick";
 "recap.planned" = "Geplante Einheiten";
 "recap.linked" = "Zugeordnete Einheiten";
+"recap.duplicateRecordings" = "Doppelte Aufzeichnungen zählen nur einmal.";
 "recap.skipped" = "Übersprungene Einheiten";
 "recap.awaiting" = "Noch ohne Laufzuordnung";
 "recap.recordedTime" = "Aufgezeichnete Bewegungszeit";

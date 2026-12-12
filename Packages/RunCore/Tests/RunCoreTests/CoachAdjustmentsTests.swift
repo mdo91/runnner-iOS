@@ -70,6 +70,37 @@ final class CoachAdjustmentsTests: XCTestCase {
     XCTAssertNil(recap.paceChangePercent)
   }
 
+  func testLateDuplicateRecordingsCountOnceWithoutDroppingEitherLink() throws {
+    let first = session(day: 1, kind: .easy)
+    let second = session(day: 2, kind: .easy)
+    let third = session(day: 3, kind: .longRun)
+    let original = run(day: 1)
+    var duplicate = original
+    duplicate.id = UUID()
+    duplicate.sourceBundle = "different.writer"
+    duplicate.start = duplicate.start.addingTimeInterval(10)
+    duplicate.end = duplicate.end.addingTimeInterval(10)
+    let different = run(day: 3)
+    var links = CoachRunLinks()
+    links.sessions[first.id] = CoachRunLink(runID: original.id, effort: 4)
+    links.sessions[second.id] = CoachRunLink(runID: duplicate.id, effort: 7)
+    links.sessions[third.id] = CoachRunLink(runID: different.id)
+    let plan = plan([first, second, third])
+    let complete = RunAnalyticsSnapshot(runs: [original, duplicate, different])
+    let saved = CoachRunMatcher.reconcile(
+      plan: plan, skipped: [], state: links, snapshot: complete, deletedRunIDs: [], now: day(4))
+    XCTAssertEqual(saved.sessions, links.sessions)
+
+    for snapshot in [complete, .init(runs: [duplicate, different])] {
+      let recap = try XCTUnwrap(CoachWeekRecap(
+        plan: plan, links: saved, skipped: [], snapshot: snapshot, now: day(4)))
+      XCTAssertEqual(recap.linkedCount, 2)
+      XCTAssertEqual(recap.duplicateLinkCount, 1)
+      XCTAssertEqual(recap.actualMovingMinutes, 60)
+      XCTAssertEqual(recap.awaitingMatchCount, 0)
+    }
+  }
+
   private func day(_ number: Int) -> Date {
     Date(timeIntervalSince1970: Double(number * 86_400))
   }

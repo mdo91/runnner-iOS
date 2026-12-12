@@ -79,10 +79,14 @@ struct CoachScreen: View {
     let plan = state.plan
     let calendar = coachCalendar(for: plan)
     let today = calendar.startOfDay(for: AppRuntime.now)
-    let links = state.reviews?.sessions ?? [:]
+    let reviews = state.reviews ?? CoachRunLinks()
+    let links = reviews.sessions
     let upcoming = plan.sessions.first { $0.date >= today && !state.skipped.contains($0.id) }
     let weeks = Set(plan.sessions.map(\.week)).sorted()
-    let week = selectedWeek ?? upcoming?.week ?? weeks.last ?? 1
+    let recap = CoachWeekRecap(
+      plan: plan, links: reviews, skipped: state.skipped, snapshot: analytics.snapshot, now: AppRuntime.now)
+    let currentWeek = recap?.week ?? 1
+    let week = selectedWeek ?? weeks.first(where: { $0 >= currentWeek }) ?? weeks.last ?? 1
 
     Section {
       LabeledContent(coachText("plan.goal"), value: coachText("distance.\(plan.request.distance.rawValue)"))
@@ -131,15 +135,12 @@ struct CoachScreen: View {
       }
     }
     if let suggestion = CoachAdjustmentEngine.propose(
-      plan: plan, links: state.reviews ?? CoachRunLinks(), skipped: state.skipped, edited: state.edited,
+      plan: plan, links: reviews, skipped: state.skipped, edited: state.edited,
       snapshot: analytics.snapshot, now: AppRuntime.now, handledEvidence: state.handledEvidence)
     {
       CoachAdjustmentSection(adjustment: suggestion, calendar: calendar)
     }
-    if let recap = CoachWeekRecap(
-      plan: plan, links: state.reviews ?? CoachRunLinks(), skipped: state.skipped,
-      snapshot: analytics.snapshot, now: AppRuntime.now)
-    {
+    if let recap {
       CoachWeekRecapSection(recap: recap)
     }
     Section {

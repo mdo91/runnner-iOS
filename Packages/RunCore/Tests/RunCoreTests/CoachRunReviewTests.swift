@@ -54,6 +54,27 @@ final class CoachRunReviewTests: XCTestCase {
       runID: copy.id, sessionID: second.id, state: linked!, snapshot: snapshot, now: day(10)))
   }
 
+  func testPersistedFootprintReservesACrossWriterCopyWhileOriginalIsMissing() throws {
+    let first = workout(day: 8)
+    let second = workout(day: 9)
+    let original = run(day: 8, hour: 10, minutes: 30)
+    var duplicate = run(day: 8, hour: 10, minutes: 30)
+    duplicate.sourceBundle = "other.HealthKit.writer"
+    let linked = reconcile([first, second], .init(runs: [original]))
+    XCTAssertEqual(linked.sessions[first.id]?.runID, original.id)
+
+    let stored = try JSONDecoder().decode(CoachRunLinks.self, from: JSONEncoder().encode(linked))
+    let partial = RunAnalyticsSnapshot(runs: [duplicate])
+    XCTAssertTrue(CoachRunMatcher.manualCandidates(
+      for: second.id, state: stored, snapshot: partial, now: day(10)).isEmpty)
+    XCTAssertNil(CoachRunMatcher.linkManually(
+      runID: duplicate.id, sessionID: second.id, state: stored, snapshot: partial, now: day(10)))
+    XCTAssertEqual(reconcile([first, second], partial, state: stored), stored)
+
+    let full = RunAnalyticsSnapshot(runs: [original, duplicate])
+    XCTAssertEqual(reconcile([first, second], full, state: stored), stored)
+  }
+
   func testLateMetricsUpdateReviewAndEmptyReadDiffersFromDeletion() throws {
     let session = workout(day: 8)
     var completed = run(day: 8, hour: 10, minutes: 32)

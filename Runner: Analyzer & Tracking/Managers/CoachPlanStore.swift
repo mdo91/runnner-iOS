@@ -153,6 +153,10 @@ enum CoachLocalError: LocalizedError {
     guard let current = state, current.plan.id == preview.state.plan.id,
       current.plan.revision == preview.baseRevision
     else { throw CoachLocalError.stale }
+    let today = coachCalendar(for: current.plan).startOfDay(for: now())
+    guard preview.before.date >= today, preview.after.map({ $0.date >= today }) ?? true else {
+      throw CoachLocalError.stale
+    }
     try save(preview.state, previous: current)
   }
 

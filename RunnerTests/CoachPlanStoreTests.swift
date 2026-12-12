@@ -119,4 +119,25 @@ import XCTest
     XCTAssertEqual(store.state?.skipped, [missed.id])
     XCTAssertThrowsError(try store.preview(adjustment))
   }
+
+  func testPreviewCannotChangeASessionAfterPlanLocalMidnight() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let session = try XCTUnwrap(created.sessions.first)
+    let calendar = coachCalendar(for: created)
+    let nextDay = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: session.date))
+    var clock = nextDay.addingTimeInterval(-1)
+    let store = CoachPlanStore(url: url, now: { clock })
+    try store.start(created)
+    let preview = try store.preview(.skip(session.id))
+
+    clock = nextDay
+    XCTAssertThrowsError(try store.apply(preview)) { error in
+      guard case CoachLocalError.stale = error else { return XCTFail("Expected a stale preview") }
+    }
+    XCTAssertEqual(store.state?.plan, created)
+    XCTAssertTrue(store.state?.skipped.isEmpty == true)
+  }
 }

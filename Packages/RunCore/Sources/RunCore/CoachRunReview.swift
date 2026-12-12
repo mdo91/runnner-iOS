@@ -13,17 +13,58 @@ public struct CoachRunLink: Codable, Equatable, Sendable {
 public struct CoachRunLinks: Codable, Equatable, Sendable {
   public var sessions: [UUID: CoachRunLink] = [:]
   public var excludedFromAutoLink: Set<UUID> = []
+  /// Minimal on-device evidence to reserve an already linked run even when the
+  /// original HealthKit record is temporarily missing from the current snapshot.
+  fileprivate var footprints: [UUID: CoachRunFootprint]?
 
   public init() {}
 
   public mutating func unlink(sessionID: UUID) {
-    sessions.removeValue(forKey: sessionID)
+    if let link = sessions.removeValue(forKey: sessionID) { discardUnclaimedFootprint(link.runID) }
     excludedFromAutoLink.insert(sessionID)
   }
 
   public mutating func recordEffort(_ effort: Int?, sessionID: UUID) {
     guard effort.map({ (1...10).contains($0) }) ?? true else { return }
     sessions[sessionID]?.effort = effort
+  }
+
+  fileprivate mutating func remember(_ run: RunData) {
+    guard footprints?[run.id] == nil else { return }
+    if footprints == nil { footprints = [:] }
+    footprints?[run.id] = CoachRunFootprint(run)
+  }
+
+  fileprivate mutating func link(_ run: RunData, sessionID: UUID) {
+    if sessions[sessionID]?.runID != run.id {
+      let prior = sessions.updateValue(CoachRunLink(runID: run.id), forKey: sessionID)
+      if let prior { discardUnclaimedFootprint(prior.runID) }
+    }
+    remember(run)
+  }
+
+  private mutating func discardUnclaimedFootprint(_ id: UUID) {
+    guard !sessions.values.contains(where: { $0.runID == id }) else { return }
+    footprints?.removeValue(forKey: id)
+    if footprints?.isEmpty == true { footprints = nil }
+  }
+}
+
+fileprivate struct CoachRunFootprint: Codable, Equatable, Sendable {
+  let start: Date
+  let end: Date
+  let duration: Double
+
+  init(_ run: RunData) {
+    start = run.start
+    end = run.end
+    duration = run.duration
+  }
+
+  func matches(_ other: Self) -> Bool {
+    abs(start.timeIntervalSince(other.start)) <= 60
+      && abs(end.timeIntervalSince(other.end)) <= 60
+      && abs(duration - other.duration) <= 60
   }
 }
 
@@ -73,6 +114,9 @@ public enum CoachRunMatcher {
     }
     let runsByDay = Dictionary(grouping: completedRuns) { calendar.startOfDay(for: $0.start) }
     let runsByID = Dictionary(uniqueKeysWithValues: completedRuns.map { ($0.id, $0) })
+    for link in result.sessions.values {
+      if let run = runsByID[link.runID] { result.remember(run) }
+    }
 
     for day in sessionsByDay.keys.sorted() {
       guard let daySessions = sessionsByDay[day], daySessions.count == 1,
@@ -84,7 +128,7 @@ public enum CoachRunMatcher {
           && isComparable($0, to: session, metrics: snapshot.metrics[$0.id])
       }
       guard candidates.count == 1, let run = candidates.first else { continue }
-      result.sessions[session.id] = CoachRunLink(runID: run.id)
+      result.link(run, sessionID: session.id)
     }
     return result
   }
@@ -102,16 +146,40 @@ public enum CoachRunMatcher {
   public static func linkManually(
     runID: UUID, sessionID: UUID, state: CoachRunLinks, snapshot: RunAnalyticsSnapshot, now: Date
   ) -> CoachRunLinks? {
-    guard manualCandidates(for: sessionID, state: state, snapshot: snapshot, now: now)
-      .contains(where: { $0.id == runID })
+    guard let run = manualCandidates(for: sessionID, state: state, snapshot: snapshot, now: now)
+      .first(where: { $0.id == runID })
     else { return nil }
     var result = state
-    if result.sessions[sessionID]?.runID != runID {
-      result.sessions[sessionID] = CoachRunLink(runID: runID)
-    }
+    result.link(run, sessionID: sessionID)
     // Retain a prior explicit unlink until the user selects another workout.
     result.excludedFromAutoLink.remove(sessionID)
     return result
+  }
+
+  /// Distinct workout recordings for a recap. Individual links stay editable;
+  /// if duplicate recordings have different coverage, prefer measured data.
+  static func distinctLinks(
+    _ links: [CoachRunLink], state: CoachRunLinks, snapshot: RunAnalyticsSnapshot
+  ) -> [CoachRunLink] {
+    let runsByID = Dictionary(uniqueKeysWithValues: snapshot.runs.map { ($0.id, $0) })
+    let ordered = links.filter { (snapshot.metrics[$0.runID]?.movingSeconds ?? 0) > 0 }
+      + links.filter { (snapshot.metrics[$0.runID]?.movingSeconds ?? 0) <= 0 }
+    var groups: [[CoachRunLink]] = []
+    for link in ordered {
+      let matches = groups.indices.filter { index in
+        groups[index].contains { representsSameRun(link.runID, $0.runID, state: state, runsByID: runsByID) }
+      }
+      guard let first = matches.first else {
+        groups.append([link])
+        continue
+      }
+      groups[first].append(link)
+      for index in matches.dropFirst().reversed() {
+        let merged = groups.remove(at: index)
+        groups[first].append(contentsOf: merged)
+      }
+    }
+    return groups.compactMap(\.first)
   }
 
   /// Only a comparable whole-run duration or distance counts. Summary imports
@@ -139,12 +207,18 @@ public enum CoachRunMatcher {
     _ run: RunData, for sessionID: UUID, state: CoachRunLinks, runsByID: [UUID: RunData]
   ) -> Bool {
     !state.sessions.contains { id, link in
-      guard id != sessionID else { return false }
-      if link.runID == run.id { return true }
-      guard let linked = runsByID[link.runID] else { return false }
-      return abs(run.start.timeIntervalSince(linked.start)) <= 60
-        && abs(run.end.timeIntervalSince(linked.end)) <= 60
-        && abs(run.duration - linked.duration) <= 60
+      id != sessionID && representsSameRun(run.id, link.runID, state: state, runsByID: runsByID)
     }
+  }
+
+  private static func representsSameRun(
+    _ first: UUID, _ second: UUID, state: CoachRunLinks, runsByID: [UUID: RunData]
+  ) -> Bool {
+    if first == second { return true }
+    func footprints(for id: UUID) -> [CoachRunFootprint] {
+      [runsByID[id].map(CoachRunFootprint.init), state.footprints?[id]].compactMap { $0 }
+    }
+    let other = footprints(for: second)
+    return footprints(for: first).contains { footprint in other.contains(where: footprint.matches) }
   }
 }

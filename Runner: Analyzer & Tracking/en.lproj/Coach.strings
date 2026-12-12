@@ -89,6 +89,7 @@
 "recap.title" = "Weekly recap";
 "recap.planned" = "Scheduled sessions";
 "recap.linked" = "Linked sessions";
+"recap.duplicateRecordings" = "Duplicate recordings count once.";
 "recap.skipped" = "Skipped sessions";
 "recap.awaiting" = "Awaiting a run match";
 "recap.recordedTime" = "Recorded moving time";

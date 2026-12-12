@@ -80,6 +80,7 @@ public struct CoachWeekRecap: Equatable, Sendable {
   public let week: Int
   public let plannedCount: Int
   public let linkedCount: Int
+  public let duplicateLinkCount: Int
   public let skippedCount: Int
   public let awaitingMatchCount: Int
   public let actualMovingMinutes: Double?
@@ -98,16 +99,18 @@ public struct CoachWeekRecap: Equatable, Sendable {
     let sessions = plan.sessions.filter { $0.week == week }
     let skippedCount = sessions.filter { skipped.contains($0.id) }.count
     let linked = sessions.filter { !skipped.contains($0.id) }.compactMap { links.sessions[$0.id] }
-    let moving = linked.compactMap { link in snapshot.metrics[link.runID]?.movingSeconds }
+    let unique = CoachRunMatcher.distinctLinks(linked, state: links, snapshot: snapshot)
+    let moving = unique.compactMap { link in snapshot.metrics[link.runID]?.movingSeconds }
       .filter { $0.isFinite && $0 > 0 }
-    let linkedIDs = Set(linked.map(\.runID))
+    let linkedIDs = Set(unique.map(\.runID))
     let latestRun = snapshot.runs.first { linkedIDs.contains($0.id) }
     let baseline = latestRun.map {
       HistoricalBaseline.make(for: $0, history: snapshot.runs, vo2: [], recovery: [], metricsByRun: snapshot.metrics)
     }
     self.week = week
     plannedCount = sessions.count
-    linkedCount = linked.count
+    linkedCount = unique.count
+    duplicateLinkCount = linked.count - unique.count
     self.skippedCount = skippedCount
     awaitingMatchCount = sessions.filter {
       $0.date <= now && !skipped.contains($0.id) && links.sessions[$0.id] == nil
