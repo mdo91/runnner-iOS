@@ -8,8 +8,8 @@ struct ContentView: View {
   @Environment(\.scenePhase) private var scenePhase
   @EnvironmentObject private var health: HealthKitManager
   @EnvironmentObject private var account: AccountManager
-  @EnvironmentObject private var analysis: AnalysisManager
   @EnvironmentObject private var historySync: HistorySyncManager
+  @EnvironmentObject private var chat: ChatModel
   @Query private var deletions: [DeletedHealthRecord]
   @Query(sort: \RecordedRun.start, order: .reverse) private var rows: [RecordedRun]
   @Query private var measurements: [HealthMeasurement]
@@ -22,28 +22,12 @@ struct ContentView: View {
     TabView(selection: $selectedTab) {
       NavigationStack {
         Group {
-          if let run = analytics.snapshot.runs.first,
-            let row = rows.first(where: { $0.id == run.id })
-          {
+          if let latest = latestWorkout {
             RunDetailScreen(
-              row: row, run: run, history: analytics.snapshot.runs, measurements: measurements,
+              row: latest.row, run: latest.run, measurements: measurements,
               units: units, latest: true)
           } else {
-            ScrollView {
-              VStack {
-                EmptyState(
-                  symbol: "figure.run",
-                  title: health.isSyncing
-                    ? "ContentView.Copy.findingYourLatestRun.text".localized : "ContentView.Copy.yourNextChapterStartsHere.text".localized,
-                  detail: health.didRequestAccess
-                    ? "ContentView.Copy.noRunningWorkoutsAreAvailableRecordARunOn.text".localized
-                    : "ContentView.Copy.connectAppleHealthToSeeYourLatestRunExplore.text".localized
-                )
-                Button("Common.Copy.connectAppleHealth.text".localized) { Task { await health.requestAccess() } }
-                  .buttonStyle(RunnerPrimaryButtonStyle()).controlSize(.large)
-                if health.isSyncing { ProgressView() }
-              }
-            }.refreshable { await health.sync() }
+            latestWithoutSavedWorkout
           }
         }.modifier(RunnerTabBarStyle()).navigationTitle("Common.Copy.latestRun.text".localized).toolbar {
           ToolbarItem(placement: .topBarTrailing) {
@@ -68,29 +52,27 @@ struct ContentView: View {
       }
         .tabItem { tabLabel("Common.Copy.activity.text", symbol: "chart.bar.xaxis", index: 2) }.tag(2)
       NavigationStack {
-        TrendsScreen(rows: rows, measurements: measurements, units: units)
+        ChatScreen(rows: rows, units: units)
           .modifier(RunnerTabBarStyle())
-      }.tabItem
-      { tabLabel("Common.Copy.trends.text", symbol: "chart.xyaxis.line", index: 3) }.tag(3)
+      }.tabItem { tabLabel("Chat.tab", symbol: "bubble.left.and.bubble.right", index: 3) }.tag(3)
 
     }.tint(RunnerStyle.accent).background(RunnerStyle.background).scrollEdgeEffectStyle(
       .hard, for: .bottom
     )
     .environmentObject(analytics)
-    .task(id: rows.map(\.payload)) { await analytics.refresh(payloads: rows.map(\.payload)) }
-    .sheet(isPresented: $settings) { SettingsScreen().presentationDragIndicator(.visible) }
-    .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await health.sync() } } }
-    .onChange(of: automaticKey, initial: true) { _, _ in
-      Task {
-        if !health.isSyncing, analytics.isCurrent(payloads: rows.map(\.payload)),
-          let row = rows.first
-        {
-          await analysis.analyze(
-            row, history: analytics.snapshot.runs, measurements: measurements, account: account,
-            context: context, automatic: true)
+    .onChange(of: selectedTab) { _, value in if value != 3 { chat.stop() } }
+    .onChange(of: scenePhase) { _, value in if value != .active { chat.stop() } }
+    .task(id: rows.map(\.payload)) {
+      #if DEBUG
+        if AppRuntime.scenario == "health-connected-cached" {
+          // Exercise the saved workout path even when the history calculation is still pending.
+          do { try await Task.sleep(for: .seconds(25)) }
+          catch { return }
         }
-      }
+      #endif
+      await analytics.refresh(payloads: rows.map(\.payload))
     }
+    .sheet(isPresented: $settings) { SettingsScreen().presentationDragIndicator(.visible) }
     .onChange(of: historyKey, initial: true) { _, _ in
       historySync.selectAccount(account.userID)
       if !health.isSyncing { Task { await historySync.sync(context: context, account: account) } }
@@ -100,6 +82,58 @@ struct ContentView: View {
     }
 
   }
+  private var latestWorkout: (row: RecordedRun, run: RunData)? {
+    if let row = rows.first, let run = analytics.snapshot.runs.first,
+      run.id == row.id, run.importedAt == row.importedAt {
+      return (row, run)
+    }
+    // The latest saved workout can render before analytics processes the full history.
+    for row in rows {
+      if let run = row.run { return (row, run) }
+    }
+    return nil
+  }
+
+  private var latestWithoutSavedWorkout: some View {
+    ScrollView {
+      VStack(spacing: 12) {
+        if !health.isHealthDataAvailable {
+          EmptyState(
+            symbol: "heart",
+            title: "Common.Copy.appleHealth.text".localized,
+            detail: "HealthKitManager.Copy.healthDataIsUnavailableOnThisDevice.text".localized)
+        } else if health.isSyncing || (health.didRequestAccess && (!health.hasFinishedInitialSync || analytics.loading)) {
+          ProgressView("ContentView.Copy.findingYourLatestRun.text".localized)
+            .tint(RunnerStyle.accent).padding(.top, 64)
+            .accessibilityIdentifier("latest.loadingHealth")
+        } else if health.didRequestAccess {
+          let syncFailed = health.status != nil
+          EmptyState(
+            symbol: "figure.run",
+            title: (syncFailed ? "ContentView.Copy.couldNotRefreshRuns.text" : "ContentView.Copy.noRunsFound.text").localized,
+            detail: (syncFailed ? "ContentView.Copy.retryHealthRefresh.text"
+              : "ContentView.Copy.noRunningWorkoutsAreAvailableRecordARunOn.text").localized)
+            .accessibilityIdentifier("latest.emptyHealth")
+          Button("ContentView.Copy.checkForRuns.text".localized) { Task { await health.sync() } }
+            .buttonStyle(RunnerSecondaryButtonStyle()).controlSize(.large)
+            .accessibilityIdentifier("latest.refreshHealth")
+        } else {
+          EmptyState(
+            symbol: "figure.run",
+            title: "ContentView.Copy.yourNextChapterStartsHere.text".localized,
+            detail: "ContentView.Copy.connectAppleHealthToSeeYourLatestRunExplore.text".localized)
+          Button("Common.Copy.connectAppleHealth.text".localized) { Task { await health.requestAccess() } }
+            .buttonStyle(RunnerPrimaryButtonStyle()).controlSize(.large)
+            .accessibilityIdentifier("latest.connectHealth")
+          if let status = health.status {
+            Text(status).font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
+              .padding(.horizontal, 24)
+          }
+        }
+      }.frame(maxWidth: .infinity)
+    }.refreshable { await health.sync() }
+  }
+
   private func tabLabel(_ key: String, symbol: String, index: Int) -> some View {
     Label {
       Text(key.localized)
@@ -112,8 +146,5 @@ struct ContentView: View {
   }
   private var historyKey: String {
     "\(account.userID ?? "")-\(health.isSyncing)-\(historySync.changeCounter)-\(historySync.changingConsent)-\(rows.map { "\($0.id)-\($0.importedAt.timeIntervalSince1970)-\($0.reportData?.hashValue ?? 0)-\($0.routeDeleted)" }.joined())-\(measurements.count)-\(deletions.count)"
-  }
-  private var automaticKey: String {
-    "\(rows.first?.id.uuidString ?? "")-\(rows.first?.importedAt.timeIntervalSince1970 ?? 0)-\(account.signedIn)-\(account.consent)-\(health.isSyncing)-\(analytics.loading)-\(analytics.revision)"
   }
 }

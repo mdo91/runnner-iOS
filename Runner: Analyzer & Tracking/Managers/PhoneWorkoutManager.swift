@@ -7,12 +7,8 @@ import WatchConnectivity
   @Published var snapshot: LiveSnapshot?
   @Published var connected = false
   @Published var message: String?
-  @Published var insight: AnalysisReport?
   private var session: HKWorkoutSession?
   private var health: HKHealthStore?
-  private var heartSamples: [TimedValue] = []
-  private var lastAIRequest = Date.distantPast
-  private var requesting = false
   var onWorkoutSaved: (() -> Void)?
   override init() {
     super.init()
@@ -71,31 +67,6 @@ import WatchConnectivity
       do { try await session.sendToRemoteWorkoutSession(data: data) } catch { connected = false }
     }
   }
-  func analyzeIfDue(account: AccountManager, history: [RunData]) async {
-    guard let live = snapshot, connected, !live.paused,
-      Date().timeIntervalSince(live.timestamp) < 20, account.signedIn, account.consent,
-      account.adultConfirmed,
-      Date().timeIntervalSince(lastAIRequest) >= 300, !requesting, live.elapsed >= 300
-    else { return }
-    lastAIRequest = Date()
-    requesting = true
-    defer { requesting = false }
-    let run = RunData(
-      id: live.id, start: live.start, end: live.timestamp, duration: live.elapsed,
-      distanceMeters: live.distance, activeEnergyKcal: live.energy, source: "Runner Watch",
-      heartRate: heartSamples, pauses: live.pauses)
-    do {
-      let report = try await APIClient.analyze(
-        AnalysisRequest(run: run, history: history), live: true)
-      guard snapshot?.id == live.id, connected, account.consent, let expiry = report.expiresAt,
-        expiry > Date(), snapshot?.paused == false
-      else { return }
-      insight = report
-      send(
-        WorkoutMessage(
-          kind: "insight", snapshot: live, insight: report.explanation.summary, expiresAt: expiry))
-    } catch { message = "Live AI is unavailable. Watch measurements and local cues continue." }
-  }
 }
 extension PhoneWorkoutManager: HKWorkoutSessionDelegate {
   nonisolated func workoutSession(
@@ -106,8 +77,6 @@ extension PhoneWorkoutManager: HKWorkoutSessionDelegate {
       if toState == .ended {
         self.connected = false
         self.snapshot = nil
-        self.insight = nil
-        self.heartSamples = []
         self.onWorkoutSaved?()
       }
       if toState == .paused { self.snapshot?.paused = true }
@@ -137,11 +106,6 @@ extension PhoneWorkoutManager: HKWorkoutSessionDelegate {
         guard let packet = try? JSONDecoder().decode(WorkoutMessage.self, from: data),
           packet.kind == "snapshot", let live = packet.snapshot
         else { continue }
-        if self.snapshot?.id != live.id {
-          self.heartSamples = []
-          self.insight = nil
-          self.lastAIRequest = .distantPast
-        }
         if let existing = self.snapshot, existing.id == live.id,
           live.timestamp <= existing.timestamp
         {
@@ -149,9 +113,6 @@ extension PhoneWorkoutManager: HKWorkoutSessionDelegate {
         }
         self.snapshot = live
         self.connected = true
-        if !live.paused, let hr = live.heartRate {
-          self.heartSamples.append(TimedValue(start: live.timestamp, value: hr))
-        }
       }
     }
   }

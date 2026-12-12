@@ -3,8 +3,6 @@ import SwiftUI
 
 struct LiveScreen: View {
   @EnvironmentObject private var live: PhoneWorkoutManager
-  @EnvironmentObject private var account: AccountManager
-  var history: [RunData]
   var units: UnitSystem
   var body: some View {
     ScrollView {
@@ -41,19 +39,6 @@ struct LiveScreen: View {
                   pace: snapshot.distance > 100 ? snapshot.elapsed / snapshot.distance * 1000 : nil)
               {
                 Surface { Text(cue).font(.headline) }
-              }
-              if let report = live.insight, let expiry = report.expiresAt, expiry > timeline.date,
-                fresh, !snapshot.paused
-              {
-                Surface {
-                  VStack(alignment: .leading, spacing: 8) {
-                    Text("Coach note").font(.headline)
-                    Text(report.explanation.summary)
-                    Text(
-                      "AI · updated \(report.generatedAt.formatted(date:.omitted,time:.shortened))"
-                    ).font(.caption).foregroundStyle(RunnerStyle.muted)
-                  }
-                }
               }
               Button(snapshot.paused ? "Resume run" : "Pause run") { live.pauseOrResume() }
                 .buttonStyle(RunnerPrimaryButtonStyle()).controlSize(.large).disabled(!fresh)

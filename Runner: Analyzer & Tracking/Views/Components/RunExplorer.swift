@@ -23,7 +23,7 @@ struct RunExplorer: View {
           {
             NavigationLink {
               RunDetailScreen(
-                row: row, run: run, history: analytics.snapshot.runs, measurements: measurements,
+                row: row, run: run, measurements: measurements,
                 units: units)
             } label: {
               RunListRow(run: run, units: units)

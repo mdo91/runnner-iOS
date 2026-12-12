@@ -18,14 +18,17 @@ import SwiftData
     payload = try JSONEncoder().encode(run)
   }
   func update(_ incoming: RunData) throws {
-    if let old = run, !RunRevision.hasSameAnalysisData(old, incoming) {
-      reportData = nil
-      reportInputHash = nil
-      lastAnalysisAttempt = nil
+    var updated = incoming
+    if let old = run {
+      updated.firstImportedAt = old.firstImportedAt
+      if updated.firstImportedAt == nil, old.importedAt != incoming.importedAt {
+        updated.firstImportedAt = old.importedAt
+      }
     }
-    payload = try JSONEncoder().encode(incoming)
-    start = incoming.start
-    importedAt = incoming.importedAt
+    // Saved reports describe the measurements available when they were generated.
+    payload = try JSONEncoder().encode(updated)
+    start = updated.start
+    importedAt = updated.importedAt
   }
   var run: RunData? { try? JSONDecoder().decode(RunData.self, from: payload) }
   var report: AnalysisReport? {

@@ -84,10 +84,10 @@ struct HistoryScreen: View {
           if let row = rows.first(where: { $0.id == run.id }) {
             NavigationLink {
               RunDetailScreen(
-                row: row, run: run, history: analytics.snapshot.runs, measurements: measurements,
+                row: row, run: run, measurements: measurements,
                 units: units)
             } label: {
-              RunListRow(run: run, units: units)
+              RunListRow(run: run, units: units, showsCadence: true)
             }.buttonStyle(.plain).accessibilityIdentifier("history.run.\(run.id.uuidString)")
           }
         }

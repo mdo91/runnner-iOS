@@ -1,12 +1,12 @@
 # Runner
 
-A native iOS 26.0+ and watchOS 11.5+ running app. Latest Run shows recorded metrics, linked charts, splits, routes, and performance assessment. History provides filters, sorting, and local route density. Activity includes volume charts, a training calendar, recurring goals, and period comparisons. Trends includes comparable runs, dated Health measurements, estimated best efforts, intensity, and observed training load. Live mirrors workouts recorded by Runner on Apple Watch.
+A native iOS 26.0+ and watchOS 11.5+ running app. Latest Run shows recorded metrics, linked charts, splits, routes, and performance assessment. History provides filters, sorting, and local route density. Activity includes volume charts, a training calendar, recurring goals, and period comparisons. Chat provides optional running coaching. Live mirrors workouts recorded by Runner on Apple Watch.
 
 Open **The Runner.xcodeproj** and select the shared **The Runner** scheme. The bundle ID and App Store SKU remain `com.run.mdo.analyze.track`; the Watch companion is `com.run.mdo.analyze.track.watchkitapp`. The existing icon is preserved.
 
 ## Build and test
 
-Use Xcode 26 or newer with iOS and watchOS platform support installed. Validation uses installed Xcode 27 and iOS 26 simulators. The iOS scheme embeds the Watch app, so its asset compilation also needs the matching Watch platform/runtime.
+Use Xcode 27 or newer with iOS and watchOS platform support installed. The iOS deployment target remains 26.0; Apple-recorded workout zone APIs are guarded for iOS 27 and newer. Validation uses installed Xcode 27 and iOS 26 simulators. The iOS scheme embeds the Watch app, so its asset compilation also needs the matching Watch platform/runtime.
 
 ```sh
 scripts/test-ui.sh
@@ -18,11 +18,27 @@ If command-line tools are selected globally, prefix commands with `DEVELOPER_DIR
 
 `RunCore` contains deterministic calculations, wire contracts, route filtering, density, and comparable-history rules. Its tests also run in the RunnerTests target. Debug builds launched with `--runner-fixtures` use a temporary in-memory store of clearly named synthetic Watch workouts, never the user's Health store. This switch is excluded from Release builds.
 
+## Runner AI chat
+
+The Chat tab connects to the separate Runner Chat backend and OpenAI GPT-6.2 Sol. Sign in with Apple once: Firebase restores the session across launches and silently refreshes credentials. Restoration has its own UI state. Confirmed invalid/revoked sessions or explicit logout require reconnecting; temporary network, App Check, quota and provider failures do not log the user out.
+
+First use requires an adult runner profile with native wheels: age 18–120, height 100–250 cm or feet/inches, and weight 30–300 kg or pounds. Gender is optional, self-reported in the profile editor, and never inferred from Apple Health. Profile and separate OpenAI sharing consent are account-scoped and editable in Settings. The richer profile/workout disclosure uses consent version `openai-chat-2026-11-26`; saved measurements survive the consent update. Unit switches preserve canonical cm/kg values. A server topic gate restricts chat to running, training, pacing, races, gear, running-specific fueling and recovery. General coaching works without recorded workouts.
+
+The app stores conversations, drafts and profile locally. After consent, requests include typed messages, bounded relevant history, age/height/weight and optional self-reported gender, plus a numerical summary of the attached run when one is available. Structured inputs omit raw Health samples, route coordinates, device-owner source names and account identifiers. General running coaching remains available without a recorded run. Legacy demo chats remain labeled and read-only. Stop/retry, identity changes and deletion invalidate late replies. Limits remain five started answers/day and sixty/calendar month per user, with idempotent retry receipts and a shared spending budget.
+
+New chats attach the last imported run by default. Choose a past workout from the chat toolbar or summary card to start a new conversation with that run; previous conversations keep their own workout context and saved drafts. Reported heart-rate zones stay visible in the summary without expanding the details, including time in each zone, BPM ranges and measurement coverage when available.
+
+The attached running card retains distance, moving time and average pace, adds a measured pace graph, and expands to show available workout details: elapsed time, active/total energy, elevation gain, average/maximum heart rate, average power, cadence, recorded effort, and per-kilometer or per-mile splits. On iOS 27 and newer it imports the heart-rate zones saved with each HealthKit workout, including original bounds, durations and whether the configuration was automatic, set in Health, or supplied by the recording app. Recorded Apple groups take priority even when Runner zones are unset and retain all three to nine zones. A separately labeled calculation using Runner boundaries remains the fallback when a recorded group is unavailable. Current zone preferences never replace historical workout boundaries. Recorded post-workout readings from the first two minutes are not an invented recovery score. Missing measurements remain unavailable rather than becoming zero or estimated values.
+
+The workout attachment is a bounded derived summary, not a complete Health record. Pace points, splits and post-workout readings use compact tuple arrays; long runs can omit intermediate points or splits, retaining the original split count. The iOS request builder shares a 7,000-byte ceiling across preflight, generation and live transport, pruning oldest history before further sampling the attachment. The backend bounds request plus policy overhead to 10,000 conservative input tokens. Older consent clients remain supported only with the legacy profile/workout shape; richer attachments and gender require the new consent. These November 26 changes are local implementation work and are not evidence of a production rollout.
+
+The separate cloud project runner-chat-mdo91 is in europe-west1 and verifies the existing runner-mdo-production Firebase identity/App Check tokens. ServiceConfig.plist has independent account/history and chat URLs. See [chat deployment and validation](docs/runner-chat-deployment.md) for runtime state, credential rotation and acceptance evidence. Deterministic fixtures never use production services.
+
 ## Visual theme
 
 Runner uses a dark interface with sporty yellow (`#D7FF00`) highlights, charcoal cards, and condensed metric values. Metric grids adapt to two columns on compact screens, four when their container is at least 720 points wide, and one at accessibility text sizes. Analytics sections use two columns from 840 points of available content width, including iPad split-view reflow. Yellow primary buttons have black labels; warnings and destructive actions retain their semantic colors.
 
-Latest and historical runs share a compact summary with independent metric tiles. Activity and Trends group related analytics into dashboards, and History places its run journal before the density map. The iOS icon and photo sticker use a yellow runner on black; Watch styling remains unchanged. Measurements, unit preferences, missing-data handling, routes, and photo-export typography remain the same.
+Latest and historical runs share a compact summary with independent metric tiles. Activity groups calendar, goals, and period comparisons, and History places its run journal before the density map. The iOS icon and photo sticker use a yellow runner on black; Watch styling remains unchanged. Measurements, unit preferences, missing-data handling, routes, and photo-export typography remain the same.
 
 The visual hierarchy references [Nike Run Club](https://www.nike.com/nrc-app) and [Strava’s Training Log](https://support.strava.com/en-us/articles/15402077-training-log). Contrast, scalable typography, and accessible controls follow [Apple’s accessibility guidance](https://developer.apple.com/documentation/accessibility/testing-system-accessibility-features-in-your-app).
 
@@ -48,7 +64,7 @@ If Photos access is denied, **Share Instead** keeps the current composition avai
 
 The Activity tab defaults to **Current month** with the number of completed runs and daily bars. Switch between **Runs**, **Distance**, **Moving Time**, and **Elevation Gain**, or select **3 Months**, **6 Months**, or **Year** for monthly bars. Multi-month ranges include the current month plus the previous two or five months; Year starts at the beginning of the current calendar year. Custom dates use daily buckets through 31 days, weekly through 180 days, and monthly thereafter. Totals stop at the present time, empty buckets remain visible, and selecting a bucket reveals totals and matching runs. Distance and elevation honor unit preferences, with metric as the default. The monthly calendar provides intensity and day-to-run navigation.
 
-Below the graph, goals show progress and active-day consistency. Two compact comparison groups retain Current month, Last month, Current week, and Last week totals for runs, measured distance, moving time, and distance-weighted average pace. Improvements compare the same elapsed calendar-day/time portion of the previous month/week. If the previous month is shorter, both comparison windows are capped at that month's length. Comparison dates are displayed explicitly; decreases and unchanged values are shown as well as increases. These volume and pace changes are descriptive, not the comparable-effort fitness assessment on Trends.
+Below the graph, goals show progress and active-day consistency. Two compact comparison groups retain Current month, Last month, Current week, and Last week totals for runs, measured distance, moving time, and distance-weighted average pace. Improvements compare the same elapsed calendar-day/time portion of the previous month/week. If the previous month is shorter, both comparison windows are capped at that month's length. Comparison dates are displayed explicitly; decreases and unchanged values are shown as well as increases. These comparisons describe changes in training volume and pace.
 
 Periods use the device calendar and time zone, with runs assigned by workout start date. Missing distance is never fabricated: available totals are labeled as partial when necessary, and distance/pace comparisons are withheld when their inputs are incomplete. Imported history may itself be incomplete if Health access or synchronization is limited.
 
@@ -56,33 +72,23 @@ Periods use the device calendar and time zone, with runs assigned by workout sta
 
 HealthKit runs from any source are imported with source attribution, including Apple's Workout app. The newest run loads first; anchored queries backfill 40 changes per page, reconcile deletion, and persist checkpoints only after successful processing. Route anchors and recent-workout refresh handle delayed route/sample arrival. A Health authorization sheet completing is never treated as proof of read access.
 
-SwiftData stores runs and analysis locally under `ApplicationSupport/RunnerHealth`, excluded from device backups and protected until first unlock after restart. Missing measurements remain unavailable rather than becoming zero. Raw HealthKit samples are not uploaded. Precise GPS routes stay on-device unless the user separately enables route sync; routes are never sent to Gemini.
+SwiftData stores runs and analysis locally under `ApplicationSupport/RunnerHealth`, excluded from device backups and protected until first unlock after restart. Missing measurements remain unavailable rather than becoming zero. Raw HealthKit samples are not uploaded. Precise GPS routes stay on-device unless the user separately enables route sync.
 
-Runner Watch owns HealthKit workout sessions and builders, records GPS when permitted, and can pause/resume/end/save independently of the phone. Session mirroring provides live measurements and optional AI notes when connected. Apple Workout sessions are imported after completion; they are not mirrored live by Runner. Targets and optional haptics work locally offline. Without user-configured targets, Runner does not invent heart-rate zones.
+Runner Watch owns HealthKit workout sessions and builders, records GPS when permitted, and can pause/resume/end/save independently of the phone. Session mirroring provides live measurements when connected. Apple Workout sessions are imported after completion; they are not mirrored live by Runner. Targets and optional haptics work locally offline. Without user-configured targets, Runner does not invent heart-rate zones.
 
-## AI and privacy
+## Cloud account and privacy
 
-AI requires Sign in with Apple, adult confirmation, and explicit versioned sharing consent in Settings. After consent, the latest run and newly completed runs are analyzed automatically. Older runs require an explicit request. Numerical summaries, splits, quality flags, and a compact baseline go to the Firebase-protected Runner service and then Gemini; precise routes, names, email addresses, and raw HealthKit samples do not.
+OpenAI running chat uses Sign in with Apple, an adult runner profile, and explicit sharing consent. Measured statistics and photo editing work directly on the phone. Settings provides unit preferences, data clearing, sign-out, and account deletion after Apple reauthentication.
 
-The app's `GoogleService-Info.plist` is public Firebase configuration, not a Gemini secret. Its key is restricted to Runner's bundle ID and Firebase authentication/attestation services. `ServiceConfig.plist` selects the HTTPS production endpoint. Private Apple/Gemini keys live in Runner Secret Manager, never in these repositories. App Attest is enforced by the API, so the simulator cannot establish a production AI session.
+The iOS Firebase configuration supports authentication and App Check. The app contacts the account and history service and the separate OpenAI Chat API over HTTPS. Provider credentials are kept on the server.
 
-Measured stats stay available when offline, out of quota, or when AI validation fails. Reports include evidence and missing-data explanations. Fitness trends are not diagnoses; VO₂ max and heart-rate recovery are shown only when recorded, with dates. Pace/heart-rate comparisons need at least five comparable prior runs.
-
-Settings supports metric/imperial units, local Health cache clearing, sign-out, and cloud account deletion after Apple reauthentication. Deleting the cloud account does not erase Apple Health workouts.
-
-## Private cloud history and dashboard
+## Private cloud history
 
 In Settings, sign in with Apple and enable **Sync running history** to consent to durable storage of all imported runs, measured metrics, splits, chart aggregates, dated VO₂ max/recovery measurements, and saved AI reports in the Runner Firestore database. **Also sync precise GPS routes** is a separate opt-in. Disabling GPS sharing removes uploaded coordinates across the account. Offline withdrawals are persisted and retried when the phone reconnects. Disabling history pauses uploads and removes routes; numerical history remains until **Delete uploaded history** or **Delete cloud account**.
 
 Each phone must opt in under the same Runner Apple identity. Runner uploads only Health records available on that phone; it cannot remotely query all Apple devices or recover Health records that have not synced to the phone. HealthKit read completion does not establish read access. Workout and measurement anchors propagate explicit deletions; empty reads do not imply deletion. Workout and deleted-route tombstones prevent older phones from restoring removed data. Per-user local checkpoints and server hashes deduplicate uploads; privacy revisions reject stale in-flight GPS uploads and invalidate checkpoints after cloud history is cleared.
 
-The dashboard is at https://runner-api-lradqed2xa-ew.a.run.app/dashboard. Request a code in the browser, then open **Settings → Cloud history → Connect dashboard** in Runner. Enter the code, review the requesting browser, and explicitly approve access to your uploaded history. Apple identity and App Check are verified on the phone; no Apple password or Health authorization is entered in the dashboard. Browser sessions are read-only, use secure HttpOnly cookies, last at most 12 hours, and expire after 30 minutes without API activity. Sign out from shared computers.
-
-The iOS connection flow separates validated codes and dated browser requests, authenticated transport (`DashboardLinkService`), and presentation state (`DashboardConnectionModel`). It accepts formatted hexadecimal codes, checks expiry again before approval, and invalidates reviews when the code or account changes or the sheet closes. Tests inject a service and clock to cover delayed responses, expiry, retries, and duplicate approval attempts without granting a real browser access.
-
 Cloud checkpoint digests use `payloadDigest`, with `originalName: "hash"` for an in-place migration. The previous property name collided with Core Data's numeric `hash` accessor and could crash when saved checkpoints were fetched. Storage regressions cover reopening saved checkpoints and migrating an old populated store while preserving workouts, Health anchors, measurements, and deletion records. Updating does not require clearing local data.
-
-The dashboard shows Latest Run, History, Trends, numerical tables, dated endurance measurements, saved AI assessments, and separately consented route maps. Chart aggregates retain gaps and pauses; numerical metrics use the same RunCore calculations as iOS. Maps render in the browser without transmitting coordinates to an external map provider. Historical density counts one traversal per run per approximate 100-meter cell. GPS paths are simplified to bounded representations; this is a performance dashboard, not a raw HealthKit backup.
 
 ## Release validation
 
@@ -90,7 +96,7 @@ Automated checks cover measurements, units, overlapping pauses, sparse heart-rat
 
 Before public distribution, validate on a signed physical iPhone/Watch pair:
 
-- Apple sign-in, explicit consent, App Attest, complete-run analysis, quota and offline fallback, and account deletion/revocation.
+- Apple sign-in, Chat consent, App Attest, live Chat, quota and offline fallback, and account deletion/revocation.
 - Start/pause/resume/end/save outdoors with GPS and indoors without it; deny route/Health read access and verify unavailable states.
 - Disconnect the iPhone during recording, continue local cues, reconnect, and confirm one Health workout and one imported run.
 - Terminate/recover the Watch app during a workout and check retained metrics, pauses, and route gaps.
@@ -99,7 +105,7 @@ Before public distribution, validate on a signed physical iPhone/Watch pair:
 
 Xcode Cloud's **Runner main CI** workflow triggers on `main` with required archive and test actions for The Runner scheme, which includes the Watch companion. Both actions passed for the initial implementation on October 3, 2026. The original local RunCore and iOS 18.5 simulator suites each passed 11 tests; fixture UI checks covered normal and accessibility text sizes. Cloud archives and simulator tests do not establish physical Watch recording or connectivity behavior. The physical-device checklist above remains a release gate. This work does not submit the app for App Store review.
 
-History sync validation: 16 RunCore tests and 17 iOS 18.5 simulator tests passed, including migration from the previous saved-workout schema using the actual storage models. The Swift history payload passed the backend contract; database persistence and GPS withdrawal also passed a disposable real-Firestore smoke test. Chrome checks covered graphs, tables, routes, units, and phone-width layout. Real Health uploads, native Apple authentication/App Attest, and Watch recording still require the physical-device checklist.
+History sync validation: 16 RunCore tests and 17 iOS 18.5 simulator tests passed, including migration from the previous saved-workout schema using the actual storage models. The Swift history payload passed the backend contract; database persistence and GPS withdrawal also passed a disposable real-Firestore smoke test. Real Health uploads, native Apple authentication/App Attest, and Watch recording still require the physical-device checklist.
 
 ## iOS 26 UI and simulator automation
 

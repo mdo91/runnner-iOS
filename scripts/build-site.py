@@ -23,7 +23,7 @@ for lang,c in copy.items():
         text=f'<div><span class="step">0{index}</span><h2>{esc(story["title"])}</h2><p>{esc(story["body"])}</p><ul>'+''.join('<li>'+esc(x)+'</li>' for x in story['points'])+'</ul></div>'
         image=f'<img src="{assets}{story["image"]}.png" alt="{esc(story["alt"])}" width="1254" height="1254" loading="lazy">'
         body+=f'<section class="story {"reverse" if index%2==0 else ""}">{text+image if index%2 else image+text}</section>'
-    shots=[site/'assets'/f'{lang}-{name}.png' for name in ['01-overview','06-trends','08-video']]
+    shots=[site/'assets'/f'{lang}-{name}.png' for name in ['01-overview','08-video']]
     if all(p.exists() for p in shots):
         body+='<section><p class="eyebrow">'+esc(c['screenshots'])+'</p><div class="screens">'+''.join(f'<img src="{assets}{p.name}" alt="{esc(c["screenshotAlt"])}" loading="lazy">' for p in shots)+'</div><p class="footnote">'+esc(c['sampleNote'])+'</p></section>'
     body+=f'<section class="privacy-band"><div><p class="eyebrow">{esc(c["privacyEyebrow"])}</p><h2>{esc(c["privacyHeadline"])}</h2><p>{esc(c["privacyIntro"])}</p><a href="privacy/">{esc(c["privacyTitle"])} ↗</a></div><img src="{assets}privacy.png" alt="" width="1254" height="1254" loading="lazy"></section><p class="footnote">{esc(c["disclaimer"])}</p>'

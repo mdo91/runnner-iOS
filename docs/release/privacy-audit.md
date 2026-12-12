@@ -1,5 +1,7 @@
 # Runner release privacy evidence
 
+On November 26, 2026, Runner retired Gemini report generation and the browser dashboard. The observations below document historical flows. For current disclosures, see the bilingual policy in [website-copy.json](website-copy.json). OpenAI Chat, Apple authentication, and optional cloud history and route sync continue under their existing controls.
+
 Reviewed November 8, 2026. This is an implementation/disclosure audit, not a claim that all provider processing is controlled by Runner. The initial audit was read-only. Subsequent release configuration and verification are recorded below; no credential values or user logs were printed.
 
 ## Result and proposed App Store mapping
@@ -72,3 +74,24 @@ This confirms the diagnostic-disclosure finding. It does **not** by itself estab
 
 - A live synthetic-only provider smoke test returned a valid German summary, insight, and next-run text using the configured Gemini model. No real workout or account data was sent.
 - Project-level logging sinks are the standard `_Required` and `_Default` sinks only. Organization-level sinks remain outside this evidence.
+
+## OpenAI chat update — 2026-11-25
+
+The dedicated running chat uses a separate Cloud Run/Firestore project, runner-chat-mdo91, while Firebase Apple identity and App Check stay in runner-mdo-production. The November 25 baseline retained the existing Gemini reports; report generation was retired on November 26 as recorded above. History and GPS synchronization remain separate opt-ins.
+
+The profile (age, height, weight), messages, recent conversation and optional numerical run summary in the November 25 baseline are sent only after versioned OpenAI consent. No structured route, raw HealthKit sample or account identifier is included in the OpenAI payload; user-entered text may contain personal information. Profile values and user text therefore add **Other User Content, linked / App Functionality / no tracking** to the privacy manifest and release questionnaire mapping. Health/Fitness and User ID declarations still apply where relevant. The manifest is disclosure source, not a substitute for App Store Connect answers.
+
+The OpenAI Personal organization was inspected: model feedback, evaluation/fine-tuning and API input/output sharing were all Disabled. Requests use store:false. Provider abuse-monitoring retention remains separate; no zero-retention promise is made. Cached generated text has24-hour TTL; minimal hashed quota/security records have35-day TTL. TTL cleanup is asynchronous. An authenticated deletion endpoint clears cached generated text and advances a deletion epoch while retaining minimal anti-abuse guards. Consent withdrawal/local clearing queues cleanup if offline; account deletion requires server cleanup before deleting identity.
+
+The English/German website policy source and generated local privacy pages now describe both providers, persistent Apple sessions, profile sharing and cleanup. The App Store metadata source is updated but has not been published or submitted. Physical-device authentication/App Attest and the final distribution archive privacy report remain release checks. Resource and rotation details are in [Runner chat deployment](../runner-chat-deployment.md).
+
+
+## Richer workout attachment and optional gender — 2026-11-26
+
+This is a local implementation/disclosure update, not a production deployment, website publication or new physical-device acceptance result. The updated profile adds optional self-reported gender and preserves existing age/height/weight measurements. Gender is not read from Health or inferred from a name, account or other profile value. The expanded disclosure uses `openai-chat-2026-11-26`; existing users must review it before the updated app sends richer attachments or gender. The backend permits older consent only for the previous profile/workout field set.
+
+After consent, a recorded run's chat attachment can include available timing, distance, pace, energy, elevation, heart rate, running power/cadence, recorded effort, per-unit splits, simplified pace points, configured zone time and recorded post-workout heart-rate readings within two minutes of workout end. These are recorded values or deterministic derived summaries; unavailable values are not fabricated. Zone summaries prefer the boundaries and durations saved with the HealthKit workout, with their configuration source. When a recorded group is unavailable, an explicitly labeled calculation may use Runner's configured boundaries; current settings do not reinterpret recorded historical groups. Post-workout readings are not represented as a newly measured recovery score. Health source names may contain device-owner names, so the chat summary shares only the generic Apple Health origin when known.
+
+Compact tuple arrays and bounded representative sampling limit the attachment. Intermediate points and splits can be omitted; `totalSplitCount` preserves the full split count and chart segments retain gaps. No route coordinates, raw HealthKit samples or account identifiers are added to the structured OpenAI payload. The shared iOS encoded-request ceiling is 7,000 bytes; the backend ceiling is 10,000 conservative input tokens including policy/envelope overhead. This changes neither five/day and sixty/month answer limits nor the separate history and GPS synchronization opt-ins. Gemini report generation remains retired.
+
+English/German policy source and generated local privacy pages disclose optional gender, the numerical attachment categories and sampling. Provider retention, logging and API-organization sharing statements above remain their separately dated evidence; this update did not re-inspect live settings. Recheck the final distribution privacy report and App Store Connect answers against the expanded profile/workout fields before release.

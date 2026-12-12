@@ -24,8 +24,7 @@ for SPEC in \
   if [[ "$LABEL" == Runner-Cloud-* ]]; then
     TESTS=(
       -only-testing:RunnerUITests/RunnerUITests/testCalendarAndHistoryFilters
-      -only-testing:RunnerUITests/RunnerUITests/testDashboardApprovalRetry
-      -only-testing:RunnerUITests/RunnerUITests/testZonesAndCompleteVersusIncompleteLoad
+      -only-testing:RunnerUITests/RunnerUITests/testHeartRateZoneSettings
       -only-testing:RunnerUITests/RunnerUITests/testAppOwnedScreenAccessibility
     )
   else
@@ -34,7 +33,7 @@ for SPEC in \
       -only-testing:RunnerUITests/RunnerUITests/testOnboardingGermanAndLargeText
       -only-testing:RunnerUITests/RunnerUITests/testAccessibilityAudit
       -only-testing:RunnerUITests/RunnerUITests/testNavigationAndActivityCheckpointRegression
-      -only-testing:RunnerUITests/RunnerUITests/testBestEffortExclusionAndRepeatedRouteNavigation
+      -only-testing:RunnerUITests/RunnerUITests/testRepeatedRouteNavigation
       -only-testing:RunnerUITests/RunnerUITests/testGoalsCreateEditPersistAndDelete
     )
   fi

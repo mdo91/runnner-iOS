@@ -191,18 +191,14 @@ public struct WorkoutMessage: Codable, Sendable {
   public var snapshot: LiveSnapshot?
   public var targets: CoachingTargets?
   public var command: String?
-  public var insight: String?
-  public var expiresAt: Date?
   public init(
     kind: String, snapshot: LiveSnapshot? = nil, targets: CoachingTargets? = nil,
-    command: String? = nil, insight: String? = nil, expiresAt: Date? = nil
+    command: String? = nil
   ) {
     self.kind = kind
     self.snapshot = snapshot
     self.targets = targets
     self.command = command
-    self.insight = insight
-    self.expiresAt = expiresAt
   }
 }
 

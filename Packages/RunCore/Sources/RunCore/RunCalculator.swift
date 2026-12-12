@@ -81,10 +81,11 @@ public enum RunCalculator {
     return MeasuredMetrics(
       distanceMeters: distance, elapsedSeconds: elapsed, movingSeconds: moving,
       averagePaceSecondsPerKm: distance.flatMap { $0 > 0 && moving > 0 ? moving / $0 * 1000 : nil },
-      averageHeartRate: hr.average,
-      maxHeartRate: hr.max,
+      averageHeartRate: run.recordedAverageHeartRate.flatMap { $0.isFinite && (25...250).contains($0) ? $0 : nil } ?? hr.average,
+      maxHeartRate: run.recordedMaxHeartRate.flatMap { $0.isFinite && (25...250).contains($0) ? $0 : nil } ?? hr.max,
       activeEnergyKcal: run.activeEnergyKcal.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
-      elevationGainMeters: validAltitudePairs > 0 ? gain : nil,
+      elevationGainMeters: run.recordedElevationGainMeters.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+        ?? (validAltitudePairs > 0 ? gain : nil),
       pacingCoefficientOfVariation: cv, heartRateCoverage: hr.coverage)
   }
   public static func splits(_ run: RunData, length: Double = 1000) -> [Split] {

@@ -251,11 +251,29 @@ struct SectionTitle: View {
   }
 }
 
+enum CadenceDisplay {
+  static var title: String { "Common.Copy.averageCadence.text".localized }
+  static var unavailable: String { "Common.Copy.cadenceUnavailable.text".localized }
+
+  static func value(_ cadence: Double?) -> String? {
+    guard let cadence, cadence.isFinite, cadence > 0, cadence <= 400 else { return nil }
+    return "Common.Format.stepsPerMinute.text".localized(Int(cadence.rounded()).formatted(.number))
+  }
+}
+
+enum WorkoutCaloriesDisplay {
+  static func value(_ kilocalories: Double?) -> String? {
+    guard let kilocalories, kilocalories.isFinite, kilocalories >= 0 else { return nil }
+    return kilocalories.formatted(.number.precision(.fractionLength(0...2)))
+  }
+}
+
 struct RunListRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @EnvironmentObject private var analytics: AnalyticsStore
   var run: RunData
   var units: UnitSystem
+  var showsCadence = false
   var body: some View {
     let m = analytics.snapshot.metrics[run.id] ?? RunCalculator.metrics(run)
     Surface {
@@ -270,6 +288,12 @@ struct RunListRow: View {
             "\(UnitSystem.duration(m.movingSeconds)) · \(units.pace(m.averagePaceSecondsPerKm)) /\(units.distanceUnit)"
           )
           .font(.subheadline).foregroundStyle(RunnerStyle.muted)
+          if showsCadence {
+            let value = CadenceDisplay.value(WorkoutSummaryMetrics.averageCadence(run))
+            Text(value.map { "\(CadenceDisplay.title) · \($0)" } ?? CadenceDisplay.unavailable)
+              .font(.caption).foregroundStyle(RunnerStyle.muted)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
         if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
         VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
