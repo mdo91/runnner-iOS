@@ -40,7 +40,11 @@ import XCTest
   private func turnOn(_ element: XCUIElement, in app: XCUIApplication) {
     reveal(element, in: app)
     // A SwiftUI toggle's accessible frame can include its label. Tap the switch itself.
-    element.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+    let native = element.switches.firstMatch
+    if native.exists && native.isHittable { native.tap() }
+    if element.value as? String != "1" {
+      element.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
+    }
     XCTAssertEqual(element.value as? String, "1", app.debugDescription)
   }
 
