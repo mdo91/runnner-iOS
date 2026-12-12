@@ -82,6 +82,21 @@ final class CoachPlanEngineTests: XCTestCase {
     }
   }
 
+  func testBaselineDeduplicatesWorkoutsWithAnotherRecordingBetweenTheirStartTimes() {
+    let now = calendar.date(byAdding: .hour, value: 20, to: startDate)!
+    let runs = [
+      workout(daysAgo: 0, minutes: 30), workout(daysAgo: 2, minutes: 25),
+      workout(daysAgo: 7, minutes: 30), workout(daysAgo: 7, minutes: 5, offset: 15),
+      workout(daysAgo: 9, minutes: 10),
+      workout(daysAgo: 14, minutes: 35), workout(daysAgo: 17, minutes: 25),
+    ]
+    let duplicate = workout(daysAgo: 7, minutes: 30, offset: 30)
+    let expected = CoachBaseline(runsPerWeek: 2, weeklyMinutes: 50, longestRunMinutes: 35)
+
+    XCTAssertEqual(CoachPlanEngine.suggestBaseline(from: runs, now: now, calendar: calendar), expected)
+    XCTAssertEqual(CoachPlanEngine.suggestBaseline(from: runs + [duplicate], now: now, calendar: calendar), expected)
+  }
+
   func testBaselineRequiresThreeRecentBucketsAndIgnoresNoiseAndDuplicateWorkouts() {
     let now = calendar.date(byAdding: .hour, value: 20, to: startDate)!
     let valid = [
@@ -128,9 +143,10 @@ final class CoachPlanEngineTests: XCTestCase {
       longRunWeekday: 7, baseline: baseline)
   }
 
-  private func workout(daysAgo: Int, minutes: Int) -> RunData {
+  private func workout(daysAgo: Int, minutes: Int, offset: TimeInterval = 0) -> RunData {
     let day = calendar.date(byAdding: .day, value: -daysAgo, to: startDate)!
     let start = calendar.date(byAdding: .hour, value: 10, to: day)!
+      .addingTimeInterval(offset)
     let duration = Double(minutes * 60)
     return RunData(
       start: start, end: start.addingTimeInterval(duration), duration: duration, distanceMeters: nil,
