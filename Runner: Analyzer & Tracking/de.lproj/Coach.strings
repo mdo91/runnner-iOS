@@ -67,3 +67,21 @@
 "error.availability" = "Wähle genügend Lauftage für diese Distanz und plane Zeit für den langen Lauf ein.";
 "error.baseline" = "Prüfe, wie oft und wie lange du üblicherweise läufst.";
 "error.plan" = "Der Plan konnte nicht erstellt werden. Prüfe dein Ziel und die Termine.";
+
+"review.title" = "Trainingsauswertung";
+"review.linked" = "Lauf verknüpft";
+"review.linkedUnavailable" = "Der verknüpfte Lauf ist im aktuellen Health-Verlauf nicht verfügbar.";
+"review.link" = "Lauf zuordnen";
+"review.changeLink" = "Zugeordneten Lauf ändern";
+"review.unlink" = "Zuordnung aufheben";
+"review.plannedTime" = "Geplante Zeit";
+"review.plannedDistance" = "Geplante Distanz";
+"review.actualTime" = "Aufgezeichnete Bewegungszeit";
+"review.actualDistance" = "Aufgezeichnete Distanz";
+"review.actualPace" = "Durchschnittstempo";
+"review.wholeRun" = "Der Vergleich bezieht sich auf den gesamten Lauf. Einzelne Abschnitte werden nicht geprüft.";
+"review.effort" = "Wie anstrengend war der Lauf? (1–10)";
+"review.effortNone" = "Ohne Bewertung";
+"review.recordedEffort" = "Aufgezeichnete Anstrengung";
+"review.noRuns" = "Keine verfügbaren Läufe";
+"review.chooseRun" = "Lauf zuordnen";

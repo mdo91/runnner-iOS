@@ -64,4 +64,33 @@ import XCTest
     try store.clear()
     XCTAssertNil(store.loadError)
   }
+
+  func testWorkoutReviewSurvivesRelaunchAndUndoOfAnUnrelatedChange() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let store = CoachPlanStore(url: url, now: { self.now })
+    try store.start(created)
+    let first = try XCTUnwrap(created.sessions.first)
+    let second = try XCTUnwrap(created.sessions.dropFirst().first)
+    try store.apply(store.preview(.skip(first.id)))
+    let pending = try store.preview(.skip(second.id))
+    let run = RunData(start: now.addingTimeInterval(-3_600), end: now.addingTimeInterval(-1_800),
+      duration: 1_800, distanceMeters: nil, source: "Fixture")
+    let snapshot = RunAnalyticsSnapshot(runs: [run])
+    try store.linkRun(run.id, sessionID: second.id, snapshot: snapshot)
+    try store.recordEffort(7, sessionID: second.id)
+    XCTAssertThrowsError(try store.apply(pending))
+    XCTAssertThrowsError(try store.preview(.skip(second.id)))
+
+    let reopened = CoachPlanStore(url: url, now: { self.now })
+    try reopened.undo()
+    XCTAssertEqual(reopened.state?.skipped, [])
+    XCTAssertEqual(reopened.state?.reviews?.sessions[second.id], CoachRunLink(runID: run.id, effort: 7))
+    try reopened.reconcileRuns(snapshot: .empty, deletedRunIDs: [])
+    XCTAssertEqual(reopened.state?.reviews?.sessions[second.id]?.runID, run.id)
+    try reopened.reconcileRuns(snapshot: .empty, deletedRunIDs: [run.id])
+    XCTAssertNil(reopened.state?.reviews?.sessions[second.id])
+  }
 }

@@ -1,9 +1,13 @@
 import RunCore
+import SwiftData
 import SwiftUI
 
 struct CoachScreen: View {
   @EnvironmentObject private var store: CoachPlanStore
   @EnvironmentObject private var analytics: AnalyticsStore
+  @Query(filter: #Predicate<DeletedHealthRecord> { $0.kind == "run" })
+  private var deletedRuns: [DeletedHealthRecord]
+  @AppStorage("units") private var unitPreference = "metric"
   @State private var createPlan = false
   @State private var selectedWeek: Int?
   @State private var editSession: CoachSession?
@@ -28,6 +32,13 @@ struct CoachScreen: View {
       }
     }
     .navigationTitle(coachText("title"))
+    .task(id: reviewRefresh) {
+      guard !analytics.loading else { return }
+      perform {
+        let snapshot = analytics.unreadableCount == 0 ? analytics.snapshot : .empty
+        try store.reconcileRuns(snapshot: snapshot, deletedRunIDs: Set(deletedRuns.map(\.id)))
+      }
+    }
     .sheet(isPresented: $createPlan) {
       NavigationStack { CoachPlanSetup(suggested: baseline) }
     }
@@ -55,10 +66,20 @@ struct CoachScreen: View {
     CoachPlanEngine.suggestBaseline(from: analytics.snapshot.runs, now: AppRuntime.now, calendar: AppRuntime.calendar)
   }
 
+  private var reviewRefresh: CoachReviewRefresh {
+    CoachReviewRefresh(
+      analyticsRevision: analytics.loading ? nil : analytics.revision,
+      planID: store.state?.plan.id, planRevision: store.state?.plan.revision,
+      deletedRunIDs: Set(deletedRuns.map(\.id)))
+  }
+
+  private var units: UnitSystem { UnitSystem(rawValue: unitPreference) ?? .metric }
+
   @ViewBuilder private func activePlan(_ state: CoachPlanState) -> some View {
     let plan = state.plan
     let calendar = coachCalendar(for: plan)
     let today = calendar.startOfDay(for: AppRuntime.now)
+    let links = state.reviews?.sessions ?? [:]
     let upcoming = plan.sessions.first { $0.date >= today && !state.skipped.contains($0.id) }
     let weeks = Set(plan.sessions.map(\.week)).sorted()
     let week = selectedWeek ?? upcoming?.week ?? weeks.last ?? 1
@@ -70,7 +91,10 @@ struct CoachScreen: View {
     Section(coachText("plan.today")) {
       if let upcoming {
         CoachSessionRow(session: upcoming, calendar: calendar, showSteps: true)
-        if upcoming.kind != .race {
+        if upcoming.date <= today || links[upcoming.id] != nil {
+          CoachRunReviewCard(session: upcoming, snapshot: analytics.snapshot, units: units)
+        }
+        if upcoming.kind != .race && links[upcoming.id] == nil {
           Button(coachText("session.edit")) { editSession = upcoming }
             .accessibilityIdentifier("coach.edit.\(upcoming.kind.rawValue)")
         }
@@ -86,13 +110,23 @@ struct CoachScreen: View {
       }
       ForEach(plan.sessions.filter { $0.week == week }) { session in
         let skipped = state.skipped.contains(session.id)
+        let linked = links[session.id] != nil
         DisclosureGroup {
           CoachSessionSteps(session: session)
-          if !skipped && session.kind != .race && session.date >= today {
+          if !skipped && (session.date <= today || linked) {
+            CoachRunReviewCard(session: session, snapshot: analytics.snapshot, units: units)
+          }
+          if !skipped && !linked && session.kind != .race && session.date >= today {
             Button(coachText("session.edit")) { editSession = session }
           }
         } label: {
-          CoachSessionRow(session: session, calendar: calendar, skipped: skipped)
+          VStack(alignment: .leading, spacing: 4) {
+            CoachSessionRow(session: session, calendar: calendar, skipped: skipped)
+            if linked {
+              Label(coachText("review.linked"), systemImage: "checkmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
+            }
+          }
         }
       }
     }
@@ -107,6 +141,13 @@ struct CoachScreen: View {
   private func perform(_ action: () throws -> Void) {
     do { try action() } catch { self.error = error.localizedDescription }
   }
+}
+
+private struct CoachReviewRefresh: Equatable {
+  let analyticsRevision: Int?
+  let planID: UUID?
+  let planRevision: Int?
+  let deletedRunIDs: Set<UUID>
 }
 
 struct CoachSetupValues {
