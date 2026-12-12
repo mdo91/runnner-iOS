@@ -172,6 +172,24 @@ import XCTest
     XCTAssertEqual(service.deletions, ["original"])
   }
 
+  func testResumingInterruptedRevocationClearsPersistedConsent() async throws {
+    let suite = "Runner.CoachAI.Tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set(true, forKey: "coach.ai.deletionPending")
+    defaults.set(CoachAIRequest.consentVersion, forKey: "coach.ai.consentVersion")
+    let service = Service()
+    service.uid = "restored"
+    let model = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertFalse(model.consentGranted)
+
+    await model.flushDeletion()
+    let relaunched = CoachAIModel(service: service, defaults: defaults)
+    XCTAssertFalse(relaunched.pendingDeletion)
+    XCTAssertFalse(relaunched.consentGranted)
+    XCTAssertEqual(service.deletions, ["restored"])
+  }
+
   func testDraftWaitsForDeletionCredentialPersistence() async throws {
     let suite = "Runner.CoachAI.Tests.\(UUID())"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
