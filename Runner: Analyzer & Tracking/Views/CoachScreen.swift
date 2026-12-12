@@ -205,6 +205,7 @@ struct CoachPlanSetup: View {
           .accessibilityIdentifier("coach.preview")
       }
     }
+    .scrollDismissesKeyboard(.interactively)
     .navigationTitle(coachText("plan.create"))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(coachText("action.cancel")) { dismiss() } } }
