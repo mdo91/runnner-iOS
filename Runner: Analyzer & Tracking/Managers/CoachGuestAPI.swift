@@ -197,7 +197,7 @@ import Security
     try Task.checkCancellation()
     let (data, response) = try await session.data(for: request)
     guard let response = response as? HTTPURLResponse else { throw CoachAIError.unavailable }
-    guard response.statusCode == status else { throw Self.failure(data, status: response.statusCode) }
+    guard response.statusCode == status else { throw CoachAIError.responseFailure(data, status: response.statusCode) }
     return data
   }
 
@@ -217,25 +217,6 @@ import Security
 
   private struct SessionReply: Decodable {
     let deletionToken: String
-  }
-
-  private struct APIFailure: Decodable {
-    struct Detail: Decodable { let code: String }
-    let error: Detail
-  }
-
-  static func failure(_ data: Data, status: Int) -> CoachAIError {
-    let code = (try? JSONDecoder().decode(APIFailure.self, from: data))?.error.code
-    switch code {
-    case "COACH_COMPLETED": return .alreadyCompleted
-    case "IN_PROGRESS": return .inProgress
-    case "COACH_REQUEST_ENDED", "REQUEST_CONFLICT", "INVALID_REQUEST": return .requestEnded
-    case "AUTH_EXPIRED": return .sessionExpired
-    case "APP_CHECK_INVALID": return .verificationFailed
-    case "AUTH_INVALID", "AUTH_REVOKED", "AUTH_DISABLED", "DATA_CLEARED": return .guestSessionEnded
-    case "CONSENT_REQUIRED": return .consentRequired
-    default: return status == 429 ? .quota : .unavailable
-    }
   }
 }
 
