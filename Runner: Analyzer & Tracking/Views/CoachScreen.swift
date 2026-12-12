@@ -173,6 +173,9 @@ struct CoachScreen: View {
             if linked {
               Label(coachText("review.linked"), systemImage: "checkmark.circle")
                 .font(.caption).foregroundStyle(.secondary)
+            } else if state.reviews?.needsReview(sessionID: session.id) == true {
+              Label(coachText("review.needsReview"), systemImage: "questionmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
             }
           }
         }

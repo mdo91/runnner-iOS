@@ -8,6 +8,7 @@ struct CoachPlanState: Codable, Equatable {
   var prescribedRest: Set<UUID>?
   var edited: Set<UUID> = []
   var reviews: CoachRunLinks?
+  var activatedAt: Date?
   var handledEvidence: CoachAdjustment.Evidence?
 
   var inactiveSessions: Set<UUID> { skipped.union(prescribedRest ?? []) }
@@ -117,7 +118,7 @@ enum CoachLocalError: LocalizedError {
 
   func start(_ plan: CoachPlan) throws {
     guard loadError == nil, state == nil else { throw CoachLocalError.unavailable }
-    try save(CoachPlanState(plan: plan), previous: nil)
+    try save(CoachPlanState(plan: plan, activatedAt: now()), previous: nil)
   }
 
   func preview(_ edit: CoachPlanEdit) throws -> CoachPlanPreview {
@@ -231,7 +232,7 @@ enum CoachLocalError: LocalizedError {
     guard let current = state else { return }
     let next = CoachRunMatcher.reconcile(
       plan: current.plan, skipped: current.inactiveSessions, state: current.reviews ?? CoachRunLinks(),
-      snapshot: snapshot, deletedRunIDs: deletedRunIDs, now: now())
+      snapshot: snapshot, deletedRunIDs: deletedRunIDs, now: now(), activatedAt: current.activatedAt)
     try saveReviews(next)
   }
 

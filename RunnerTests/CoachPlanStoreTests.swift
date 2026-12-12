@@ -171,4 +171,27 @@ import XCTest
     XCTAssertEqual(store.state?.plan, created)
     XCTAssertTrue(store.state?.skipped.isEmpty == true)
   }
+
+  func testMatchUsesActualActivationTimeAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let first = try XCTUnwrap(created.sessions.first)
+    let duration = Double(try XCTUnwrap(first.plannedMinutes)) * 60
+    let activation = first.date.addingTimeInterval(10 * 60 * 60)
+    let before = activation.addingTimeInterval(-duration / 2)
+    let after = activation.addingTimeInterval(duration)
+    let old = RunData(start: before, end: before.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+    let eligible = RunData(start: after, end: after.addingTimeInterval(duration), duration: duration,
+      distanceMeters: nil, source: "Fixture")
+
+    try CoachPlanStore(url: url, now: { activation }).start(created)
+    let reopened = CoachPlanStore(url: url, now: { after.addingTimeInterval(duration * 2) })
+    try reopened.reconcileRuns(snapshot: .init(runs: [old]), deletedRunIDs: [])
+    XCTAssertNil(reopened.state?.reviews?.sessions[first.id])
+    try reopened.reconcileRuns(snapshot: .init(runs: [old, eligible]), deletedRunIDs: [])
+    XCTAssertEqual(reopened.state?.reviews?.sessions[first.id]?.runID, eligible.id)
+  }
 }
