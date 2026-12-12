@@ -102,3 +102,6 @@
 "adjustment.reason" = "Why this change";
 "adjustment.skipped" = "You skipped your session on %@. A lighter upcoming workout can help you resume without making up missed training.";
 "adjustment.highEffort" = "You rated your run on %1$@ %2$d out of 10. Consider easing an upcoming workout.";
+"plan.next" = "Next workout";
+"session.rest" = "Prescribed rest";
+"recap.rest" = "Prescribed rest";

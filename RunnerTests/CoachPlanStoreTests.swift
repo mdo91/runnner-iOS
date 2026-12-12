@@ -120,6 +120,37 @@ import XCTest
     XCTAssertThrowsError(try store.preview(adjustment))
   }
 
+  func testCompletedTodayAndRestAreExcludedFromNextWorkoutAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let today = try XCTUnwrap(created.sessions.first)
+    let rest = try XCTUnwrap(created.sessions.dropFirst().first)
+    let following = try XCTUnwrap(created.sessions.dropFirst(2).first)
+    var now = today.date.addingTimeInterval(3_600)
+    let store = CoachPlanStore(url: url, now: { now })
+    try store.start(created)
+    let run = RunData(start: today.date, end: today.date.addingTimeInterval(1_800),
+      duration: 1_800, distanceMeters: nil, source: "Fixture")
+    try store.linkRun(run.id, sessionID: today.id, snapshot: .init(runs: [run]))
+    XCTAssertEqual(store.state?.upcomingSessions(from: now).first, rest)
+    try store.apply(store.preview(.rest(rest.id)))
+
+    let reopened = CoachPlanStore(url: url, now: { now })
+    XCTAssertEqual(reopened.state?.disposition(for: rest.id), .rest)
+    XCTAssertTrue(reopened.state?.skipped.isEmpty == true)
+    XCTAssertEqual(reopened.state?.reviews?.sessions[today.id]?.runID, run.id)
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    try reopened.undo()
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, rest)
+    try reopened.apply(reopened.preview(.rest(rest.id)))
+
+    now = try XCTUnwrap(coachCalendar(for: created).date(byAdding: .day, value: 1, to: rest.date))
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    XCTAssertThrowsError(try reopened.undo())
+  }
+
   func testPreviewCannotChangeASessionAfterPlanLocalMidnight() throws {
     let url = FileManager.default.temporaryDirectory
       .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")

@@ -4,21 +4,21 @@ import SwiftUI
 struct CoachSessionRow: View {
   let session: CoachSession
   let calendar: Calendar
-  var skipped = false
+  var disposition: CoachSessionDisposition?
   var showSteps = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 7) {
       Text(coachText("session.\(session.kind.rawValue)")).font(.headline)
       Text(coachDate(session.date, calendar: calendar)).font(.subheadline)
-      if skipped {
-        Text(coachText("session.skipped")).foregroundStyle(.secondary)
+      if let disposition {
+        Text(coachText("session.\(disposition.rawValue)")).foregroundStyle(.secondary)
       } else if let minutes = session.plannedMinutes {
         Text(String(format: coachText("format.minutes"), minutes)).foregroundStyle(.secondary)
       } else if let meters = session.plannedDistanceMeters {
         Text(coachDistance(meters)).foregroundStyle(.secondary)
       }
-      if showSteps { CoachSessionSteps(session: session) }
+      if showSteps && disposition == nil { CoachSessionSteps(session: session) }
     }
     .padding(.vertical, 3)
   }
@@ -140,8 +140,8 @@ struct CoachEditComparison: View {
     Section(coachText("edit.after")) {
       if let after = preview.after {
         CoachSessionRow(session: after, calendar: calendar, showSteps: true)
-      } else {
-        Text(coachText("session.skipped"))
+      } else if let disposition = preview.disposition {
+        Text(coachText("session.\(disposition.rawValue)"))
       }
     }
   }
