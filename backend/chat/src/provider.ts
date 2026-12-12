@@ -14,7 +14,7 @@ export function assertInputBudget(request: ChatRequest): void {
 export class ProviderFailure extends APIError {
   constructor(public usage?: Usage) { super('PROVIDER_UNAVAILABLE', 503, 'Runner AI is temporarily unavailable. Please try again.'); }
 }
-function usageOf(usage: {input_tokens?: number; output_tokens?: number} | null | undefined): Usage | undefined {
+export function usageOf(usage: {input_tokens?: number; output_tokens?: number} | null | undefined): Usage | undefined {
   if (!usage || !Number.isFinite(usage.input_tokens) || !Number.isFinite(usage.output_tokens)) return undefined;
   const inputTokens = usage.input_tokens!, outputTokens = usage.output_tokens!;
   // Explicit-only mode without breakpoints uses uncached Standard rates,
@@ -23,7 +23,7 @@ function usageOf(usage: {input_tokens?: number; output_tokens?: number} | null |
 }
 // Explicit mode with no breakpoints disables cache writes/reads for personal
 // requests, keeping Standard token accounting exact and avoiding KV caching.
-const noPromptCache={prompt_cache_options:{mode:'explicit' as const}};
+export const noPromptCache={prompt_cache_options:{mode:'explicit' as const}};
 function phaseSignal(deadline:number|undefined,cap:number):AbortSignal {
   const remaining=Math.min(cap,(deadline??Date.now()+cap)-Date.now());
   if(remaining<=0)throw new ProviderFailure({inputTokens:0,outputTokens:0,costUsd:0});
