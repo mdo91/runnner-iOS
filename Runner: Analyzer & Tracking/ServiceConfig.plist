@@ -6,5 +6,7 @@
 	<string>https://runner-api-lradqed2xa-ew.a.run.app</string>
 	<key>CHAT_API_BASE_URL</key>
 	<string>https://runner-chat-api-802392859914.europe-west1.run.app</string>
+	<key>COACH_ENABLED</key>
+	<false/>
 </dict>
 </plist>

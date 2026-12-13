@@ -52,9 +52,27 @@ struct ContentView: View {
       }
         .tabItem { tabLabel("Common.Copy.activity.text", symbol: "chart.bar.xaxis", index: 2) }.tag(2)
       NavigationStack {
-        ChatScreen(rows: rows, units: units)
-          .modifier(RunnerTabBarStyle())
-      }.tabItem { tabLabel("Chat.tab", symbol: "bubble.left.and.bubble.right", index: 3) }.tag(3)
+        if AppRuntime.coachEnabled {
+          CoachScreen().toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+              NavigationLink {
+                ChatScreen(rows: rows, units: units)
+              } label: {
+                Label(coachText("legacy.title"), systemImage: "clock.arrow.circlepath")
+              }
+            }
+          }
+        } else {
+          ChatScreen(rows: rows, units: units)
+        }
+      }.modifier(RunnerTabBarStyle()).tabItem {
+        if AppRuntime.coachEnabled {
+          Label(coachText("title"), systemImage: "figure.run.circle")
+            .accessibilityIdentifier("coach.tab")
+        } else {
+          tabLabel("Chat.tab", symbol: "bubble.left.and.bubble.right", index: 3)
+        }
+      }.tag(3)
 
     }.tint(RunnerStyle.accent).background(RunnerStyle.background).scrollEdgeEffectStyle(
       .hard, for: .bottom

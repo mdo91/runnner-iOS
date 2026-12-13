@@ -7,6 +7,7 @@
     static var enabled: Bool { AppRuntime.isFixture }
     @MainActor static func install(in context: ModelContext) throws {
       let scenario = AppRuntime.scenario
+      if scenario == "coach-empty" { return }
       if scenario == "health-connected-empty" || scenario == "health-connected-cached" {
         AppRuntime.defaults.set(true, forKey: "healthRequested")
       }
