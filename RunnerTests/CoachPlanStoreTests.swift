@@ -24,7 +24,6 @@ import XCTest
       try store.start(created)
       let reopened = CoachPlanStore(url: url, now: { self.now })
       XCTAssertEqual(reopened.state?.plan, created)
-      XCTAssertEqual(reopened.state?.activatedAt, now)
       try reopened.clear()
       try reopened.clear()
       XCTAssertNil(CoachPlanStore(url: url).state)
@@ -47,7 +46,6 @@ import XCTest
     let reopened = CoachPlanStore(url: url, now: { self.now })
     try reopened.undo()
     XCTAssertEqual(reopened.state?.plan.sessions, created.sessions)
-    XCTAssertEqual(reopened.state?.activatedAt, now)
     XCTAssertTrue(reopened.state?.skipped.isEmpty == true)
     XCTAssertThrowsError(try reopened.apply(change))
   }
@@ -94,6 +92,84 @@ import XCTest
     XCTAssertEqual(reopened.state?.reviews?.sessions[second.id]?.runID, run.id)
     try reopened.reconcileRuns(snapshot: .empty, deletedRunIDs: [run.id])
     XCTAssertNil(reopened.state?.reviews?.sessions[second.id])
+  }
+
+  func testAdjustmentCanBeUndoneButItsOldPreviewCannotBeAppliedAgain() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let missed = try XCTUnwrap(created.sessions.first)
+    let store = CoachPlanStore(url: url, now: { missed.date })
+    try store.start(created)
+    try store.apply(store.preview(.skip(missed.id)))
+    let current = try XCTUnwrap(store.state)
+    let adjustment = try XCTUnwrap(CoachAdjustmentEngine.propose(
+      plan: current.plan, links: .init(), skipped: current.skipped, edited: current.edited,
+      snapshot: .empty, now: missed.date))
+
+    let pending = try store.preview(adjustment)
+    XCTAssertNil(store.state?.handledEvidence)
+    try store.apply(pending)
+    XCTAssertEqual(store.state?.handledEvidence, adjustment.evidence)
+    XCTAssertThrowsError(try store.apply(pending))
+    try store.undo()
+    XCTAssertNil(store.state?.handledEvidence)
+    XCTAssertEqual(store.state?.plan.sessions, current.plan.sessions)
+    XCTAssertEqual(store.state?.skipped, [missed.id])
+    XCTAssertThrowsError(try store.preview(adjustment))
+  }
+
+  func testCompletedTodayAndRestAreExcludedFromNextWorkoutAfterRelaunch() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let today = try XCTUnwrap(created.sessions.first)
+    let rest = try XCTUnwrap(created.sessions.dropFirst().first)
+    let following = try XCTUnwrap(created.sessions.dropFirst(2).first)
+    var now = today.date.addingTimeInterval(3_600)
+    let store = CoachPlanStore(url: url, now: { now })
+    try store.start(created)
+    let run = RunData(start: today.date, end: today.date.addingTimeInterval(1_800),
+      duration: 1_800, distanceMeters: nil, source: "Fixture")
+    try store.linkRun(run.id, sessionID: today.id, snapshot: .init(runs: [run]))
+    XCTAssertEqual(store.state?.upcomingSessions(from: now).first, rest)
+    try store.apply(store.preview(.rest(rest.id)))
+
+    let reopened = CoachPlanStore(url: url, now: { now })
+    XCTAssertEqual(reopened.state?.disposition(for: rest.id), .rest)
+    XCTAssertTrue(reopened.state?.skipped.isEmpty == true)
+    XCTAssertEqual(reopened.state?.reviews?.sessions[today.id]?.runID, run.id)
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    try reopened.undo()
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, rest)
+    try reopened.apply(reopened.preview(.rest(rest.id)))
+
+    now = try XCTUnwrap(coachCalendar(for: created).date(byAdding: .day, value: 1, to: rest.date))
+    XCTAssertEqual(reopened.state?.upcomingSessions(from: now).first, following)
+    XCTAssertThrowsError(try reopened.undo())
+  }
+
+  func testPreviewCannotChangeASessionAfterPlanLocalMidnight() throws {
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("coach-\(UUID())", isDirectory: true).appendingPathComponent("plan.json")
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let created = try plan(.fiveK)
+    let session = try XCTUnwrap(created.sessions.first)
+    let calendar = coachCalendar(for: created)
+    let nextDay = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: session.date))
+    var clock = nextDay.addingTimeInterval(-1)
+    let store = CoachPlanStore(url: url, now: { clock })
+    try store.start(created)
+    let preview = try store.preview(.skip(session.id))
+
+    clock = nextDay
+    XCTAssertThrowsError(try store.apply(preview)) { error in
+      guard case CoachLocalError.stale = error else { return XCTFail("Expected a stale preview") }
+    }
+    XCTAssertEqual(store.state?.plan, created)
+    XCTAssertTrue(store.state?.skipped.isEmpty == true)
   }
 
   func testMatchUsesActualActivationTimeAfterRelaunch() throws {

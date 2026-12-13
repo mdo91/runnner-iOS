@@ -87,3 +87,23 @@
 "review.recordedEffort" = "Aufgezeichnete Anstrengung";
 "review.noRuns" = "Keine verfügbaren Läufe";
 "review.chooseRun" = "Lauf zuordnen";
+
+"recap.title" = "Wochenrückblick";
+"recap.planned" = "Geplante Einheiten";
+"recap.linked" = "Zugeordnete Einheiten";
+"recap.duplicateRecordings" = "Doppelte Aufzeichnungen zählen nur einmal.";
+"recap.skipped" = "Übersprungene Einheiten";
+"recap.awaiting" = "Noch ohne Laufzuordnung";
+"recap.recordedTime" = "Aufgezeichnete Bewegungszeit";
+"recap.comparableRuns" = "Vergleichbare frühere Läufe";
+"recap.faster" = "Dein letzter zugeordneter Lauf war %@ schneller als vergleichbare frühere Läufe.";
+"recap.slower" = "Dein letzter zugeordneter Lauf war %@ langsamer als vergleichbare frühere Läufe.";
+"recap.same" = "Das Tempo deines letzten zugeordneten Laufs entsprach dem Durchschnitt vergleichbarer früherer Läufe.";
+"adjustment.title" = "Vorgeschlagene Trainingsänderung";
+"adjustment.review" = "Änderung prüfen";
+"adjustment.reason" = "Grund für die Änderung";
+"adjustment.skipped" = "Du hast die Einheit am %@ übersprungen. Eine leichtere nächste Einheit kann dir den Wiedereinstieg erleichtern, ohne verpasstes Training nachzuholen.";
+"adjustment.highEffort" = "Du hast deinen Lauf am %1$@ mit %2$d von 10 bewertet. Eine leichtere nächste Einheit kann sinnvoll sein.";
+"plan.next" = "Nächste Einheit";
+"session.rest" = "Empfohlene Pause";
+"recap.rest" = "Empfohlene Pausen";
