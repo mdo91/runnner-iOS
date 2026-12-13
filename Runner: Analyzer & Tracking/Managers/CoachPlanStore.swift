@@ -6,6 +6,8 @@ struct CoachPlanState: Codable, Equatable {
   var plan: CoachPlan
   var skipped: Set<UUID> = []
   var edited: Set<UUID> = []
+  var reviews: CoachRunLinks?
+  var activatedAt: Date?
 }
 
 enum CoachPlanEdit: Equatable {
@@ -89,13 +91,13 @@ enum CoachLocalError: LocalizedError {
 
   func start(_ plan: CoachPlan) throws {
     guard loadError == nil, state == nil else { throw CoachLocalError.unavailable }
-    try save(CoachPlanState(plan: plan), previous: nil)
+    try save(CoachPlanState(plan: plan, activatedAt: now()), previous: nil)
   }
 
   func preview(_ edit: CoachPlanEdit) throws -> CoachPlanPreview {
     guard let current = state,
       let index = current.plan.sessions.firstIndex(where: { $0.id == edit.sessionID }),
-      !current.skipped.contains(edit.sessionID)
+      !current.skipped.contains(edit.sessionID), current.reviews?.sessions[edit.sessionID] == nil
     else { throw CoachLocalError.unavailable }
     let before = current.plan.sessions[index]
     let calendar = coachCalendar(for: current.plan)
@@ -158,8 +160,49 @@ enum CoachLocalError: LocalizedError {
     guard let current = state, var restored = previous, restored.plan.id == current.plan.id else {
       throw CoachLocalError.unavailable
     }
+    let calendar = coachCalendar(for: current.plan)
+    let today = calendar.startOfDay(for: now())
+    let previousSessions = Dictionary(uniqueKeysWithValues: restored.plan.sessions.map { ($0.id, $0) })
+    for session in current.plan.sessions {
+      guard let original = previousSessions[session.id] else { continue }
+      let changed = session != original || current.skipped.contains(session.id) != restored.skipped.contains(session.id)
+      if changed && (current.reviews?.sessions[session.id] != nil || session.date < today || original.date < today) {
+        throw CoachLocalError.unavailable
+      }
+    }
+    restored.reviews = current.reviews
     restored.plan.revision = current.plan.revision + 1
     try save(restored, previous: nil)
+  }
+
+  func reconcileRuns(snapshot: RunAnalyticsSnapshot, deletedRunIDs: Set<UUID>) throws {
+    guard let current = state else { return }
+    let next = CoachRunMatcher.reconcile(
+      plan: current.plan, skipped: current.skipped, state: current.reviews ?? CoachRunLinks(),
+      snapshot: snapshot, deletedRunIDs: deletedRunIDs, now: now(), activatedAt: current.activatedAt)
+    try saveReviews(next)
+  }
+
+  func linkRun(_ runID: UUID, sessionID: UUID, snapshot: RunAnalyticsSnapshot) throws {
+    guard let current = state, !current.skipped.contains(sessionID),
+      current.plan.sessions.contains(where: { $0.id == sessionID }),
+      let next = CoachRunMatcher.linkManually(
+        runID: runID, sessionID: sessionID, state: current.reviews ?? CoachRunLinks(),
+        snapshot: snapshot, now: now())
+    else { throw CoachLocalError.unavailable }
+    try saveReviews(next)
+  }
+
+  func unlinkRun(sessionID: UUID) throws {
+    guard var reviews = state?.reviews, reviews.sessions[sessionID] != nil else { return }
+    reviews.unlink(sessionID: sessionID)
+    try saveReviews(reviews)
+  }
+
+  func recordEffort(_ effort: Int?, sessionID: UUID) throws {
+    guard var reviews = state?.reviews, reviews.sessions[sessionID] != nil else { return }
+    reviews.recordEffort(effort, sessionID: sessionID)
+    try saveReviews(reviews)
   }
 
   func clear() throws {
@@ -172,6 +215,13 @@ enum CoachLocalError: LocalizedError {
     previous = nil
     canUndo = false
     loadError = nil
+  }
+
+  private func saveReviews(_ reviews: CoachRunLinks) throws {
+    guard var next = state, reviews != (next.reviews ?? CoachRunLinks()) else { return }
+    next.reviews = reviews
+    next.plan.revision += 1
+    try save(next, previous: previous)
   }
 
   private func save(_ state: CoachPlanState, previous: CoachPlanState?) throws {

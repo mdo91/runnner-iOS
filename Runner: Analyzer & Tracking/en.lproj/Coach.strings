@@ -67,3 +67,23 @@
 "error.availability" = "Choose enough running days for this distance and allow time for the long run.";
 "error.baseline" = "Check how often and how long you typically run.";
 "error.plan" = "This plan could not be created. Check your goal and dates.";
+
+"review.title" = "Workout review";
+"review.linked" = "Run linked";
+"review.needsReview" = "Choose a run";
+"review.ambiguous" = "More than one run matches this session. Choose the run you want to count.";
+"review.linkedUnavailable" = "The linked run is unavailable in your current Health history.";
+"review.link" = "Match a run";
+"review.changeLink" = "Change matched run";
+"review.unlink" = "Unlink run";
+"review.plannedTime" = "Planned time";
+"review.plannedDistance" = "Planned distance";
+"review.actualTime" = "Recorded moving time";
+"review.actualDistance" = "Recorded distance";
+"review.actualPace" = "Average pace";
+"review.wholeRun" = "Compares the whole run. Individual steps are not verified.";
+"review.effort" = "How hard did it feel? (1–10)";
+"review.effortNone" = "Skip rating";
+"review.recordedEffort" = "Recorded effort";
+"review.noRuns" = "No available runs";
+"review.chooseRun" = "Match a run";
