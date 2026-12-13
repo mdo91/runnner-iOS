@@ -116,6 +116,72 @@ final class CoachPlanEngineTests: XCTestCase {
     XCTAssertNil(CoachPlanEngine.suggestBaseline(from: excluded, now: now, calendar: calendar))
   }
 
+  func testEndurancePlansIncludeProgressionRecoveryAndAnUnbrokenTaper() throws {
+    let expectations: [(CoachRaceDistance, Int, Int, CoachBaseline)] = [
+      (.halfMarathon, 12, 2, CoachBaseline(runsPerWeek: 3, weeklyMinutes: 150, longestRunMinutes: 65)),
+      (.marathon, 18, 3, CoachBaseline(runsPerWeek: 4, weeklyMinutes: 210, longestRunMinutes: 105)),
+    ]
+    for (distance, weeks, taper, baseline) in expectations {
+      let preset = try XCTUnwrap(distance.preset)
+      XCTAssertEqual(preset.minimum, baseline)
+      let raceDate = calendar.date(byAdding: .day, value: weeks * 7 - 1, to: startDate)!
+      let request = input(
+        distance: distance, raceDate: raceDate, availability: enduranceAvailability, baseline: baseline)
+      let plan = try CoachPlanEngine.generate(request)
+      let training = plan.sessions.dropLast()
+      let byWeek = Dictionary(grouping: training, by: \.week)
+      let minutes = byWeek.mapValues { $0.compactMap(\.plannedMinutes).reduce(0, +) }
+      let longRuns = training.filter { $0.kind == .longRun && $0.phase == .build }
+
+      XCTAssertEqual(plan.goalDate, raceDate)
+      XCTAssertEqual(plan.sessions.last?.week, weeks)
+      XCTAssertEqual(plan.sessions.last?.plannedDistanceMeters, distance.meters)
+      XCTAssertEqual(Set(training.filter { $0.phase == .taper }.map(\.week)), Set((weeks - taper + 1)...weeks))
+      XCTAssertEqual(byWeek[4]?.first?.phase, .recovery)
+      XCTAssertLessThan(try XCTUnwrap(minutes[4]), try XCTUnwrap(minutes[3]))
+      XCTAssertGreaterThan(
+        try XCTUnwrap(longRuns.last?.plannedMinutes), try XCTUnwrap(longRuns.first?.plannedMinutes))
+      XCTAssertLessThanOrEqual(
+        longRuns.compactMap(\.plannedMinutes).max() ?? 0, preset.maximumLongRunMinutes)
+      XCTAssertLessThanOrEqual(minutes.values.max() ?? 0, preset.maximumWeeklyMinutes)
+      for week in (weeks - taper + 1)...weeks {
+        XCTAssertLessThan(try XCTUnwrap(minutes[week]), try XCTUnwrap(minutes[week - 1]))
+        XCTAssertTrue(byWeek[week]?.allSatisfy { $0.kind != .quality } ?? false)
+      }
+    }
+  }
+
+  func testMarathonRequiresARecentLongRunFourAvailableDaysAndTheFullLeadTime() throws {
+    let minimum = try XCTUnwrap(CoachRaceDistance.marathon.preset?.minimum)
+    let shortLongRun = CoachBaseline(runsPerWeek: 4, weeklyMinutes: 210, longestRunMinutes: 104)
+    XCTAssertThrowsError(try CoachPlanEngine.generate(input(
+      distance: .marathon, availability: enduranceAvailability, baseline: shortLongRun))
+    ) {
+      XCTAssertEqual($0 as? CoachPlanError, .insufficientBaseline(required: minimum))
+    }
+    XCTAssertThrowsError(try CoachPlanEngine.generate(input(
+      distance: .marathon, availability: Array(enduranceAvailability.dropFirst()), baseline: minimum))
+    ) {
+      XCTAssertEqual($0 as? CoachPlanError, .invalidAvailability)
+    }
+    let shortRace = calendar.date(byAdding: .day, value: 16 * 7, to: startDate)!
+    let earliest = calendar.date(byAdding: .day, value: 18 * 7 - 1, to: startDate)!
+    XCTAssertThrowsError(try CoachPlanEngine.generate(input(
+      distance: .marathon, raceDate: shortRace, availability: enduranceAvailability, baseline: minimum))
+    ) {
+      XCTAssertEqual($0 as? CoachPlanError, .raceDateTooSoon(earliest: earliest))
+    }
+  }
+
+  private var enduranceAvailability: [CoachAvailability] {
+    [
+      CoachAvailability(weekday: 2, maximumMinutes: 75),
+      CoachAvailability(weekday: 4, maximumMinutes: 75),
+      CoachAvailability(weekday: 6, maximumMinutes: 90),
+      CoachAvailability(weekday: 7, maximumMinutes: 180),
+    ]
+  }
+
   private var calendar: Calendar {
     var result = Calendar(identifier: .gregorian)
     result.timeZone = TimeZone(identifier: "America/New_York")!
