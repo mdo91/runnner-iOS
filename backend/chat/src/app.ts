@@ -3,17 +3,19 @@ import {APIError, parseRequest, type ChatProvider, type ErrorCode} from './contr
 import {type Authenticate} from './auth.js';
 import {assertInputBudget, ProviderFailure} from './provider.js';
 import {QuotaStore, requestHash, type Admission} from './store.js';
+import {registerCoachRoutes, type CoachRoutes} from './coach-routes.js';
 
-export function createApp(deps:{authenticate:Authenticate;provider:ChatProvider;store:QuotaStore;enabled?:boolean}) {
+export function createApp(deps:{authenticate:Authenticate;provider:ChatProvider;store:QuotaStore;enabled?:boolean;coach?:CoachRoutes}) {
   const app=Fastify({logger:false,bodyLimit:32_768,requestTimeout:60_000});
   app.setErrorHandler((error,_request,reply)=>{
     const status=(error as {statusCode?:number}).statusCode;
     const safe=error instanceof APIError?error:status===400||status===413?new APIError('INVALID_REQUEST',status,'The request could not be processed.'):new APIError('PROVIDER_UNAVAILABLE',503,'Runner AI is temporarily unavailable. Please try again.');
     reply.header('Cache-Control','no-store').code(safe.status).send({error:{code:safe.code,message:safe.message}});
   });
-  const health=async()=>({status:'ok',chatReady:deps.enabled??true});
+  const health=async()=>({status:'ok',chatReady:deps.enabled??true,coachReady:!!deps.coach?.drafting});
   app.get('/health',health);
   app.get('/healthz',health); // Local compatibility; Cloud Run reserves some z-ending paths.
+  registerCoachRoutes(app,deps.coach,deps.store);
   app.delete('/v1/chat/data',async(request,reply)=>{
     const identity=await deps.authenticate(request);
     await deps.store.clear(identity.uid);

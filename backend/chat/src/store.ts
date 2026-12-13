@@ -36,6 +36,7 @@ export const RESERVATION_USD = 0.10;
 export const MONTHLY_BUDGET_USD = 180;
 const DAY = 86_400_000, LEASE = 90_000;
 const STANDARD_ALLOWANCE = {attemptsPerMinute: 2, answersPerDay: 5, answersPerMonth: 60};
+const COACH_GUEST_ALLOWANCE = {attemptsPerMinute: 2, answersPerDay: 5, answersPerMonth: 30};
 // To revoke a test allowance, delete that account's chatTestAllowances document.
 // Preserve chatUsers, chatRequests, and chatBudgets. The deployment runbook covers service-wide rollback.
 const TEST_ALLOWANCE = {answersPerDay: 50, answersPerMonth: 300, maxDurationMillis: 7 * DAY};
@@ -51,6 +52,7 @@ function isActiveTestAllowance(grant: Doc | undefined, now: number): boolean {
 }
 
 export function actorKey(uid:string) { return createHash('sha256').update(uid).digest('hex'); }
+function coachGuest(uid:string) { return `runner-coach-guest\0${uid}`; }
 export function requestHash(body:unknown) { return createHash('sha256').update(JSON.stringify(body)).digest('hex'); }
 export function budgetCycle(now:number,startDay:number):string {
   const date=new Date(now);
@@ -73,10 +75,17 @@ export class QuotaStore {
     if(!Number.isInteger(budgetCycleStartDay)||budgetCycleStartDay<1||budgetCycleStartDay>28)throw new Error('Budget cycle start day must be between 1 and 28.');
   }
   async begin(uid:string,requestId:string,hash:string):Promise<Admission> {
+    return this.admit(uid,requestId,hash,false);
+  }
+  async beginCoachGuest(uid:string,requestId:string,hash:string):Promise<Admission> {
+    return this.admit(coachGuest(uid),requestId,hash,true);
+  }
+  private async admit(uid:string,requestId:string,hash:string,draftOnly:boolean):Promise<Admission> {
     const now=this.clock(), period=keys(now), costPeriod=budgetCycle(now,this.budgetCycleStartDay), key=actorKey(uid), path=`chatRequests/${key}_${requestId}`;
     return this.documents.transaction(async tx=>{
       const actor=await tx.get(userPath(key))??{epoch:0};
       const existing=await tx.get(path);
+      if(actor.retired)throw new APIError('DATA_CLEARED',409,'Coach AI data has been deleted.');
       if(actor.clearing)throw new APIError('DATA_CLEARED',409,'Chat data is being cleared. Please try again.');
       const budget=await tx.get(budgetPath(costPeriod))??defaultBudget();
       let expiredRecord:Doc|undefined, expiredPath:string|undefined, expiredBudget:Doc|undefined;
@@ -89,9 +98,12 @@ export class QuotaStore {
       }
       if (existing && existing.expiresMillis > now) {
         if (existing.hash !== hash) throw new APIError('REQUEST_CONFLICT',409,'This request identifier was already used for different content.');
+        if (draftOnly && existing.state==='completed' && existing.epoch===actor.epoch)
+          throw new APIError('COACH_COMPLETED',409,'The draft was already generated and cannot be replayed.');
         if (existing.state==='completed' && typeof existing.reply==='string' && existing.epoch===actor.epoch)
           return {actorKey:key,requestPath:path,epoch:actor.epoch,requestId,replay:existing.reply};
         if (existing.state==='running' && existing.leaseUntil > now) throw new APIError('IN_PROGRESS',409,'This analysis is already in progress.');
+        if (draftOnly) throw new APIError('COACH_REQUEST_ENDED',409,'This draft request has ended.');
         throw new APIError(existing.errorCode??'PROVIDER_UNAVAILABLE',409,'This request has ended. Retry with a new request identifier.');
       }
       // A crashed generation remains conservatively charged, rather than silently
@@ -106,9 +118,10 @@ export class QuotaStore {
       const burst=actor.minute===period.minute?actor.burstCount??0:0;
       const daily=actor.day===period.day?actor.dayCount??0:0;
       const monthly=actor.month===period.month?actor.monthCount??0:0;
-      if (burst >= STANDARD_ALLOWANCE.attemptsPerMinute) throw quotaExceeded();
-      if (daily >= STANDARD_ALLOWANCE.answersPerDay || monthly >= STANDARD_ALLOWANCE.answersPerMonth) {
-        if (daily >= TEST_ALLOWANCE.answersPerDay || monthly >= TEST_ALLOWANCE.answersPerMonth) {
+      const allowance = draftOnly ? COACH_GUEST_ALLOWANCE : STANDARD_ALLOWANCE;
+      if (burst >= allowance.attemptsPerMinute) throw quotaExceeded();
+      if (daily >= allowance.answersPerDay || monthly >= allowance.answersPerMonth) {
+        if (draftOnly || daily >= TEST_ALLOWANCE.answersPerDay || monthly >= TEST_ALLOWANCE.answersPerMonth) {
           throw quotaExceeded();
         }
         const grant = await tx.get(`chatTestAllowances/${key}`);
@@ -124,7 +137,7 @@ export class QuotaStore {
         tx.set(expiredPath,expiredRecord);
         if ((expiredRecord.budgetPeriod??expiredRecord.month)!==costPeriod) tx.set(budgetPath(expiredRecord.budgetPeriod??expiredRecord.month),expiredBudget);
       }
-      tx.set(userPath(key),actor);tx.set(path,record);tx.set(budgetPath(costPeriod),budget);
+      tx.set(userPath(key),actor);tx.set(path,draftOnly ? {...record,draftOnly:true} : record);tx.set(budgetPath(costPeriod),budget);
       return {actorKey:key,requestPath:path,epoch:actor.epoch,requestId};
     });
   }
@@ -158,19 +171,21 @@ export class QuotaStore {
       return actor?.epoch===admission.epoch;
     });
   }
-  async finish(admission:Admission,outcome:{reply?:string;errorCode?:ErrorCode;usageKnown:boolean}):Promise<boolean> {
+  async finish(admission:Admission,outcome:{reply?:string;draftCompleted?:boolean;errorCode?:ErrorCode;usageKnown:boolean}):Promise<boolean> {
     const now=this.clock();
     return this.documents.transaction(async tx=>{
       const record=await tx.get(admission.requestPath), actor=await tx.get(userPath(admission.actorKey));
       if (!record || record.settled) return false;
       const budget=await tx.get(budgetPath(record.budgetPeriod??record.month))??defaultBudget();
       const valid=actor?.epoch===admission.epoch && !record.cleared;
-      const success=!!outcome.reply && valid && !outcome.errorCode;
+      const success=(record.draftOnly ? outcome.draftCompleted===true : !!outcome.reply) && valid && !outcome.errorCode;
       budget.reservedUsd=Math.max(0,budget.reservedUsd-record.reservationUsd);
       budget.spentUsd+=outcome.usageKnown?record.actualUsd:Math.max(record.reservationUsd,record.actualUsd??0);
       record.settled=true;record.state=success?'completed':'failed';record.usageUnknown=!outcome.usageKnown;
       record.expiresAt=new Date(now+DAY);record.expiresMillis=now+DAY;
-      if (success) record.reply=outcome.reply;
+      if (success) {
+        if (!record.draftOnly) record.reply=outcome.reply;
+      }
       else {delete record.reply;record.errorCode=valid?(outcome.errorCode??'PROVIDER_UNAVAILABLE'):'DATA_CLEARED';if(actor)refundQuota(actor,record);}
       if (actor?.active?.path===admission.requestPath) delete actor.active;
       tx.set(admission.requestPath,record);tx.set(budgetPath(record.budgetPeriod??record.month),budget);
@@ -179,14 +194,23 @@ export class QuotaStore {
     });
   }
   async clear(uid:string):Promise<void> {
+    return this.clearActor(uid,false);
+  }
+  async retireCoachGuest(uid:string):Promise<void> {
+    return this.clearActor(coachGuest(uid),true);
+  }
+  private async clearActor(uid:string,retire:boolean):Promise<void> {
     const key=actorKey(uid), now=this.clock();
     const clearedEpoch=await this.documents.transaction(async tx=>{
       const actor=await tx.get(userPath(key))??{epoch:0};
+      if (retire && actor.retired && !actor.clearing) return undefined;
       const active=actor.active?await tx.get(actor.active.path):undefined;
       actor.epoch=(actor.epoch??0)+1;actor.clearing=true;actor.expiresAt=new Date(now+35*DAY);
+      if (retire) actor.retired=true;
       if (active) {active.cleared=true;delete active.reply;refundQuota(actor,active);tx.set(actor.active.path,active);}
       tx.set(userPath(key),actor);return actor.epoch as number;
     });
+    if (clearedEpoch === undefined) return;
     // Keep only bounded, hashed-identity security/accounting records; remove all
     // cached generated text. Quotas are retained to prevent allowance-reset abuse.
     const paths=await this.documents.requests(key);
@@ -197,6 +221,7 @@ export class QuotaStore {
         const record=await tx.get(path);
         if(!record || record.epoch>=clearedEpoch)return;
         delete record.reply;record.cleared=true;record.state=record.settled?'failed':record.state;record.errorCode='DATA_CLEARED';
+        if (retire) delete record.hash;
         record.expiresAt=new Date(now+DAY);record.expiresMillis=now+DAY;tx.set(path,record);
       })));
       // Settle the entire batch before returning an error; a retry can resume

@@ -14,7 +14,7 @@ Provide these server environment variables through the deployment system:
 
 - `GOOGLE_CLOUD_PROJECT`: the separate chat storage project.
 - `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID`: the existing app identity configuration. `src/server.ts` validates these against the intended Runner app.
-- `OPENAI_API_KEY`: a dedicated server credential supplied from Secret Manager, required only when chat is enabled. Never place its value in source, the iOS app, images, logs or shell history.
+- `OPENAI_API_KEY`: a dedicated server credential supplied from Secret Manager, required when Chat or Coach AI drafting is enabled. Never place its value in source, the iOS app, images, logs or shell history.
 - `CHAT_ENABLED`: `true` enables generation; other values retain liveness and authenticated deletion while generation is disabled.
 - `OPENAI_MODEL`: optional; if supplied it must match the pinned `MODEL` in `src/contracts.ts`. Review provider compatibility, accounting and regression tests before changing that constant.
 - `BUDGET_CYCLE_START_DAY`: optional application accounting window configuration; confirm it against the service's quota policy.
@@ -68,6 +68,17 @@ gcloud run deploy "$CHAT_SERVICE" \
 Verify the candidate URL returns HTTP 200 with `chatReady:false`. After automated checks pass, create an enabled candidate revision with `CHAT_ENABLED=true`, retain zero production traffic, and verify `chatReady:true`. On an enabled candidate, a chat request without App Check must return HTTP 401 with `APP_CHECK_INVALID`, without invoking the provider. Complete any authorized synthetic provider smoke check before routing production traffic. Record image digest, revision and rollback target in private release records.
 
 Update the app's independent `CHAT_API_BASE_URL` in `ServiceConfig.plist` only when changing the intended chat endpoint. The account/history endpoint is configured separately. Publishing source, deploying a backend revision, publishing website disclosures and distributing the app are separate release actions.
+
+## Guest Coach AI
+
+Coach drafting has an independent rollout switch and guest Firebase identity. Local plans do not depend on this service:
+
+- Configure `COACH_FIREBASE_PROJECT_ID` and `COACH_FIREBASE_APP_ID` for a separate guest project and iOS registration. Enable Firebase Anonymous Authentication and App Attest for that app. Give the service account `firebaseauth.users.get` and `firebaseauth.users.delete` on the guest project only. The original Apple identity project retains its existing read-only verification permission.
+- Set `COACH_DRAFTS_ENABLED=true` to enable drafting and supply `COACH_RECEIPT_HMAC_KEY` from Secret Manager as a random secret of at least 32 bytes. Both generation paths share the service spending cap. Guests have a separate allowance of 5 drafts per UTC day and 30 per UTC month, with one active request and a two-per-minute burst limit.
+- `POST /v1/coach/drafts` requires guest authentication, App Check, a request ID, the current Coach consent version, language and typed text. The provider receives only that text and language. It returns a draft intent for the app to validate and preview locally. Runner stores an HMAC and status in the 24-hour request receipt, without the prompt or draft. A completed request retried with the same ID returns `COACH_COMPLETED` and is not generated again. Use a new ID for an explicitly requested new draft.
+- `DELETE /v1/coach/data` is available while drafting is disabled. It retires the verified guest in Firestore, clears prior receipt fingerprints, and deletes the Firebase guest identity. Retired guests cannot start a generation or receive an in-flight draft. A repeated deletion using a valid, signed guest token can complete after identity removal. Bounded quota records remain under the existing TTLs. Keep the guest identity configuration when disabling generation so cleanup stays available.
+
+Validate a candidate with `coachReady:false` before enabling it. On a signed test device, check guest consent, bad or missing attestation, simultaneous use with an Apple identity, offline deletion and synthetic draft creation without any attached HealthKit data. Verify provider retention settings and release disclosures before routing traffic. The `store:false` request setting disables stored Responses state and does not promise zero provider retention. Keep the receipt key stable during the 24-hour retry window.
 
 ## Recorded Apple heart-rate zones
 
