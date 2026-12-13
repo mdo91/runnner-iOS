@@ -15,3 +15,6 @@ xcuserdata/
 
 # Swift Package Manager build output
 .build/
+
+# Application registration for the separately provisioned Coach guest project.
+CoachFirebase-Info.plist

@@ -13,6 +13,7 @@ struct SettingsScreen: View {
   @EnvironmentObject private var chat: ChatModel
   @EnvironmentObject private var chatProfile: ChatProfileStore
   @EnvironmentObject private var coachPlan: CoachPlanStore
+  @EnvironmentObject private var coachAI: CoachAIModel
   @State private var chatSettingsSheet: ChatSettingsSheet?
   @AppStorage("units") private var units = "metric"
   @State private var targetError: String?
@@ -88,6 +89,7 @@ struct SettingsScreen: View {
           Text("Chat.settings.sharing".localized).font(.footnote)
           Text("Chat.settings.limits".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
         }
+        CoachAISettingsSection()
         Section {
           SettingsHeading("Common.Copy.cloudHistory.text".localized)
           Toggle(
@@ -163,6 +165,7 @@ struct SettingsScreen: View {
       "SettingsScreen.Copy.clearLocalWorkoutsAndReports.text".localized, isPresented: $clearLocal, titleVisibility: .visible
     ) {
       Button("Common.Copy.clearLocalData.text".localized, role: .destructive) {
+        coachAI.revokeAndDelete()
         chat.clearLocalData()
         chatProfile.clearLocalData()
         if let uid = account.userID { APIClient.scheduleChatDataDeletion(uid: uid) }
