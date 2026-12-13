@@ -155,7 +155,7 @@
         {
           "heading": "AI or cloud history is unavailable",
           "paragraphs": [
-            "Measured statistics work without an account. AI requires Sign in with Apple, adult confirmation, a separate consent, an internet connection, and available quota (up to three completed-run analyses per day). Cloud history and precise GPS require their own choices. You can keep using local measurements when cloud services are unavailable."
+            "Measured statistics work without an account. Running Chat requires Sign in with Apple, an adult runner profile, separate OpenAI consent, an internet connection, and available chat quota. Cloud history and precise GPS require their own choices. You can keep using local measurements when cloud services are unavailable."
           ]
         },
         {
@@ -373,7 +373,7 @@
         {
           "heading": "KI oder Cloud-Verlauf ist nicht verfügbar",
           "paragraphs": [
-            "Gemessene Statistiken funktionieren ohne Konto. KI erfordert „Mit Apple anmelden“, Altersbestätigung, separate Einwilligung, Internet und verfügbares Kontingent (bis zu drei abgeschlossene Laufanalysen pro Tag). Cloud-Verlauf und genaue GPS-Routen haben eigene Einwilligungen. Lokale Messwerte bleiben bei nicht verfügbaren Cloud-Diensten nutzbar."
+            "Gemessene Statistiken funktionieren ohne Konto. Der Laufchat erfordert „Mit Apple anmelden“, ein Erwachsenenprofil, eine separate OpenAI-Einwilligung, eine Internetverbindung und verfügbares Chat-Kontingent. Cloud-Verlauf und genaue GPS-Routen haben eigene Einwilligungen. Lokale Messwerte bleiben bei nicht verfügbaren Cloud-Diensten nutzbar."
           ]
         },
         {

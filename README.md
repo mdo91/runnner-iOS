@@ -68,6 +68,8 @@ Below the graph, goals show progress and active-day consistency. Two compact com
 
 Periods use the device calendar and time zone, with runs assigned by workout start date. Missing distance is never fabricated: available totals are labeled as partial when necessary, and distance/pace comparisons are withheld when their inputs are incomplete. Imported history may itself be incomplete if Health access or synchronization is limited.
 
+Open **Trends** from the Activity toolbar to see recent distance, comparable runs, recorded VO₂ max and heart-rate recovery, best efforts, and observed training load.
+
 ## Health import and Watch recording
 
 HealthKit runs from any source are imported with source attribution, including Apple's Workout app. The newest run loads first; anchored queries backfill 40 changes per page, reconcile deletion, and persist checkpoints only after successful processing. Route anchors and recent-workout refresh handle delayed route/sample arrival. A Health authorization sheet completing is never treated as proof of read access.
