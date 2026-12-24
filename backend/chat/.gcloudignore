@@ -6,3 +6,6 @@ dist/
 .env
 *.log
 test/
+
+# Apple In-App Purchase private keys
+*.p8

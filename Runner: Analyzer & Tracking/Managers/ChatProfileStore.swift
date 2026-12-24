@@ -1,12 +1,13 @@
 import Combine
 import Foundation
 
-/// Account-scoped setup. Firebase owns authentication; this store never persists tokens.
+/// Local setup is scoped to the StoreKit owner, independent of optional cloud sync.
 @MainActor final class ChatProfileStore: ObservableObject {
   static let currentConsentVersion = RunnerChatProfile.currentConsentVersion
   @Published private(set) var profile: RunnerChatProfile?
   @Published private(set) var consentVersion: String?
-  private(set) var userID: String?
+  @Published private(set) var userID: String?
+  var clearReceipts: ((String?) -> Void)?
   private let defaults: UserDefaults
   private let key = "runnerChat.profileRecords.v1"
 
@@ -58,6 +59,7 @@ import Foundation
 
   func withdrawConsent() {
     guard let userID else { return }
+    clearReceipts?(userID)
     var saved = records()
     if var record = saved[userID] {
       record.consentVersion = nil
@@ -80,6 +82,7 @@ import Foundation
   }
 
   func clearLocalData() {
+    clearReceipts?(nil)
     defaults.removeObject(forKey: key)
     profile = nil
     consentVersion = nil

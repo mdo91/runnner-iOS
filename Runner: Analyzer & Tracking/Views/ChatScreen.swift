@@ -1,4 +1,3 @@
-import AuthenticationServices
 import RunCore
 import SwiftData
 import SwiftUI
@@ -12,9 +11,12 @@ struct ChatScreen: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
   @EnvironmentObject private var analytics: AnalyticsStore
+  @EnvironmentObject private var health: HealthKitManager
+  @EnvironmentObject private var historySync: HistorySyncManager
   @EnvironmentObject private var trainingSettings: TrainingSettings
   @EnvironmentObject private var chat: ChatModel
   @EnvironmentObject private var account: AccountManager
+  @EnvironmentObject private var pro: ProStore
   @EnvironmentObject private var profileStore: ChatProfileStore
   @State private var setupSheet: ChatSetupSheet?
   @State private var isVisible = false
@@ -29,6 +31,18 @@ struct ChatScreen: View {
   private let bottomAnchor = "chat.bottom"
 
   private var ready: Bool { analytics.isCurrent(payloads: rows.map(\.payload)) }
+  // A saved conversation can intentionally have no attachment even after runs
+  // arrive. Only a new live session with an empty workout library needs this hint.
+  private var emptySession: Bool {
+    chat.isLive && chat.conversation == nil && chat.selectedContext == nil && rows.isEmpty
+  }
+  private var checkingWorkouts: Bool {
+    !ready || historySync.isSyncing || health.isSyncing ||
+      (health.isHealthDataAvailable && health.didRequestAccess && !health.hasFinishedInitialSync)
+  }
+  private var showImportNotice: Bool {
+    emptySession && !checkingWorkouts && analytics.snapshot.runs.isEmpty
+  }
   private var runContext: ChatRunContext? {
     if chat.conversation != nil { return chat.currentContext }
     if let selected = chat.selectedContext {
@@ -73,9 +87,14 @@ struct ChatScreen: View {
     ScrollViewReader { proxy in
       ScrollView {
         VStack(alignment: .leading, spacing: 28) {
-          if chat.messages.isEmpty { introduction }
-          if chat.isLive && !chat.hasSessionAccess { accessGate }
-          if !chat.isLive || chat.hasSessionAccess || chat.isReadOnly { contextCard }
+          if chat.messages.isEmpty {
+            Group {
+              if showImportNotice { importNotice }
+              else { introduction }
+            }.id("chat.welcome")
+          }
+          if chat.isLive && !chat.hasSessionAccess && !chat.isReadOnly { accessGate }
+          else if !showImportNotice { contextCard }
           ForEach(chat.messages) { message in
             messageRow(message)
               .id(message.id)
@@ -141,14 +160,15 @@ struct ChatScreen: View {
           copiedText = nil
         }
       }
-      .onChange(of: chat.messages.count) { _, _ in
-        if followingLatest { scrollToLatest(proxy) }
+      .onChange(of: chat.messages.count) { _, count in
+        if followingLatest && count > 0 { scrollToLatest(proxy) }
       }
       .onChange(of: chat.conversation?.id) { _, _ in
         followingLatest = true
         Task { @MainActor in
           await Task.yield()
-          scrollToLatest(proxy)
+          if chat.conversation == nil { proxy.scrollTo("chat.welcome", anchor: .top) }
+          else { scrollToLatest(proxy) }
         }
       }
       .onChange(of: composerFocused) { _, focused in
@@ -157,7 +177,8 @@ struct ChatScreen: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if chat.isReadOnly {
           VStack(spacing: 10) {
-            Text("Chat.legacy.body".localized).font(.footnote).foregroundStyle(RunnerStyle.muted)
+            Text((chat.conversation?.modeRaw == "legacyDemo" ? "Chat.legacy.body" : "Chat.legacy.accountBody").localized)
+              .font(.footnote).foregroundStyle(RunnerStyle.muted)
             Button("Chat.legacy.new".localized) { chat.newChat(); synchronizeSession(presentSetup: true) }
               .buttonStyle(RunnerPrimaryButtonStyle()).accessibilityIdentifier("chat.legacy.new")
           }.padding(20).frame(maxWidth: .infinity).background(RunnerStyle.background)
@@ -180,7 +201,8 @@ struct ChatScreen: View {
         HStack(spacing: 8) {
           Text("Chat.title".localized).font(.headline)
           if !chat.isLive || chat.isReadOnly {
-            Text((chat.isReadOnly ? "Chat.legacy.label" : "Chat.demo").localized)
+            let saved = chat.conversation?.modeRaw == "legacyDemo" ? "Chat.legacy.label" : "Chat.legacy.account"
+            Text((chat.isReadOnly ? saved : "Chat.demo").localized)
               .font(.caption2.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 4)
               .foregroundStyle(RunnerStyle.accent)
               .background(RunnerStyle.accent.opacity(0.12), in: Capsule())
@@ -220,7 +242,7 @@ struct ChatScreen: View {
       switch sheet {
       case .profile:
         ChatProfileSetupView(initialProfile: profileStore.profile) { profile in
-          guard profile.isValid else { return }
+          guard profile.isValid, pro.isPro, let owner = pro.ownerID, profileStore.userID == owner else { return }
           profileStore.save(profile: profile)
           account.adultConfirmed = true
           AppRuntime.defaults.set(true, forKey: "adultConfirmed")
@@ -229,6 +251,7 @@ struct ChatScreen: View {
         } onCancel: { setupSheet = nil }
       case .consent:
         ChatConsentView {
+          guard pro.isPro, let owner = pro.ownerID, profileStore.userID == owner else { return }
           guard profileStore.profile?.isValid == true else { setupSheet = .profile; return }
           account.adultConfirmed = true
           AppRuntime.defaults.set(true, forKey: "adultConfirmed")
@@ -243,9 +266,13 @@ struct ChatScreen: View {
     .onAppear { isVisible = true; synchronizeSession(presentSetup: true) }
     .onChange(of: account.userID) { _, _ in synchronizeSession(presentSetup: isVisible) }
     .onChange(of: account.signedIn) { _, _ in synchronizeSession(presentSetup: isVisible) }
-    .onChange(of: account.isRestoring) { _, restoring in
-      synchronizeSession(presentSetup: isVisible && !restoring)
+    .onChange(of: pro.ownerID) { _, _ in
+      setupSheet = nil
+      showingWorkouts = false
+      showingHistory = false
+      synchronizeSession(presentSetup: false)
     }
+    .onChange(of: pro.isPro) { _, _ in synchronizeSession(presentSetup: isVisible) }
     .onChange(of: profileStore.profile) { _, _ in synchronizeSession(presentSetup: false) }
     .onChange(of: profileStore.consentVersion) { _, _ in synchronizeSession(presentSetup: false) }
     .onChange(of: scenePhase) { _, phase in
@@ -264,11 +291,9 @@ struct ChatScreen: View {
 
   private func synchronizeSession(presentSetup: Bool) {
     guard chat.isLive else { return }
-    let uid = account.signedIn ? account.userID : nil
-    profileStore.bind(uid: uid)
-    chat.bindSession(uid: uid, profile: profileStore.profile, consentVersion: profileStore.consentVersion)
-    guard uid != nil else { setupSheet = nil; return }
-    guard presentSetup, !account.isRestoring, setupSheet == nil, !showingHistory, !showingWorkouts, !chat.isReadOnly else { return }
+    chat.bindStore(pro, profileStore: profileStore, legacyUID: account.signedIn ? account.userID : nil)
+    guard pro.ownerID != nil, pro.isPro else { setupSheet = nil; return }
+    guard presentSetup, setupSheet == nil, !showingHistory, !showingWorkouts, !chat.isReadOnly else { return }
     if profileStore.profile == nil { setupSheet = .profile }
     else if !profileStore.isReady { setupSheet = .consent }
   }
@@ -276,21 +301,10 @@ struct ChatScreen: View {
   @ViewBuilder private var accessGate: some View {
     Surface {
       VStack(alignment: .leading, spacing: 16) {
-        if account.isRestoring {
-          HStack(spacing: 10) {
-            ProgressView().tint(RunnerStyle.accent)
-            Text("Chat.auth.restoring".localized).font(.subheadline)
-          }.accessibilityIdentifier("chat.auth.restoring")
-        } else if !account.signedIn {
-          Text("Chat.auth.title".localized).font(.headline)
-          Text("Chat.auth.body".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
-          SignInWithAppleButton(.signIn, onRequest: { account.prepare($0) }, onCompletion: { result in
-            Task { await account.finish(result) }
-          })
-          .signInWithAppleButtonStyle(.white).frame(height: 48)
-          .disabled(account.isWorking || !AccountManager.configured)
-          .accessibilityIdentifier("chat.auth.signIn")
-          if let message = account.message { Text(message).font(.footnote).foregroundStyle(RunnerStyle.muted) }
+        if pro.ownerID == nil || !pro.isPro || profileStore.isReady {
+          Text("Chat.error.verification".localized).font(.subheadline)
+          Button("Chat.retry".localized) { Task { await pro.refresh() } }
+            .buttonStyle(RunnerSecondaryButtonStyle())
         } else if profileStore.profile == nil {
           Text("Chat.setup.title".localized).font(.headline)
           Text("Chat.setup.body".localized).font(.subheadline).foregroundStyle(RunnerStyle.muted)
@@ -305,6 +319,42 @@ struct ChatScreen: View {
       }.frame(maxWidth: .infinity, alignment: .leading)
     }.accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat.accessGate")
+  }
+
+  private var importNotice: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 12) {
+        Image(systemName: "figure.run").font(.title2).foregroundStyle(RunnerStyle.accent)
+          .frame(width: 48, height: 48)
+          .background(RunnerStyle.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+          .accessibilityHidden(true)
+        Text("Chat.import.title".localized).font(.title2.bold())
+          .fixedSize(horizontal: false, vertical: true)
+        Text("Chat.import.body".localized).font(.body).foregroundStyle(RunnerStyle.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("chat.importNotice")
+      if health.isHealthDataAvailable {
+        Button {
+          composerFocused = false
+          Task {
+            if health.didRequestAccess { await health.sync() }
+            else { await health.requestAccess() }
+          }
+        } label: {
+          Text((health.didRequestAccess ? "ContentView.Copy.checkForRuns.text"
+            : "Common.Copy.connectAppleHealth.text").localized)
+            .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+        }.buttonStyle(.plain).foregroundStyle(RunnerStyle.accent)
+          .accessibilityIdentifier("chat.importHealth")
+        if let status = health.status {
+          Text(health.didRequestAccess ? "ContentView.Copy.retryHealthRefresh.text".localized : status)
+            .font(.footnote).foregroundStyle(RunnerStyle.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
   }
 
   private var introduction: some View {
@@ -344,7 +394,7 @@ struct ChatScreen: View {
         ChatWorkoutCard(run: run, shared: chat.isLive && !chat.isReadOnly)
           .id(chat.conversation?.id.uuidString ?? run.runID?.uuidString ?? "chat.sample")
       }
-    } else if chat.isLive && (ready || chat.conversation != nil) {
+    } else if chat.isLive && (ready || chat.conversation != nil) && !(emptySession && checkingWorkouts) {
       Label("Chat.context.none".localized, systemImage: "figure.run")
         .font(.subheadline).foregroundStyle(RunnerStyle.muted).padding(16)
         .accessibilityIdentifier("chat.context.none")
@@ -356,6 +406,13 @@ struct ChatScreen: View {
     }
   }
 
+  private var suggestedPrompts: [ChatPrompt] {
+    if emptySession || (chat.isLive && chat.conversation != nil && chat.currentContext == nil) {
+      return ChatPrompt.general
+    }
+    return ChatPrompt.workout
+  }
+
   private var composer: some View {
     VStack(spacing: 0) {
       Rectangle().fill(RunnerStyle.border).frame(height: 0.5)
@@ -363,7 +420,7 @@ struct ChatScreen: View {
         if chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           ScrollView(.horizontal) {
             HStack(spacing: 8) {
-              ForEach(ChatPrompt.all) { prompt in
+              ForEach(suggestedPrompts) { prompt in
                 Button {
                   chat.draft = prompt.key.localized
                   composerFocused = true
@@ -467,7 +524,7 @@ struct ChatScreen: View {
               }.buttonStyle(.plain).accessibilityIdentifier("chat.copy")
             }
             if (message.status == .stopped || message.status == .failed),
-              message.id == chat.messages.last?.id
+              !chat.isReadOnly, chat.hasSessionAccess, message.id == chat.messages.last?.id
             {
               Button { chat.retry() } label: {
                 Label("Chat.retry".localized, systemImage: "arrow.clockwise")
@@ -512,7 +569,8 @@ private struct ChatScrollMetrics: Equatable {
 private struct ChatPrompt: Identifiable {
   let id: String
   var key: String { "Chat.prompt.\(id)" }
-  static let all = ["performance", "improvements", "takeaways", "pace"].map { ChatPrompt(id: $0) }
+  static let workout = ["performance", "improvements", "takeaways", "pace"].map { ChatPrompt(id: $0) }
+  static let general = ["startRunning", "plan5K", "recovery"].map { ChatPrompt(id: $0) }
 }
 
 private struct ChatThinkingIndicator: View {
@@ -538,7 +596,15 @@ private struct ChatThinkingIndicator: View {
   }
 }
 
+/// Presented independently from ChatScreen so a former subscriber can access
+/// their own saved content without setup sheets, consent, or a live AI request.
+struct SavedChatsView: View {
+  var body: some View { ChatHistorySheet(readOnly: true) }
+}
+
 private struct ChatHistorySheet: View {
+  var readOnly = false
+  @State private var reading: UUID?
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var chat: ChatModel
   @Query(sort: \ChatConversation.updatedAt, order: .reverse) private var conversations: [ChatConversation]
@@ -562,8 +628,8 @@ private struct ChatHistorySheet: View {
             ForEach(visibleConversations) { conversation in
               HStack(spacing: 8) {
                 Button {
-                  chat.select(conversation)
-                  dismiss()
+                  if readOnly { reading = conversation.id }
+                  else { chat.select(conversation); dismiss() }
                 } label: {
                   VStack(alignment: .leading, spacing: 7) {
                     Text(conversation.title).font(.headline).foregroundStyle(RunnerStyle.primary)
@@ -583,7 +649,10 @@ private struct ChatHistorySheet: View {
                 }
                 .buttonStyle(.plain).accessibilityIdentifier("chat.history.row")
                 .accessibilityValue(conversation.id == chat.conversation?.id ? "Chat.history.current".localized : "")
-                if conversation.id == chat.conversation?.id {
+                if readOnly {
+                  Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunnerStyle.muted)
+                    .accessibilityHidden(true)
+                } else if conversation.id == chat.conversation?.id {
                   Image(systemName: "checkmark.circle.fill").foregroundStyle(RunnerStyle.accent)
                     .accessibilityHidden(true)
                 }
@@ -604,7 +673,7 @@ private struct ChatHistorySheet: View {
       }
       .background(RunnerStyle.background)
       .safeAreaInset(edge: .top, spacing: 0) {
-        if let error = chat.error {
+        if let error = chat.error, !readOnly || error == "Chat.error.storage".localized {
           Label(error, systemImage: "exclamationmark.circle")
             .font(.footnote).foregroundStyle(RunnerStyle.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -614,10 +683,24 @@ private struct ChatHistorySheet: View {
         }
       }
       .navigationTitle("Chat.history.title".localized).navigationBarTitleDisplayMode(.inline)
+      .navigationDestination(item: $reading) { id in
+        if let saved = visibleConversations.first(where: { $0.id == id }) {
+          SavedTranscript(conversation: saved)
+        }
+      }
+      .onChange(of: visibleConversations.map(\.id)) { _, ids in
+        if let reading, !ids.contains(reading) { self.reading = nil }
+        if let deleting, !ids.contains(deleting.id) {
+          showingDelete = false
+          self.deleting = nil
+        }
+      }
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button("Chat.new".localized) { chat.newChat(); dismiss() }
-            .accessibilityIdentifier("chat.history.new")
+        if !readOnly {
+          ToolbarItem(placement: .topBarLeading) {
+            Button("Chat.new".localized) { chat.newChat(); dismiss() }
+              .accessibilityIdentifier("chat.history.new")
+          }
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Common.Copy.done.text".localized) { dismiss() }
@@ -639,6 +722,45 @@ private struct ChatHistorySheet: View {
   }
 }
 
+
+private struct SavedTranscript: View {
+  let conversation: ChatConversation
+  @EnvironmentObject private var chat: ChatModel
+
+  var body: some View {
+    ScrollView {
+      if chat.canView(conversation) {
+        LazyVStack(alignment: .leading, spacing: 22) {
+          Label("Chat.history.readOnly".localized, systemImage: "lock")
+            .font(.subheadline.weight(.medium)).foregroundStyle(RunnerStyle.muted)
+          if let run = conversation.runContext {
+            ChatWorkoutCard(run: run, shared: false)
+          }
+          ForEach(conversation.messages.sorted { $0.position < $1.position }) { message in
+            VStack(alignment: .leading, spacing: 7) {
+              Text((message.isUser ? "Chat.you" : "Chat.title").localized)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(message.isUser ? RunnerStyle.muted : RunnerStyle.accent)
+              if !message.text.isEmpty {
+                Text(message.text).textSelection(.enabled)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .accessibilityIdentifier(message.isUser ? "chat.message.user" : "chat.response.text")
+              }
+              if !message.isUser && message.status != .completed {
+                Text("Chat.stopped".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
+              }
+            }
+          }
+        }
+        .padding(20)
+      }
+    }
+    .background(RunnerStyle.background)
+    .navigationTitle("Chat.history.title".localized)
+    .navigationBarTitleDisplayMode(.inline)
+    .accessibilityIdentifier("chat.saved.transcript")
+  }
+}
 
 /// The device's imported workout history. Choosing a row creates a fresh conversation;
 /// existing conversations retain their own measured workout attachment and draft.

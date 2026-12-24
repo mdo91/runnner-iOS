@@ -1,32 +1,33 @@
 import Fastify from 'fastify';
 import {APIError, parseRequest, type ChatProvider, type ErrorCode} from './contracts.js';
-import {type Authenticate} from './auth.js';
+import {type ChatAuth} from './auth.js';
 import {assertInputBudget, ProviderFailure} from './provider.js';
 import {QuotaStore, requestHash, type Admission} from './store.js';
 import {registerCoachRoutes, type CoachRoutes} from './coach-routes.js';
 
-export function createApp(deps:{authenticate:Authenticate;provider:ChatProvider;store:QuotaStore;enabled?:boolean;coach?:CoachRoutes}) {
+export function createApp(deps:{auth:ChatAuth;provider:ChatProvider;store:QuotaStore;enabled?:boolean;coach?:CoachRoutes}) {
   const app=Fastify({logger:false,bodyLimit:32_768,requestTimeout:60_000});
   app.setErrorHandler((error,_request,reply)=>{
     const status=(error as {statusCode?:number}).statusCode;
     const safe=error instanceof APIError?error:status===400||status===413?new APIError('INVALID_REQUEST',status,'The request could not be processed.'):new APIError('PROVIDER_UNAVAILABLE',503,'Runner AI is temporarily unavailable. Please try again.');
-    reply.header('Cache-Control','no-store').code(safe.status).send({error:{code:safe.code,message:safe.message}});
+    reply.header('Cache-Control','no-store').code(safe.status).send({error:{code:safe.code,message:safe.message,resetAt:safe.resetAt}});
   });
   const health=async()=>({status:'ok',chatReady:deps.enabled??true,coachReady:!!deps.coach?.drafting});
   app.get('/health',health);
   app.get('/healthz',health); // Local compatibility; Cloud Run reserves some z-ending paths.
   registerCoachRoutes(app,deps.coach,deps.store);
   app.delete('/v1/chat/data',async(request,reply)=>{
-    const identity=await deps.authenticate(request);
-    await deps.store.clear(identity.uid);
+    const identity=await deps.auth.cleanup(request);
+    if ('scope' in identity) await deps.store.clearInstallation(identity.scope);
+    else await deps.store.clear(identity.legacyUID);
     return reply.header('Cache-Control','no-store').code(204).send();
   });
   app.post('/v1/chat/messages',async(request,reply)=>{
     const deadline=Date.now()+55_000;
     if(deps.enabled===false)throw new APIError('PROVIDER_UNAVAILABLE',503,'Runner AI is being configured. Please try again later.');
-    const identity=await deps.authenticate(request), body=parseRequest(request.body);
+    const identity=await deps.auth.message(request), body=parseRequest(request.body);
     assertInputBudget(body);
-    const admission=await deps.store.begin(identity.uid,body.requestId,requestHash(body));
+    const admission=await deps.store.begin(identity.uid,body.requestId,requestHash(body),identity.scope);
     reply.hijack();
     reply.raw.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
     let disconnected=false, cleared=false;
@@ -39,6 +40,7 @@ export function createApp(deps:{authenticate:Authenticate;provider:ChatProvider;
     let usageKnown=true, phase:'gate'|'answer'='gate';
     try {
       if(admission.replay!==undefined) {
+        if(!await deps.store.current(admission))throw new APIError('DATA_CLEARED',409,'Chat data was cleared.');
         send('delta',{text:admission.replay});send('completed',{requestId:body.requestId,reply:admission.replay,replayed:true});return;
       }
       const gate=await deps.provider.classify(body,deadline);

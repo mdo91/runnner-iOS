@@ -1,5 +1,18 @@
 # Runner release privacy evidence
 
+## Runner Pro draft · 24 December 2026
+
+This section covers the proposed Pro build and the [chat backend](../runner-chat-deployment.md). The checks below describe the source tree. The signed archive, live deployment, App Store privacy answers and website publication still need verification.
+
+- **Purchase History.** Use linked data for App Functionality with tracking off. The backend checks the signed StoreKit transaction and current subscription with Apple. Successful requests leave a temporary record that the app-specific identity accessed a paid service. The service does not store the raw signed transaction. Apple handles card details.
+- **User ID and Product Interaction.** Use linked data for App Functionality with tracking off. A hash derived from the verified app transaction ID, bundle and environment associates the count of messages with a single App Store account across devices. This identifier is pseudonymous. The count supports limits and abuse prevention.
+- **Content and health data.** Keep the existing Other User Content, Health and Fitness declarations. A Pro subscription does not grant consent to share an adult profile, question, recent messages or workout summary with OpenAI. GPS route sync and cloud history stay optional. Only cloud history requires a Runner login. Older cloud account records remain protected by the original account.
+- **Retention.** The server sets a 24-hour expiry on request records and cached replies, and a 35-day expiry on minimal usage and deletion records. Verify all three Firestore expiry policies and separate production and sandbox data. Deleting a Pro conversation or withdrawing chat consent queues a request to clear cached replies for the affected installation and profile even after expiry. Deleting the optional cloud account leaves Pro billing and independent local Pro conversations intact.
+
+The manifest uses Apple’s [collected data type identifiers](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatype) and [collection purposes](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatypepurposes). Reconcile the final archive, actual retained records and [App Privacy answers](https://developer.apple.com/app-store/app-privacy-details/) before submission. Review these records again if server logging, retention or usage changes.
+
+## Historical release evidence
+
 On November 26, 2026, Runner retired Gemini report generation and the browser dashboard. The observations below document historical flows. For current disclosures, see the bilingual policy in [website-copy.json](website-copy.json). OpenAI Chat, Apple authentication, and optional cloud history and route sync continue under their existing controls.
 
 Reviewed November 8, 2026. This is an implementation/disclosure audit, not a claim that all provider processing is controlled by Runner. The initial audit was read-only. Subsequent release configuration and verification are recorded below; no credential values or user logs were printed.

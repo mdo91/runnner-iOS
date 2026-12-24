@@ -10,6 +10,7 @@ import SwiftUI
   @StateObject private var account: AccountManager
   @StateObject private var training = TrainingSettings()
   @StateObject private var historySync = HistorySyncManager()
+  @StateObject private var pro = ProStore()
   @StateObject private var chat: ChatModel
   @StateObject private var chatProfile = ChatProfileStore(defaults: AppRuntime.defaults)
   @StateObject private var coachPlan = CoachPlanStore.local()
@@ -25,7 +26,9 @@ import SwiftUI
       FirebaseApp.configure()
     }
     let account = AccountManager()
-    if AppRuntime.isFixture, !AppRuntime.coachEnabled {
+    if AppRuntime.isFixture, !AppRuntime.coachEnabled,
+      ProcessInfo.processInfo.environment["RUNNER_PRO_FIXTURE"] == nil
+    {
       account.signedIn = true
       account.userID = "fixture-account"
     }
@@ -76,6 +79,7 @@ import SwiftUI
     WindowGroup {
       ReleaseRootView().environmentObject(health).environmentObject(account)
         .environmentObject(historySync).environmentObject(training).environmentObject(chat)
+        .environmentObject(pro)
         .environmentObject(chatProfile).environmentObject(coachPlan).environmentObject(coachAI)
         .defaultAppStorage(AppRuntime.defaults)
         .environment(\.calendar, AppRuntime.calendar)
@@ -83,10 +87,19 @@ import SwiftUI
         .preferredColorScheme(.dark)
         .tint(RunnerStyle.accent)
         .modifier(FixtureTextSize())
+        .task { await pro.start() }
+        #if RUNNER_SANDBOX_CHECK
+        .task(id: pro.isSandboxPurchase) {
+          guard ProcessInfo.processInfo.environment["RUNNER_SANDBOX_CHECK"] == "1",
+            !AppRuntime.isFixture else { return }
+          await APIClient.checkSandboxAccess(pro)
+        }
+        #endif
         .task {
           chat.configure(context: container.mainContext)
           bindChatSession()
           if !AppRuntime.isFixture { health.configure(container.mainContext) }
+          await APIClient.flushProChatDeletion()
           await coachAI.flushDeletion()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -94,6 +107,8 @@ import SwiftUI
           health.configure(container.mainContext)
           Task { await health.sync() }
         }
+        .onChange(of: pro.ownerID) { _, _ in bindChatSession() }
+        .onChange(of: pro.isPro) { _, _ in bindChatSession() }
         .onChange(of: account.userID) { _, _ in bindChatSession() }
         .onChange(of: account.signedIn) { _, _ in bindChatSession() }
         .onChange(of: chatProfile.profile) { _, _ in bindChatSession() }
@@ -101,6 +116,8 @@ import SwiftUI
         .onChange(of: scenePhase) { _, phase in
           if phase == .active {
             Task {
+              await pro.refresh()
+              await APIClient.flushProChatDeletion()
               await coachAI.flushDeletion()
               await account.checkAppleCredentialState()
               if let uid = account.userID { await APIClient.flushChatDataDeletion(expectedUID: uid) }
@@ -121,8 +138,7 @@ import SwiftUI
   }
   private func bindChatSession() {
     let uid = account.signedIn ? account.userID : nil
-    chatProfile.bind(uid: uid)
-    chat.bindSession(uid: uid, profile: chatProfile.profile, consentVersion: chatProfile.consentVersion)
+    chat.bindStore(pro, profileStore: chatProfile, legacyUID: uid)
     if let uid, !AppRuntime.isFixture { Task { await APIClient.flushChatDataDeletion(expectedUID: uid) } }
   }
 

@@ -5,6 +5,11 @@ import SwiftUI
 enum AppRuntime {
   static var scenario: String? {
     #if DEBUG
+      // Isolate the app host: the test's own StoreKit session must run before
+      // the first receipt lookup, without starting Health or cloud services.
+      if ProcessInfo.processInfo.environment["XCTestBundlePath"]?.hasSuffix("RunnerStoreKitTests.xctest") == true {
+        return "populated"
+      }
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--ui-scenario"), arguments.count > index + 1 {
         return arguments[index + 1]

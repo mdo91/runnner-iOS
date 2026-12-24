@@ -1,6 +1,7 @@
 import AuthenticationServices
 import RunCore
 import SwiftData
+import StoreKit
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -22,9 +23,28 @@ struct SettingsScreen: View {
   @State private var clearLocal = false
   @State private var clearCloud = false
   @State private var showOnboarding = false
+  @EnvironmentObject private var pro: ProStore
+  @State private var showPlans = false
+  @State private var manage = false
+  private func showChatSettings(_ page: ChatSettingsSheet.Page) {
+    guard let owner = pro.ownerID, owner == chatProfile.userID else { return }
+    chatSettingsSheet = ChatSettingsSheet(page: page, owner: owner)
+  }
+
   var body: some View {
     NavigationStack {
       Form {
+        Section {
+          SettingsHeading("Runner Pro")
+          if pro.isPro {
+            Label("Pro.active".localized, systemImage: "checkmark.seal.fill")
+              .foregroundStyle(RunnerStyle.accent)
+          } else {
+            Button("Pro.plans".localized) { showPlans = true }
+              .accessibilityIdentifier("settings.pro")
+          }
+          Button("Pro.manage".localized) { manage = true }
+        }
         Section {
           SettingsHeading("Common.Copy.appleHealth.text".localized)
           Text(
@@ -72,19 +92,19 @@ struct SettingsScreen: View {
         }
         Section {
           SettingsHeading("Chat.settings.title".localized)
-          Button("Chat.settings.profile".localized) { chatSettingsSheet = .profile }
-            .disabled(!account.signedIn).accessibilityIdentifier("settings.chatProfile")
+          Button("Chat.settings.profile".localized) { showChatSettings(.profile) }
+            .disabled(chatProfile.userID == nil).accessibilityIdentifier("settings.chatProfile")
           Toggle("Chat.settings.consent".localized, isOn: Binding(
             get: { chatProfile.isReady },
             set: { enabled in
-              if enabled { chatSettingsSheet = chatProfile.profile == nil ? .profile : .consent }
+              if enabled { showChatSettings(chatProfile.profile == nil ? .profile : .consent) }
               else {
                 chat.stop()
                 chatProfile.withdrawConsent()
                 if let uid = account.userID { APIClient.scheduleChatDataDeletion(uid: uid) }
               }
             }))
-            .disabled(!account.signedIn || account.isRestoring)
+            .disabled(chatProfile.userID == nil)
             .accessibilityIdentifier("settings.chatConsent")
           Text("Chat.settings.sharing".localized).font(.footnote)
           Text("Chat.settings.limits".localized).font(.caption).foregroundStyle(RunnerStyle.muted)
@@ -190,18 +210,24 @@ struct SettingsScreen: View {
         "SettingsScreen.Copy.thisDoesNotDeleteWorkoutsFromAppleHealthYou.text".localized
       )
     }
+    .manageSubscriptionsSheet(isPresented: $manage)
+    .fullScreenCover(isPresented: $showPlans) { ProPaywall() }
     .fullScreenCover(isPresented: $showOnboarding) { OnboardingView { showOnboarding = false } }
+    .onChange(of: pro.ownerID) { _, _ in chatSettingsSheet = nil }
     .sheet(item: $chatSettingsSheet) { sheet in
-      switch sheet {
+      switch sheet.page {
       case .profile:
         ChatProfileSetupView(initialProfile: chatProfile.profile) { profile in
+          guard sheet.owner == pro.ownerID, sheet.owner == chatProfile.userID else { return }
           chatProfile.save(profile: profile)
           account.adultConfirmed = true
           AppRuntime.defaults.set(true, forKey: "adultConfirmed")
-          chatSettingsSheet = chatProfile.isReady ? nil : .consent
+          if chatProfile.isReady { chatSettingsSheet = nil }
+          else { showChatSettings(.consent) }
         } onCancel: { chatSettingsSheet = nil }
       case .consent:
         ChatConsentView {
+          guard sheet.owner == pro.ownerID, sheet.owner == chatProfile.userID else { return }
           chatProfile.acceptConsent()
           account.adultConfirmed = true
           AppRuntime.defaults.set(true, forKey: "adultConfirmed")
@@ -256,7 +282,9 @@ private struct SettingsHeading: View {
   }
 }
 
-private enum ChatSettingsSheet: String, Identifiable {
-  case profile, consent
-  var id: String { rawValue }
+private struct ChatSettingsSheet: Identifiable {
+  enum Page { case profile, consent }
+  let id = UUID()
+  let page: Page
+  let owner: String
 }

@@ -5,7 +5,9 @@
 	<key>API_BASE_URL</key>
 	<string>https://runner-api-lradqed2xa-ew.a.run.app</string>
 	<key>CHAT_API_BASE_URL</key>
-	<string>https://runner-chat-api-802392859914.europe-west1.run.app</string>
+	<string>https://pro-production---runner-chat-api-fiaadapx3a-ew.a.run.app</string>
+	<key>CHAT_SANDBOX_API_BASE_URL</key>
+	<string>https://pro-sandbox---runner-chat-api-fiaadapx3a-ew.a.run.app</string>
 	<key>COACH_AI_ENABLED</key>
 	<false/>
 	<key>COACH_ENABLED</key>

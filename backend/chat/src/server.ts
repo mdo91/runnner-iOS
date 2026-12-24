@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import {Firestore} from '@google-cloud/firestore';
 import {APIError, MODEL, type ChatProvider} from './contracts.js';
+import {appleEnvironment, appleVerifier} from './apple.js';
 import {firebaseAuthenticator} from './auth.js';
 import {OpenAIChatProvider} from './provider.js';
 import {FirestoreDocuments,QuotaStore} from './store.js';
@@ -38,6 +39,15 @@ if (coachEnabled || guestProject || guestAppId) {
     coach.drafting={provider:new OpenAICoachProvider(client),receiptKey};
   }
 }
-const app=createApp({authenticate:firebaseAuthenticator(identityProject,appId),provider,store:new QuotaStore(new FirestoreDocuments(db),Date.now,Number(process.env.BUDGET_CYCLE_START_DAY??26)),enabled,coach});
+// Keep cleanup available during rollback even if the App Store credentials are unavailable.
+const environment = appleEnvironment(required('APPLE_ENVIRONMENT'));
+const verifyPro = enabled
+  ? appleVerifier(environment, required('APPLE_ISSUER_ID'), required('APPLE_KEY_ID'), required('APPLE_PRIVATE_KEY'))
+  : async () => { throw new APIError('VERIFICATION_UNAVAILABLE', 503, 'Runner Pro is unavailable.'); };
+const store = new QuotaStore(new FirestoreDocuments(db), Date.now,
+  Number(process.env.BUDGET_CYCLE_START_DAY ?? 26), environment === 'Sandbox');
+const app = createApp({
+  auth: firebaseAuthenticator(identityProject, appId, environment, verifyPro), provider, store, enabled, coach,
+});
 await app.listen({host:'0.0.0.0',port:Number(process.env.PORT??8080)});
 for(const signal of ['SIGTERM','SIGINT'] as const)process.on(signal,()=>{void app.close().then(()=>db.terminate()).then(()=>process.exit(0));});

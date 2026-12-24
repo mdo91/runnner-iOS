@@ -1571,13 +1571,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm with Apple to delete your Runner cloud account, synced history, GPS routes, and saved chat data. Workouts in Runner and Apple Health stay on this device."
+            "value": "Confirm with Apple to delete your Runner cloud account, synced history, GPS routes and older chats linked to that account. Your workouts and local Pro chats stay on this device. Deleting your account does not cancel an App Store subscription."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bestätige mit Apple, um dein Runner-Cloud-Konto, deinen synchronisierten Verlauf, GPS-Routen und gespeicherte Chatdaten zu löschen. Trainings in Runner und Apple Health bleiben auf diesem Gerät."
+            "value": "Bestätige mit Apple, um dein Runner-Cloud-Konto, synchronisierte Daten, GPS-Routen und damit verknüpfte ältere Chats zu löschen. Deine Trainings und lokalen Pro-Chats bleiben auf diesem Gerät. Das Löschen des Kontos beendet kein App Store-Abonnement."
           }
         }
       }
@@ -6926,13 +6926,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow your running activity and work toward your goals. You can ask Runner AI about a run after signing in and allowing chat."
+            "value": "Follow your running activity and work toward your goals. With Pro, ask Runner AI about a run after you allow chat sharing."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verfolge deine Laufaktivität und arbeite auf deine Ziele hin. Nach der Anmeldung und Einwilligung kannst du Runner AI Fragen zu deinen Läufen stellen."
+            "value": "Verfolge deine Laufaktivität und arbeite auf deine Ziele hin. Mit Pro kannst du Runner AI nach deiner Freigabe Fragen zu einem Lauf stellen."
           }
         }
       }
@@ -8714,6 +8714,57 @@
         }
       }
     },
+    "Chat.prompt.startRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do I start running?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie fange ich mit dem Laufen an?"
+          }
+        }
+      }
+    },
+    "Chat.prompt.plan5K": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do I train for a 5K?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie trainiere ich für einen 5-km-Lauf?"
+          }
+        }
+      }
+    },
+    "Chat.prompt.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How can I recover after a run?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie erhole ich mich nach einem Lauf?"
+          }
+        }
+      }
+    },
     "Chat.prompt.performance": {
       "extractionState": "manual",
       "localizations": {
@@ -9349,13 +9400,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The demo response stopped unexpectedly. Retry to generate it again."
+            "value": "The reply stopped unexpectedly. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Demo-Antwort wurde unerwartet unterbrochen. Versuche es erneut, um sie neu zu erstellen."
+            "value": "Die Antwort wurde unerwartet unterbrochen. Bitte versuche es erneut."
           }
         }
       }
@@ -9434,13 +9485,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please sign in with Apple again to continue chatting."
+            "value": "We couldn’t verify access to Pro. Please try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte melde dich erneut mit Apple an, um weiter zu chatten."
+            "value": "Der Pro-Zugang konnte nicht überprüft werden. Bitte versuche es erneut."
           }
         }
       }
@@ -9553,13 +9604,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This saved demo is read-only. Start a new chat for running advice."
+            "value": "This conversation is read-only. Start a new chat for running advice."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese gespeicherte Demo ist schreibgeschützt. Starte einen neuen Chat für Lauftipps."
+            "value": "Diese Unterhaltung ist schreibgeschützt. Starte einen neuen Chat für Lauftipps."
           }
         }
       }
@@ -9717,6 +9768,40 @@
         }
       }
     },
+    "Chat.import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workouts imported yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Trainings importiert"
+          }
+        }
+      }
+    },
+    "Chat.import.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can still ask general training questions. For feedback on your runs, import your Apple Fitness workouts through Apple Health."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst schon jetzt allgemeine Fragen zum Training stellen. Für Feedback zu deinen Läufen importiere deine Trainings aus Apple Fitness über Apple Health."
+          }
+        }
+      }
+    },
     "Chat.context.none": {
       "extractionState": "manual",
       "localizations": {
@@ -9747,40 +9832,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Anmeldung wird wiederhergestellt …"
-          }
-        }
-      }
-    },
-    "Chat.auth.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to your running chat"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich für deinen Lauf-Chat an"
-          }
-        }
-      }
-    },
-    "Chat.auth.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in once with Apple to associate your running chats with your account."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich einmal mit Apple an, um deine Lauf-Chats deinem Konto zuzuordnen."
           }
         }
       }
@@ -9978,13 +10029,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Up to 5 new answers per day and 60 per month. Availability and shared service budgets apply."
+            "value": "Pro includes 40 messages per day across devices. The limit resets at midnight UTC."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bis zu 5 neue Antworten pro Tag und 60 pro Monat. Verfügbarkeit und gemeinsame Dienstbudgets gelten."
+            "value": "Mit Pro kannst du auf allen Geräten zusammen 40 Nachrichten pro Tag senden. Das Limit wird um 00:00 Uhr UTC zurückgesetzt."
           }
         }
       }
@@ -10568,6 +10619,601 @@
           "stringUnit": {
             "state": "translated",
             "value": "Untergrenze: %@ bpm"
+          }
+        }
+      }
+    },
+    "Chat.error.dailyLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve used all 40 messages. You can send more on %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast alle 40 Nachrichten verbraucht. Du kannst ab %@ wieder schreiben."
+          }
+        }
+      }
+    },
+    "Chat.error.rateLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please wait a minute before sending another message."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte warte eine Minute, bevor du die nächste Nachricht sendest."
+          }
+        }
+      }
+    },
+    "Chat.error.proRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An active Pro subscription is required to send messages."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Senden von Nachrichten benötigst du ein aktives Pro-Abonnement."
+          }
+        }
+      }
+    },
+    "Chat.error.verification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro couldn’t be verified right now. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro kann gerade nicht überprüft werden. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "Chat.history.readOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved chat · Read only"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherter Chat · Nur lesen"
+          }
+        }
+      }
+    },
+    "Chat.error.budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat service has reached its monthly budget. Your subscription is unchanged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Chatdienst hat sein Monatsbudget erreicht. Dein Abonnement bleibt unverändert."
+          }
+        }
+      }
+    },
+    "Chat.legacy.account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved chat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherter Chat"
+          }
+        }
+      }
+    },
+    "Chat.legacy.accountBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This previous conversation is read-only. Start a new chat with Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese frühere Unterhaltung ist schreibgeschützt. Mit Pro kannst du einen neuen Chat starten."
+          }
+        }
+      }
+    },
+    "Pro.active": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is active"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ist aktiv"
+          }
+        }
+      }
+    },
+    "Pro.plans": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Pro plans"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-Abos ansehen"
+          }
+        }
+      }
+    },
+    "Pro.manage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage subscription"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo verwalten"
+          }
+        }
+      }
+    },
+    "Pro.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Pro.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View saved chats"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Chats ansehen"
+          }
+        }
+      }
+    },
+    "Pro.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking subscriptions…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abos werden geprüft …"
+          }
+        }
+      }
+    },
+    "Pro.headline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI\nrunning coach"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein KI-Coach\nfürs Laufen"
+          }
+        }
+      }
+    },
+    "Pro.analysis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask about your pace, splits and heart rate."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag nach Tempo, Zwischenzeiten und Puls."
+          }
+        }
+      }
+    },
+    "Pro.training": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan your next run and recovery."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plane deinen nächsten Lauf und die Erholung."
+          }
+        }
+      }
+    },
+    "Pro.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send up to 40 messages a day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sende bis zu 40 Nachrichten pro Tag."
+          }
+        }
+      }
+    },
+    "Pro.disclosure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat requires an adult profile and permission to share your questions and selected run data with OpenAI."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Chat erfordert ein Profil ab 18 Jahren und deine Zustimmung, Fragen und ausgewählte Laufdaten mit OpenAI zu teilen."
+          }
+        }
+      }
+    },
+    "Pro.annual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annual"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jährlich"
+          }
+        }
+      }
+    },
+    "Pro.monthly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatlich"
+          }
+        }
+      }
+    },
+    "Pro.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save %d%% vs. monthly"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% günstiger als monatlich"
+          }
+        }
+      }
+    },
+    "Pro.trialTerms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 days free, then %@ per year. Renews automatically unless cancelled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage gratis, danach %@ pro Jahr. Verlängert sich automatisch, bis du kündigst."
+          }
+        }
+      }
+    },
+    "Pro.annualTerms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per year. Renews automatically unless cancelled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Jahr. Verlängert sich automatisch, bis du kündigst."
+          }
+        }
+      }
+    },
+    "Pro.monthlyTerms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per month. Renews automatically unless cancelled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Monat. Verlängert sich automatisch, bis du kündigst."
+          }
+        }
+      }
+    },
+    "Pro.try": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start 7-day free trial"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage kostenlos testen"
+          }
+        }
+      }
+    },
+    "Pro.subscribe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonnieren"
+          }
+        }
+      }
+    },
+    "Pro.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore purchases"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käufe wiederherstellen"
+          }
+        }
+      }
+    },
+    "Pro.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Pro.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your purchase is awaiting approval. Pro will unlock after approval."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Kauf wartet auf Bestätigung. Danach wird Pro freigeschaltet."
+          }
+        }
+      }
+    },
+    "Pro.purchaseError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase couldn’t be completed. Please try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf konnte nicht abgeschlossen werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "Pro.restoreError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoration failed. Check your connection and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellung fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Pro.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active subscription was found for this App Store account."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen App Store-Account wurde kein aktives Abo gefunden."
+          }
+        }
+      }
+    },
+    "Pro.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prices aren’t available right now. Please try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Preise sind derzeit nicht verfügbar. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "Pro.check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn’t verify your subscription. Check your connection and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Abo konnte nicht bestätigt werden. Prüfe deine Verbindung und versuche es erneut."
           }
         }
       }

@@ -9,7 +9,7 @@
     "headline": "Every run has a story. Understand yours.",
     "intro": "Bring your Apple Health runs into focus. Explore the numbers, notice your progress, and turn the finish into something worth sharing.",
     "appLink": "View on the App Store",
-    "availability": "Version 1.0 is being prepared for release. Free on iPhone.",
+    "availability": "Free to download on iPhone. Runner Pro is optional where available.",
     "welcomeAlt": "Illustrated runner in yellow moving along a sketched track",
     "ribbon": [
       "Apple Health imports",
@@ -35,7 +35,7 @@
         "points": [
           "Review activity totals, your training calendar, and recurring goals.",
           "Compare activity totals across weeks and months.",
-          "Ask questions in optional Running Chat after Apple sign-in and separate OpenAI consent."
+          "With Runner Pro, ask about a run or get pacing advice in Chat without a Runner account."
         ],
         "image": "progress",
         "alt": "Runner climbing steps beside a rising progress line"
@@ -58,11 +58,11 @@
     "privacyEyebrow": "PRIVATE BY CHOICE",
     "privacyHeadline": "Your data. Your decisions.",
     "privacyIntro": "Health access, OpenAI Chat, cloud history, and precise GPS sync have separate controls. You can explore your measured runs on your iPhone.",
-    "disclaimer": "Requires iOS 26 or later and running workouts in Apple Health. GPS routes and individual metrics depend on the source recording. AI is optional, for adults 18+, subject to availability and daily limits, and is fitness coaching rather than medical advice.",
+    "disclaimer": "Requires iOS 26 or later. Charts and routes depend on the workouts you share from Apple Health. Chat requires Runner Pro, internet access, an adult profile and separate consent to share data with OpenAI. AI coaching provides fitness information only.",
     "privacy": {
-      "eyebrow": "LAST UPDATED · 26 NOVEMBER 2026",
+      "eyebrow": "LAST UPDATED · 24 DECEMBER 2026",
       "title": "Privacy policy",
-      "description": "How Runner processes Health data, optional OpenAI Chat, cloud history, and website visits.",
+      "description": "How Runner handles workouts, Pro subscriptions, OpenAI Chat, optional cloud history and website visits.",
       "sections": [
         {
           "heading": "Who is responsible",
@@ -79,20 +79,28 @@
           ]
         },
         {
-          "heading": "Optional accounts",
+          "heading": "Optional cloud account",
           "paragraphs": [
-            "Measured statistics do not require an account. Optional cloud features use Sign in with Apple and Firebase Authentication. Runner does not request your Apple name or email scopes; Apple and Firebase process the identity credentials and account information they provide for authentication. Runner uses a Firebase user identifier to associate cloud records with your account."
+            "Local statistics, Runner Pro and Chat work without a Runner account. For optional cloud history, Runner uses Sign in with Apple and Firebase Authentication. Runner does not request your Apple name or email. Apple and Firebase process authentication credentials and account information. Runner uses a Firebase user identifier to associate synced records with your cloud account."
+          ]
+        },
+        {
+          "heading": "Runner Pro and the daily limit",
+          "paragraphs": [
+            "Apple handles billing. Runner receives a signed purchase record. The chat service checks that record and your subscription status with Apple before accepting a message. Runner receives no payment card details.",
+            "Runner uses a hash of the App Store identifier for this app and account to count messages across devices. Devices using the same App Store account share 40 messages per day. The service also checks that requests come from the app using Firebase App Check. Runner keeps purchase details and billing identifiers out of messages to OpenAI."
           ]
         },
         {
           "heading": "Optional OpenAI running chat",
           "paragraphs": [
-            "Running chat requires Sign in with Apple, an adult runner profile and separate explicit OpenAI Chat consent. Age, height, weight, display units and any gender you choose to provide are saved on your device. Gender is optional, self-reported and not read from Apple Health. A valid Firebase session is restored across app launches; temporary connectivity failures do not require signing in again.",
+            "Sending a message requires an active Pro subscription or trial. You must be at least 18, complete a runner profile and separately agree to share data with OpenAI. Runner saves your age, height, weight, units and any gender you choose to provide on this device. Gender is optional and comes only from you.",
             "After consent, your typed messages, bounded relevant history, self-reported profile and a numerical summary of the attached run, when available, pass through the separate Runner chat backend to OpenAI. Structured inputs omit account identifiers, device-owner source names, raw Health samples and GPS routes; information you type into a message is included in that message. General running coaching works without a recorded workout.",
             "The workout summary may include available timing, distance, pace, energy, elevation, heart rate, running power, cadence, recorded effort, per-unit splits, simplified pace points, configured heart-rate zone time and recorded heart-rate readings within two minutes after the workout. Missing values are not invented. When available, zones use the boundaries and durations recorded with the workout in Apple Health. Otherwise, a labeled estimate can use your Runner settings. Current preferences do not replace recorded historical zones. Long summaries are sampled and can omit intermediate points or splits; they are not complete Health records.",
-            "The backend keeps hashed account security/quota records for up to 35 days and request receipts/cached generated text for up to 24 hours. It does not save raw prompts or profile values in application logs. Chat-data clearing and account deletion remove cached generated text; minimal quota/deletion-security markers can remain until expiry to prevent abuse and delayed restoration. Local chats and profile can be cleared in Settings.",
+            "Your conversation history and drafts stay on this device. Restoring Pro on another device restores access to the service without copying your chats. You can read and delete saved conversations after your subscription ends. For older conversations tied to a cloud account, Runner must still verify the original owner.",
+            "To handle retries, the server temporarily saves request records and generated replies. These records expire after 24 hours. Hashed records of usage and security checks expire after 35 days of inactivity. The database removes expired records asynchronously. Runner keeps raw questions, profile values, signed purchase records and deletion credentials out of its application logs.",
             "OpenAI API inputs and outputs are not used for training unless the API organization opts into data sharing. Runner uses the Responses API with storage disabled. OpenAI may retain abuse-monitoring content for up to 30 days by default, with exceptions described in its <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API data policy</a>. The chat service/database are in europe-west1; this does not guarantee that OpenAI or authentication processing stays in that region.",
-            "Withdrawing chat consent stops new generations and requests cached-text cleanup. Offline cleanup is retried when the same account reconnects. Chat provides fitness information and does not provide medical diagnosis or treatment."
+            "Withdrawing consent stops new answers. Withdrawing consent, deleting a Pro conversation or clearing local data also requests removal of cached replies for the affected profile on this device. A device-specific key saved in the iOS Keychain allows cleanup after Pro expires. If offline, Runner retries when you next open the app with a connection. Minimal usage and deletion records remain until expiry to prevent duplicate requests or a reset of the daily allowance."
           ]
         },
         {
@@ -130,7 +138,7 @@
         {
           "heading": "Your controls and rights",
           "paragraphs": [
-            "In Settings → Your data, you can clear local data, delete uploaded history, or delete your cloud account. Account deletion requires Apple confirmation and removes synced history and routes, cached chat replies, and the Firebase account. It does not delete Apple Health workouts. You can also revoke Health permissions in Apple’s Health or Settings app.",
+            "In Settings → Your data, you can clear local data, delete uploaded history or delete your cloud account. Deleting a cloud account requires Apple confirmation and removes that account’s synced history, routes, older account-linked chats and Firebase identity. Your Pro subscription, separate local Pro conversations and Apple Health workouts are unaffected. You can change Health permissions in Apple Health or iOS Settings.",
             "Where applicable, you may request access, correction, deletion, restriction, portability, or object to processing based on legitimate interests. You can withdraw consent for future processing without affecting the lawfulness of prior processing. Contact <a href=\"mailto:mahmutaoata@gmail.com\">mahmutaoata@gmail.com</a>; please do not email raw Health records unless we specifically arrange a secure way to receive them.",
             "For EU users, optional Health/fitness uploads and precise-route processing rely on consent, including explicit consent where special-category data is involved (GDPR Articles 6(1)(a) and 9(2)(a)). Requested account services rely on performance of the service; proportionate security and technical operation rely on legitimate interests (Articles 6(1)(b) and 6(1)(f)). International provider transfers use applicable adequacy decisions or contractual safeguards. You may complain to your competent data-protection authority, including the Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen."
           ]
@@ -146,7 +154,7 @@
     "support": {
       "eyebrow": "HERE FOR THE LONG RUN",
       "title": "Support",
-      "description": "Get help with Apple Health imports, optional AI, cloud history, and media sharing.",
+      "description": "Help with Runner Pro, chat messages, Apple Health imports, cloud history and media sharing.",
       "sections": [
         {
           "heading": "Contact",
@@ -161,9 +169,29 @@
           ]
         },
         {
-          "heading": "AI or cloud history is unavailable",
+          "heading": "How do I start or restore Runner Pro?",
           "paragraphs": [
-            "Measured statistics work without an account. Running Chat requires Sign in with Apple, an adult runner profile, separate OpenAI consent, an internet connection, and available chat quota. Cloud history and precise GPS require their own choices. You can keep using local measurements when cloud services are unavailable."
+            "Close the offer after setup to keep using the free features. Open Chat to see monthly and annual plans. You can try the annual plan free for seven days if Apple confirms eligibility. The monthly plan starts billing immediately.",
+            "If you already subscribe, use the same App Store account and tap Restore purchases on the offer. Apple may ask you to confirm your account. If verification is temporarily unavailable, try again later. Restoring Pro leaves your conversations on the original device."
+          ]
+        },
+        {
+          "heading": "How do I cancel?",
+          "paragraphs": [
+            "Open Settings in Runner and choose Manage subscription, or use <a href=\"https://support.apple.com/en-us/118428\">Apple’s cancellation instructions</a>. Both plans renew automatically. Cancel at least 24 hours before a free trial ends to avoid being charged. Deleting the app or your cloud account does not cancel the subscription. After Pro ends, you can still view and delete chats saved on your device."
+          ]
+        },
+        {
+          "heading": "Why can’t I send a message?",
+          "paragraphs": [
+            "Chat needs an active Pro subscription or trial, an internet connection, an adult profile and your permission to share data with OpenAI. You can ask general running questions without connecting Apple Health. You do not need a Runner account.",
+            "The 40 daily messages are shared across all devices using the same App Store account. A message counts when the service starts an answer, even if you stop it. Failures before an answer starts do not count. The allowance resets at midnight UTC. If the service is busy or temporarily unavailable, try again later."
+          ]
+        },
+        {
+          "heading": "Cloud history is unavailable",
+          "paragraphs": [
+            "Cloud history is optional. Check Sign in with Apple and history sync in Settings. GPS routes require separate permission. Local statistics and Pro Chat work independently of cloud sync."
           ]
         },
         {
@@ -181,7 +209,7 @@
         {
           "heading": "Availability",
           "paragraphs": [
-            "Runner 1.0 is being prepared for the App Store. It is designed for iPhone with iOS 26 or later, in English and German. The app language follows your iPhone’s app-language setting. No Runner Watch companion is included in this release; Apple Watch workouts recorded in Apple Health can still be imported."
+            "Runner supports English and German on iPhone with iOS 26 or later. Your iPhone’s app language determines which language you see. Availability of Pro depends on the app version and App Store region."
           ]
         }
       ]
@@ -202,6 +230,12 @@
           "heading": "Terms of use",
           "paragraphs": [
             "The app is licensed under the <a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\">Apple Standard EULA</a>. Apple’s standard terms apply; this website does not replace that agreement."
+          ]
+        },
+        {
+          "heading": "Runner Pro subscriptions",
+          "paragraphs": [
+            "Where offered, monthly and annual plans include the same chat access. Apple displays the price in your currency before you confirm. The monthly plan starts billing immediately. Eligible annual subscribers pay the displayed annual price after seven free days unless they cancel. Subscriptions renew automatically until cancelled. <a href=\"../support/\">Learn how to manage or cancel your plan</a>."
           ]
         },
         {
@@ -235,7 +269,7 @@
     "headline": "Jeder Lauf erzählt etwas. Verstehe deinen.",
     "intro": "Entdecke deine Läufe aus Apple Health neu. Verstehe deine Werte, erkenne Fortschritte und mache aus deinem Zieleinlauf einen Moment zum Teilen.",
     "appLink": "Im App Store ansehen",
-    "availability": "Version 1.0 wird für die Veröffentlichung vorbereitet. Kostenlos für iPhone.",
+    "availability": "Kostenloser Download für das iPhone. Runner Pro ist optional, sofern verfügbar.",
     "welcomeAlt": "Illustrierter Läufer in Gelb auf einer gezeichneten Laufbahn",
     "ribbon": [
       "Apple-Health-Import",
@@ -261,7 +295,7 @@
         "points": [
           "Verfolge Aktivitätssummen, Trainingskalender und wiederkehrende Ziele.",
           "Vergleiche deine Aktivität über Wochen und Monate hinweg.",
-          "Stelle Fragen im optionalen Laufchat nach der Apple-Anmeldung und separater OpenAI-Einwilligung."
+          "Mit Runner Pro kannst du im Chat Fragen zu deinem Lauf oder Tempo stellen. Dafür brauchst du kein Runner-Konto."
         ],
         "image": "progress",
         "alt": "Läufer steigt neben einer Fortschrittslinie Stufen hinauf"
@@ -284,11 +318,11 @@
     "privacyEyebrow": "DU ENTSCHEIDEST",
     "privacyHeadline": "Deine Daten. Deine Entscheidungen.",
     "privacyIntro": "Health-Zugriff, OpenAI-Chat, Cloud-Verlauf und genaue GPS-Synchronisierung haben eigene Einstellungen. Deine gemessenen Läufe kannst du auf deinem iPhone ansehen.",
-    "disclaimer": "Erfordert iOS 26 oder neuer und Lauftrainings in Apple Health. GPS-Routen und einzelne Messwerte hängen von der Aufzeichnung ab. KI ist optional, für Erwachsene ab 18 Jahren, abhängig von Verfügbarkeit und Tageslimits. Sie bietet Fitnesscoaching, keine medizinische Beratung.",
+    "disclaimer": "Erfordert iOS 26 oder neuer. Diagramme und Strecken hängen von deinen Freigaben in Apple Health ab. Für den Chat brauchst du Runner Pro, eine Internetverbindung, ein Profil für Erwachsene und eine separate Zustimmung zur Datenweitergabe an OpenAI. Der KI-Coach gibt ausschließlich Fitnesstipps.",
     "privacy": {
-      "eyebrow": "ZULETZT AKTUALISIERT · 26. NOVEMBER 2026",
+      "eyebrow": "ZULETZT AKTUALISIERT · 24. DEZEMBER 2026",
       "title": "Datenschutzerklärung",
-      "description": "So verarbeitet Runner Health-Daten, optionalen OpenAI-Chat, Cloud-Verlauf und Website-Aufrufe.",
+      "description": "Wie Runner Trainingsdaten, Pro-Abos, OpenAI-Chat, den optionalen Cloud-Verlauf und Websitebesuche verarbeitet.",
       "sections": [
         {
           "heading": "Verantwortlicher",
@@ -305,20 +339,28 @@
           ]
         },
         {
-          "heading": "Optionale Konten",
+          "heading": "Freiwilliges Cloud-Konto",
           "paragraphs": [
-            "Für gemessene Statistiken brauchst du kein Konto. Optionale Cloud-Funktionen verwenden „Mit Apple anmelden“ und Firebase Authentication. Runner fordert keine Apple-Berechtigungen für Name oder E-Mail an; Apple und Firebase verarbeiten die für die Anmeldung bereitgestellten Identitätsnachweise und Kontoinformationen. Runner ordnet Cloud-Daten über eine Firebase-Nutzerkennung deinem Konto zu."
+            "Lokale Statistiken, Runner Pro und der Chat funktionieren ohne Runner-Konto. Für den optionalen Cloud-Verlauf nutzt Runner „Mit Apple anmelden“ und Firebase Authentication. Runner fragt weder deinen Namen noch deine Apple-E-Mail-Adresse ab. Apple und Firebase verarbeiten Anmeldedaten und Kontoinformationen. Runner ordnet synchronisierte Daten über eine Firebase-Nutzerkennung deinem Cloud-Konto zu."
+          ]
+        },
+        {
+          "heading": "Runner Pro und das Tageslimit",
+          "paragraphs": [
+            "Apple wickelt die Zahlung ab. Runner erhält einen signierten Kaufbeleg. Vor dem Annehmen einer Nachricht prüft der Chatdienst den Beleg und den Abostatus bei Apple. Runner erhält keine Kartendaten.",
+            "Runner zählt die Nachrichten geräteübergreifend mithilfe eines Hashwerts der App-Store-Kennung für diese App und dieses Konto. Auf Geräten mit demselben App-Store-Konto stehen insgesamt 40 Nachrichten pro Tag zur Verfügung. Firebase App Check prüft außerdem, ob die Anfragen aus der App stammen. Runner sendet keine Kaufdetails oder Abrechnungskennungen an OpenAI."
           ]
         },
         {
           "heading": "Optionaler OpenAI-Laufchat",
           "paragraphs": [
-            "Der Laufchat erfordert „Mit Apple anmelden“, ein Laufprofil für Erwachsene und eine separate ausdrückliche Zustimmung zum OpenAI-Chat. Alter, Körpergröße, Gewicht, Anzeigeeinheiten und ein freiwillig angegebenes Geschlecht werden auf deinem Gerät gespeichert. Die Geschlechtsangabe ist optional, stammt von dir und wird nicht aus Apple Health gelesen. Eine gültige Firebase-Sitzung wird nach App-Neustarts wiederhergestellt; vorübergehende Verbindungsprobleme erfordern keine erneute Anmeldung.",
+            "Um eine Nachricht zu senden, brauchst du ein aktives Pro-Abo oder ein laufendes Probeabo. Du musst mindestens 18 Jahre alt sein, ein Laufprofil erstellen und der Datenweitergabe an OpenAI gesondert zustimmen. Runner speichert Alter, Größe, Gewicht, Einheiten und deine freiwillige Geschlechtsangabe auf diesem Gerät. Die Geschlechtsangabe stammt ausschließlich von dir.",
             "Nach Zustimmung gelangen deine eingegebenen Nachrichten, ein begrenzter relevanter Gesprächsverlauf, dein selbst angegebenes Profil und, sofern vorhanden, eine numerische Zusammenfassung des angehängten Laufs über den separaten Runner-Chatserver an OpenAI. Strukturierte Eingaben enthalten keine Kontokennungen, Gerätenamen mit Besitzerangaben, rohen Health-Daten oder GPS-Strecken; selbst eingegebene Informationen sind Bestandteil deiner Nachricht. Allgemeine Lauftipps funktionieren auch ohne aufgezeichneten Lauf.",
             "Die Trainingszusammenfassung kann verfügbare Angaben zu Zeit, Distanz, Tempo, Energie, Höhengewinn, Herzfrequenz, Laufleistung, Schrittfrequenz, aufgezeichneter Anstrengung, Zwischenzeiten, vereinfachten Tempopunkten, eingestellten Herzfrequenzzonen und aufgezeichneten Herzfrequenzwerten bis zwei Minuten nach dem Training enthalten. Fehlende Werte werden nicht erfunden. Wenn verfügbar, verwenden Zonen die mit dem Training in Apple Health aufgezeichneten Grenzen und Zeiten. Andernfalls kann eine gekennzeichnete Schätzung deine Runner-Einstellungen verwenden. Aktuelle Einstellungen ersetzen keine aufgezeichneten historischen Zonen. Lange Zusammenfassungen werden ausgedünnt und können Zwischenpunkte oder Zwischenzeiten auslassen; sie sind keine vollständigen Health-Datensätze.",
-            "Der Server bewahrt gehashte Sicherheits- und Kontingentdatensätze bis zu 35 Tage sowie Anfragebelege und zwischengespeicherte Antworten bis zu 24 Stunden auf. Rohe Nachrichten und Profilwerte werden nicht in Anwendungsprotokollen gespeichert. Das Löschen von Chat-Daten oder des Kontos entfernt zwischengespeicherte Antworten; minimale Kontingent- und Löschschutzmarker können zur Missbrauchsprävention bis zum Ablauf bestehen bleiben. Lokale Chats und das Profil lassen sich in den Einstellungen löschen.",
+            "Deine Gespräche und Entwürfe bleiben auf diesem Gerät. Wenn du Pro auf einem anderen Gerät wiederherstellst, erhältst du dort Zugriff auf den Dienst. Der Chatverlauf wird dabei nicht übertragen. Gespeicherte Gespräche kannst du nach Ablauf des Abos lesen und löschen. Bei älteren Chats, die an ein Cloud-Konto gebunden sind, muss Runner weiterhin prüfen, ob sie dir gehören.",
+            "Damit wiederholte Anfragen korrekt verarbeitet werden, speichert der Server vorübergehend Anfragebelege und erzeugte Antworten. Sie laufen nach 24 Stunden ab. Nutzungs- und Sicherheitsdaten mit gehashten Kennungen laufen nach 35 Tagen ohne Aktivität ab. Die Datenbank löscht abgelaufene Einträge zeitversetzt. Runner schreibt weder deine Fragen und Profilwerte noch signierte Kaufbelege oder Löschschlüssel in die Anwendungsprotokolle.",
             "OpenAI-API-Eingaben und -Antworten werden nicht zum Training verwendet, sofern die API-Organisation nicht der Datenfreigabe zustimmt. Runner verwendet die Responses API mit deaktivierter Speicherung. OpenAI kann Inhalte zur Missbrauchsüberwachung standardmäßig bis zu 30 Tage aufbewahren; Ausnahmen erklärt die <a href=\"https://developers.openai.com/api/docs/guides/your-data\">API-Datenrichtlinie</a>. Chatdienst und Datenbank liegen in europe-west1; dies garantiert nicht, dass OpenAI oder Authentifizierung ausschließlich dort verarbeiten.",
-            "Ein Widerruf der Chat-Einwilligung stoppt neue Antworten und veranlasst die Bereinigung zwischengespeicherter Texte. Ist das Gerät offline, wird die Bereinigung beim erneuten Verbinden desselben Kontos wiederholt. Der Chat bietet Fitnessinformationen und keine medizinische Diagnose oder Behandlung."
+            "Wenn du deine Einwilligung widerrufst, erhältst du keine neuen Antworten. Bei einem Widerruf, beim Löschen eines Pro-Gesprächs oder beim Löschen der lokalen Daten fordert Runner auch die Löschung der zwischengespeicherten Antworten für das betroffene Profil auf diesem Gerät an. Ein gerätespezifischer Schlüssel im iOS-Schlüsselbund ermöglicht das auch nach Ablauf des Abos. Wenn du offline bist, versucht Runner es beim nächsten Öffnen mit Internetverbindung erneut. Die nötigen Nutzungs- und Löschvermerke bleiben bis zum Ablauf erhalten, damit Anfragen nicht doppelt verarbeitet und Tageslimits nicht zurückgesetzt werden."
           ]
         },
         {
@@ -356,7 +398,7 @@
         {
           "heading": "Deine Rechte und Einstellungen",
           "paragraphs": [
-            "Unter Einstellungen → Deine Daten kannst du lokale Daten, hochgeladenen Verlauf oder dein Cloud-Konto löschen. Die Kontolöschung erfordert eine Apple-Bestätigung und entfernt synchronisierte Läufe und Routen, zwischengespeicherte Chat-Antworten und das Firebase-Konto. Apple-Health-Trainings bleiben erhalten. Health-Berechtigungen kannst du außerdem in Apples Health- oder Einstellungen-App widerrufen.",
+            "Unter Einstellungen → Deine Daten kannst du lokale Daten löschen, den hochgeladenen Verlauf entfernen oder dein Cloud-Konto löschen. Die Kontolöschung erfordert eine Bestätigung durch Apple und entfernt den synchronisierten Verlauf, Routen, ältere kontogebundene Chats und die Firebase-Kennung des Kontos. Dein Pro-Abo, separat gespeicherte Pro-Chats und Trainings in Apple Health bleiben erhalten. Health-Freigaben kannst du in Apple Health oder den iOS-Einstellungen ändern.",
             "Soweit anwendbar, kannst du Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit verlangen oder einer Verarbeitung auf Grundlage berechtigter Interessen widersprechen. Eine Einwilligung kannst du für die Zukunft widerrufen; die Rechtmäßigkeit vorheriger Verarbeitung bleibt unberührt. Kontaktiere <a href=\"mailto:mahmutaoata@gmail.com\">mahmutaoata@gmail.com</a>. Bitte sende keine rohen Health-Daten per E-Mail, sofern wir nicht ausdrücklich einen sicheren Übertragungsweg vereinbaren.",
             "Für Nutzer in der EU beruhen optionale Health-/Fitness-Uploads und genaue Routenverarbeitung auf Einwilligung, einschließlich ausdrücklicher Einwilligung bei besonderen Datenkategorien (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Angeforderte Kontodienste beruhen auf Leistungserbringung; verhältnismäßige Sicherheit und technischer Betrieb auf berechtigten Interessen (Art. 6 Abs. 1 lit. b und f). Internationale Anbieterübermittlungen verwenden einschlägige Angemessenheitsbeschlüsse oder vertragliche Schutzmaßnahmen. Du kannst dich bei deiner zuständigen Datenschutzaufsichtsbehörde beschweren, unter anderem bei der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen."
           ]
@@ -372,7 +414,7 @@
     "support": {
       "eyebrow": "FÜR DEINEN LANGEN WEG",
       "title": "Support",
-      "description": "Hilfe zu Apple-Health-Importen, optionaler KI, Cloud-Verlauf und Medienexport.",
+      "description": "Hilfe zu Runner Pro, Chatnachrichten, Apple-Health-Importen, Cloud-Verlauf und Medienexport.",
       "sections": [
         {
           "heading": "Kontakt",
@@ -387,9 +429,29 @@
           ]
         },
         {
-          "heading": "KI oder Cloud-Verlauf ist nicht verfügbar",
+          "heading": "Wie starte ich Runner Pro oder stelle es wieder her?",
           "paragraphs": [
-            "Gemessene Statistiken funktionieren ohne Konto. Der Laufchat erfordert „Mit Apple anmelden“, ein Erwachsenenprofil, eine separate OpenAI-Einwilligung, eine Internetverbindung und verfügbares Chat-Kontingent. Cloud-Verlauf und genaue GPS-Routen haben eigene Einwilligungen. Lokale Messwerte bleiben bei nicht verfügbaren Cloud-Diensten nutzbar."
+            "Schließe das Angebot nach der Einführung, um die kostenlosen Funktionen weiter zu nutzen. Öffne den Chat, um das Monats- und Jahresabo zu sehen. Wenn Apple deine Berechtigung bestätigt, kannst du das Jahresabo sieben Tage kostenlos testen. Beim Monatsabo beginnt die Abrechnung sofort.",
+            "Du hast bereits ein Abo? Verwende dasselbe App-Store-Konto und tippe im Angebot auf „Käufe wiederherstellen“. Apple kann dich bitten, dein Konto zu bestätigen. Wenn die Prüfung vorübergehend nicht möglich ist, versuche es später erneut. Beim Wiederherstellen von Pro bleiben deine Gespräche auf dem ursprünglichen Gerät."
+          ]
+        },
+        {
+          "heading": "Wie kündige ich mein Abo?",
+          "paragraphs": [
+            "Öffne in Runner die Einstellungen und wähle „Abo verwalten“ oder folge <a href=\"https://support.apple.com/de-de/118428\">Apples Anleitung zur Kündigung</a>. Beide Abos verlängern sich automatisch. Kündige mindestens 24 Stunden vor Ende des kostenlosen Probeabos, wenn du keine kostenpflichtige Verlängerung möchtest. Durch das Löschen der App oder des Cloud-Kontos kündigst du dein Abo nicht. Nach Ablauf von Pro kannst du auf dem Gerät gespeicherte Chats weiterhin lesen und löschen."
+          ]
+        },
+        {
+          "heading": "Warum kann ich keine Nachricht senden?",
+          "paragraphs": [
+            "Für den Chat brauchst du ein aktives Pro-Abo oder Probeabo, eine Internetverbindung, ein Profil für Erwachsene und deine Zustimmung zur Datenweitergabe an OpenAI. Allgemeine Fragen zum Laufen kannst du auch ohne Apple Health stellen. Ein Runner-Konto brauchst du dafür nicht.",
+            "Alle Geräte mit demselben App-Store-Konto teilen sich 40 Nachrichten pro Tag. Eine Nachricht zählt, sobald die Erstellung der Antwort beginnt, auch wenn du sie dann abbrichst. Fehler vor Beginn der Antwort zählen nicht. Das Limit wird um 00:00 Uhr UTC zurückgesetzt. Wenn der Dienst ausgelastet oder vorübergehend nicht verfügbar ist, versuche es später erneut."
+          ]
+        },
+        {
+          "heading": "Der Cloud-Verlauf ist nicht verfügbar",
+          "paragraphs": [
+            "Der Cloud-Verlauf ist optional. Prüfe in den Einstellungen „Mit Apple anmelden“ und die Synchronisierung des Verlaufs. GPS-Strecken brauchen eine eigene Freigabe. Lokale Statistiken und der Pro-Chat funktionieren unabhängig von der Cloud-Synchronisierung."
           ]
         },
         {
@@ -407,7 +469,7 @@
         {
           "heading": "Verfügbarkeit",
           "paragraphs": [
-            "Runner 1.0 wird für den App Store vorbereitet. Die App ist für iPhone mit iOS 26 oder neuer auf Deutsch und Englisch ausgelegt. Sie folgt der App-Sprache deines iPhones. Diese Version enthält keine Runner-Watch-App; in Apple Health aufgezeichnete Apple-Watch-Läufe können weiterhin importiert werden."
+            "Runner unterstützt Deutsch und Englisch auf dem iPhone ab iOS 26. Die App folgt der Spracheinstellung auf deinem iPhone. Ob Pro verfügbar ist, hängt von der App-Version und deiner App-Store-Region ab."
           ]
         }
       ]
@@ -428,6 +490,12 @@
           "heading": "Nutzungsbedingungen",
           "paragraphs": [
             "Für die App gilt die <a href=\"https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\">Apple Standard EULA</a>. Apples Standardbedingungen sind maßgeblich; diese Website ersetzt diese Vereinbarung nicht."
+          ]
+        },
+        {
+          "heading": "Runner-Pro-Abos",
+          "paragraphs": [
+            "Sofern verfügbar, bieten Monats- und Jahresabo denselben Zugriff auf den Chat. Apple zeigt vor der Bestätigung den Preis in deiner Währung an. Beim Monatsabo beginnt die Abrechnung sofort. Wenn du für das Probeabo berechtigt bist, zahlst du nach sieben kostenlosen Tagen den angezeigten Jahrespreis, sofern du nicht kündigst. Beide Abos verlängern sich automatisch, bis du kündigst. <a href=\"../support/\">So verwaltest oder kündigst du dein Abo</a>."
           ]
         },
         {

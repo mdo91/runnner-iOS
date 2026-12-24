@@ -4,3 +4,6 @@ dist
 .git
 *.log
 .cache/
+
+# Apple In-App Purchase private keys
+*.p8

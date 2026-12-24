@@ -10,12 +10,20 @@ enum ChatServiceError: Error, LocalizedError {
   case demoFailure, responseTooLong, emptyResponse, authentication, notConfigured, quota, pending
   case unavailable, providerFailure, attestation, invalidResponse, consentRequired, profileRequired, readOnly, dataCleared
 
+  case proRequired, verificationUnavailable, dailyLimit(Date), rateLimit, budget
+
   var errorDescription: String? {
     let key: String
     switch self {
     case .authentication: key = "Chat.error.authentication"
     case .notConfigured, .unavailable, .providerFailure: key = "Chat.error.unavailable"
     case .quota: key = "Chat.error.quota"
+    case .proRequired: key = "Chat.error.proRequired"
+    case .verificationUnavailable: key = "Chat.error.verification"
+    case .rateLimit: key = "Chat.error.rateLimit"
+    case .budget: key = "Chat.error.budget"
+    case .dailyLimit(let reset):
+      return "Chat.error.dailyLimit".localized(reset.formatted(date: .abbreviated, time: .shortened))
     case .pending: key = "Chat.error.pending"
     case .attestation: key = "Chat.error.attestation"
     case .consentRequired: key = "Chat.error.consentRequired"
@@ -26,6 +34,52 @@ enum ChatServiceError: Error, LocalizedError {
     }
     return key.localized
   }
+}
+
+/// Choose a destination from the verified purchase, never from build flags,
+/// a stored preference, or an unverified transaction payload.
+enum ChatServiceEnvironment: String, Codable {
+  case production, sandbox
+
+  func baseURL(in config: [String: Any]) -> URL? {
+    func endpoint(_ key: String) -> URL? {
+      guard let value = config[key] as? String,
+        let url = URL(string: value, encodingInvalidCharacters: false),
+        url.scheme == "https", let host = url.host, !host.isEmpty,
+        url.user == nil, url.password == nil, url.fragment == nil, url.query == nil
+      else { return nil }
+      return url
+    }
+    guard let production = endpoint("CHAT_API_BASE_URL") else { return nil }
+    if self == .production { return production }
+    guard let sandbox = endpoint("CHAT_SANDBOX_API_BASE_URL") else { return nil }
+    let dots = CharacterSet(charactersIn: ".")
+    guard sandbox.host?.lowercased().trimmingCharacters(in: dots)
+      != production.host?.lowercased().trimmingCharacters(in: dots)
+    else { return nil }
+    return sandbox
+  }
+}
+
+@MainActor protocol ChatPurchaseAccess: AnyObject {
+  var ownerID: String? { get }
+  var isPro: Bool { get }
+  var proofJWS: String? { get }
+  var isSandboxPurchase: Bool? { get }
+  func rejectProof(_ jws: String) async
+}
+
+extension ChatPurchaseAccess {
+  func chatAuthorization(for owner: String?) -> (proof: String, environment: ChatServiceEnvironment)? {
+    guard let owner, owner == ownerID, isPro, let proof = proofJWS, !proof.isEmpty,
+      let isSandboxPurchase else { return nil }
+    return (proof, isSandboxPurchase ? .sandbox : .production)
+  }
+}
+
+@MainActor protocol ProChatServicing: ChatServicing, AnyObject {
+  var store: (any ChatPurchaseAccess)? { get set }
+  func clearReceipts(owner: String?)
 }
 
 @MainActor protocol ChatServicing {
