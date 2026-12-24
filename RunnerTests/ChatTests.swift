@@ -556,6 +556,36 @@ import XCTest
     model.stop()
   }
 
+  func testClearedReceiptRequiresExplicitRetryWithFreshIDAndFrozenInput() async throws {
+    let (store, service, model) = try setup()
+    _ = store
+    model.bindSession(uid: "runner-a", profile: profile, consentVersion: RunnerChatProfile.currentConsentVersion)
+    model.draft = "Explain running recovery."
+    model.send(context: nil)
+    await settle { service.requests.count == 1 }
+    let original = service.requests[0].input
+    service.requests[0].continuation.finish(throwing: URLError(.networkConnectionLost))
+    await settle { !model.isGenerating }
+    var edited = profile
+    edited.weightKg = 72
+    model.bindSession(uid: "runner-a", profile: edited, consentVersion: RunnerChatProfile.currentConsentVersion)
+    model.retry()
+    await settle { service.requests.count == 2 }
+    XCTAssertEqual(service.requests[1].input.requestId, original.requestId)
+    service.requests[1].continuation.finish(throwing: ChatServiceError.dataCleared)
+    await settle { !model.isGenerating }
+    XCTAssertEqual(service.requests.count, 2)
+    model.retry()
+    await settle { service.requests.count == 3 }
+    let retried = service.requests[2].input
+    XCTAssertNotEqual(retried.requestId, original.requestId)
+    XCTAssertEqual(retried.conversationId, original.conversationId)
+    XCTAssertEqual(retried.profile, original.profile)
+    XCTAssertEqual(retried.prompt, original.prompt)
+    XCTAssertEqual(model.messages.filter(\.isUser).count, 1)
+    model.stop()
+  }
+
   func testOversizedUTF8PromptPreservesDraftWithoutCreatingAConversation() throws {
     let (store, service, model) = try setup()
     model.bindSession(uid: "runner-a", profile: profile, consentVersion: RunnerChatProfile.currentConsentVersion)
@@ -1146,5 +1176,138 @@ extension LiveChatModelTests {
     XCTAssertEqual(service.requests[2].input.workout?.heartRateZones, imported.heartRateZones)
     XCTAssertEqual(service.requests[2].input.workout?.heartRateZoneSource, "appleSystem")
     model.stop()
+  }
+}
+
+@MainActor private final class TestChatPurchaseAccess: ChatPurchaseAccess {
+  var ownerID: String? = "pro.a"
+  var proofJWS: String? = "test-proof"
+  var isSandboxPurchase: Bool? = false
+  var isPro: Bool { proofJWS != nil }
+  func rejectProof(_ jws: String) async { if proofJWS == jws { proofJWS = nil } }
+}
+
+@MainActor private final class ControlledProChat: ProChatServicing {
+  let isLive = true
+  weak var store: (any ChatPurchaseAccess)?
+  let live = ControlledLiveChatService()
+  var deleted: [String?] = []
+  func clearReceipts(owner: String?) { deleted.append(owner) }
+  func stream(prompt: String, context: ChatRunContext) -> AsyncThrowingStream<ChatStreamEvent, Error> {
+    live.stream(prompt: prompt, context: context)
+  }
+  func stream(request: ChatRequest) -> AsyncThrowingStream<ChatStreamEvent, Error> {
+    live.stream(request: request)
+  }
+}
+
+extension LiveChatModelTests {
+  func testStoreKitOwnerCanChatWithoutRunnerLoginAndExpiryPreservesReadOnlyAccess() async throws {
+    let (storage, _, _) = try setup()
+    let suite = "RunnerProChatTests." + UUID().uuidString
+    defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    let pro = TestChatPurchaseAccess()
+    let service = ControlledProChat()
+    let model = ChatModel(service: service, defaults: defaults)
+    let profiles = ChatProfileStore(defaults: defaults)
+    model.configure(context: storage.mainContext)
+    model.bindStore(pro, profileStore: profiles, legacyUID: nil)
+    XCTAssertFalse(model.hasSessionAccess)
+    profiles.save(profile: profile)
+    profiles.acceptConsent()
+    model.bindStore(pro, profileStore: profiles, legacyUID: nil)
+    XCTAssertTrue(model.hasSessionAccess)
+    model.draft = "Explain easy pace."
+    model.send(context: nil)
+    await settle { service.live.requests.count == 1 }
+    let saved = try XCTUnwrap(model.conversation)
+    service.live.requests[0].continuation.finish(throwing: URLError(.timedOut))
+    await settle { !model.isGenerating }
+    pro.proofJWS = nil
+    XCTAssertFalse(model.hasSessionAccess)
+    model.bindStore(pro, profileStore: profiles, legacyUID: nil)
+    XCTAssertTrue(model.isReadOnly)
+    XCTAssertTrue(model.hasSavedChats)
+    model.retry()
+    model.draft = "Should not send."
+    model.send(context: nil)
+    XCTAssertEqual(saved.draftText, "")
+    XCTAssertEqual(service.live.requests.count, 1)
+
+    pro.ownerID = "pro.b"
+    model.bindStore(pro, profileStore: profiles, legacyUID: nil)
+    XCTAssertFalse(model.canView(saved))
+    XCTAssertFalse(model.hasSavedChats)
+    XCTAssertNil(profiles.profile)
+    XCTAssertNil(model.conversation)
+    XCTAssertTrue(model.draft.isEmpty)
+    pro.ownerID = "pro.a"
+    model.bindStore(pro, profileStore: profiles, legacyUID: nil)
+    XCTAssertTrue(profiles.isReady)
+    XCTAssertTrue(model.canView(saved))
+    model.delete(saved)
+    XCTAssertFalse(model.hasSavedChats)
+    profiles.withdrawConsent()
+    profiles.clearLocalData()
+    XCTAssertEqual(service.deleted, ["pro.a", "pro.a", nil])
+  }
+
+  func testOldCloudConversationRequiresMatchingLegacyOwnerAndNeverBecomesWritable() throws {
+    let (storage, service, model) = try setup()
+    let saved = ChatConversation(title: "Existing chat", ownerUID: "old-account", modeRaw: "live")
+    storage.mainContext.insert(saved)
+    try storage.mainContext.save()
+    func bind(_ oldAccount: String?) {
+      model.bindSession(uid: "pro.a", profile: profile, consentVersion: RunnerChatProfile.currentConsentVersion,
+        legacyUID: oldAccount, subscribed: true)
+    }
+    bind(nil)
+    XCTAssertFalse(model.canView(saved))
+    bind("another-account")
+    XCTAssertFalse(model.canView(saved))
+    bind("old-account")
+    model.select(saved)
+    XCTAssertTrue(model.isReadOnly)
+    model.draft = "Do not change the saved draft"
+    model.send(context: nil)
+    XCTAssertTrue(service.requests.isEmpty)
+    XCTAssertTrue(saved.draftText.isEmpty)
+    bind(nil)
+    XCTAssertFalse(model.hasSavedChats)
+    XCTAssertNil(model.conversation)
+    XCTAssertTrue(model.draft.isEmpty)
+  }
+}
+
+extension LiveChatModelTests {
+  func testPurchaseProofAndEnvironmentMustComeFromCurrentVerifiedOwner() {
+    let store = TestChatPurchaseAccess()
+    XCTAssertEqual(store.chatAuthorization(for: "pro.a")?.environment, .production)
+    store.isSandboxPurchase = true
+    XCTAssertEqual(store.chatAuthorization(for: "pro.a")?.environment, .sandbox)
+    XCTAssertNil(store.chatAuthorization(for: "pro.b"))
+    store.isSandboxPurchase = nil
+    XCTAssertNil(store.chatAuthorization(for: "pro.a"))
+    store.isSandboxPurchase = false
+    store.proofJWS = ""
+    XCTAssertNil(store.chatAuthorization(for: "pro.a"))
+  }
+
+  func testSandboxConfigurationCannotFallBackToProduction() {
+    let production = "https://chat.example.test"
+    let sandbox = "https://sandbox.example.test"
+    var config = ["CHAT_API_BASE_URL": production]
+    XCTAssertNil(ChatServiceEnvironment.sandbox.baseURL(in: config))
+    config["CHAT_SANDBOX_API_BASE_URL"] = sandbox
+    XCTAssertEqual(ChatServiceEnvironment.sandbox.baseURL(in: config)?.absoluteString, sandbox)
+    XCTAssertEqual(ChatServiceEnvironment.production.baseURL(in: config)?.absoluteString, production)
+
+    for bad in ["", production, "https://CHAT.example.test./alternate", "http://sandbox.example.test",
+                "https://user:pass@sandbox.example.test", sandbox + "?query", sandbox + "#fragment"] {
+      config["CHAT_SANDBOX_API_BASE_URL"] = bad
+      XCTAssertNil(ChatServiceEnvironment.sandbox.baseURL(in: config))
+      XCTAssertEqual(ChatServiceEnvironment.production.baseURL(in: config)?.absoluteString, production)
+    }
   }
 }

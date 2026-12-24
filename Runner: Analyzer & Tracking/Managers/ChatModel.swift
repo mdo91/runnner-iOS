@@ -6,7 +6,7 @@ import SwiftData
 @MainActor final class ChatModel: ObservableObject {
   @Published var draft = "" {
     didSet {
-      guard !restoringDraft, oldValue != draft, let conversation else { return }
+      guard !restoringDraft, !isReadOnly, oldValue != draft, let conversation else { return }
       conversation.draftText = draft
       _ = persist()
     }
@@ -30,25 +30,67 @@ import SwiftData
   private var sessionProfile: RunnerChatProfile?
   private var sessionConsent: String?
   var isLive: Bool { service.isLive }
-  var isReadOnly: Bool { isLive && conversation?.modeRaw == "legacyDemo" }
+  private var legacyUID: String?
+  private var subscribed = false
+  var isReadOnly: Bool {
+    guard isLive, let conversation else { return false }
+    return !subscribed || conversation.modeRaw != "live" || conversation.ownerUID != sessionUID
+  }
   var hasSessionAccess: Bool {
-    !isLive || (sessionUID != nil && sessionProfile?.isValid == true
-      && sessionConsent == RunnerChatProfile.currentConsentVersion)
+    guard isLive else { return true }
+    guard subscribed, let sessionUID, sessionProfile?.isValid == true,
+      sessionConsent == RunnerChatProfile.currentConsentVersion else { return false }
+    if let live = service as? any ProChatServicing {
+      guard let store = live.store else { return false }
+      return store.chatAuthorization(for: sessionUID) != nil
+    }
+    return true
+  }
+  var hasSavedChats: Bool {
+    guard let storeContext, let rows = try? storeContext.fetch(FetchDescriptor<ChatConversation>()) else {
+      return false
+    }
+    return rows.contains(where: canView)
   }
   private var selectedKey: String? {
     isLive ? sessionUID.map { "runnerChat.\($0).selectedConversation" } : "runnerChat.selectedConversation"
   }
 
   func canView(_ chat: ChatConversation) -> Bool {
-    !isLive || chat.modeRaw == "legacyDemo" || (sessionUID != nil && chat.ownerUID == sessionUID)
+    if !isLive || chat.modeRaw == "legacyDemo" { return true }
+    guard let owner = chat.ownerUID else { return false }
+    if owner == sessionUID { return true }
+    // Old Firebase chats may be read only with their previous verified cloud session.
+    return !owner.hasPrefix("pro.") && owner == legacyUID
   }
 
-  /// Session changes are explicit and never inferred from a temporary transport error.
-  func bindSession(uid: String?, profile: RunnerChatProfile?, consentVersion: String?) {
+  func bindStore(
+    _ store: any ChatPurchaseAccess, profileStore: ChatProfileStore, legacyUID: String?
+  ) {
+    if let live = service as? any ProChatServicing {
+      live.store = store
+      profileStore.clearReceipts = live.clearReceipts(owner:)
+    }
+    profileStore.bind(uid: store.ownerID)
+    bindSession(uid: store.ownerID, profile: profileStore.profile,
+      consentVersion: profileStore.consentVersion, legacyUID: legacyUID, subscribed: store.isPro)
+  }
+
+  /// Billing, cloud sync, and local profile ownership have separate lifetimes.
+  func bindSession(
+    uid: String?, profile: RunnerChatProfile?, consentVersion: String?,
+    legacyUID: String? = nil, subscribed: Bool = true
+  ) {
     guard isLive else { return }
-    let identityChanged = sessionUID != uid
-    let permissionChanged = sessionConsent != consentVersion || sessionProfile != profile
+    let legacyChanged = self.legacyUID != legacyUID
+    let identityChanged = sessionUID != uid ||
+      (legacyChanged && conversation?.ownerUID != nil && conversation?.ownerUID == self.legacyUID)
+    let permissionChanged = sessionConsent != consentVersion || sessionProfile != profile ||
+      self.subscribed != subscribed
+    guard identityChanged || permissionChanged || legacyChanged else { return }
     if identityChanged || permissionChanged { stop() }
+    self.subscribed = subscribed
+    self.legacyUID = legacyUID
     sessionUID = uid
     sessionProfile = profile
     sessionConsent = consentVersion
@@ -150,8 +192,11 @@ import SwiftData
       return
     }
     guard hasSessionAccess else {
-      error = sessionUID == nil ? "Chat.error.authentication".localized
-        : (sessionProfile?.isValid != true ? "Chat.error.profileRequired".localized : "Chat.error.consentRequired".localized)
+      if !subscribed { error = "Chat.error.proRequired".localized }
+      else if sessionUID == nil { error = "Chat.error.authentication".localized }
+      else if sessionProfile?.isValid != true { error = "Chat.error.profileRequired".localized }
+      else if sessionConsent != RunnerChatProfile.currentConsentVersion { error = "Chat.error.consentRequired".localized }
+      else { error = "Chat.error.verification".localized }
       return
     }
     guard !isReadOnly else { error = "Chat.error.readOnly".localized; return }
@@ -262,9 +307,13 @@ import SwiftData
 
   func delete(_ selected: ChatConversation) {
     guard let storeContext, canView(selected) else { error = "Chat.error.storage".localized; return }
+    let owner = selected.ownerUID
     if conversation?.id == selected.id { newChat() }
     storeContext.delete(selected)
-    _ = persist()
+    if persist(), let owner, owner == sessionUID {
+      (service as? any ProChatServicing)?.clearReceipts(owner: owner)
+    }
+    objectWillChange.send()
   }
 
   /// The caller deletes persisted entities immediately after invalidating every live reference.
@@ -295,6 +344,10 @@ import SwiftData
   func deleteAccountData(uid: String) throws {
     guard let storeContext else { throw ChatServiceError.unavailable }
     if sessionUID == uid { resetForDataDeletion(); sessionProfile = nil; sessionConsent = nil }
+    if legacyUID == uid {
+      legacyUID = nil
+      if conversation?.ownerUID == uid { newChat() }
+    }
     let chats = try storeContext.fetch(FetchDescriptor<ChatConversation>())
     for chat in chats where chat.modeRaw == "live" && chat.ownerUID == uid { storeContext.delete(chat) }
     try saveStore(storeContext)
@@ -319,7 +372,7 @@ import SwiftData
       let selected = selectedKey.flatMap { defaults.string(forKey: $0) }
       let visible = chats.filter(canView)
       let restored = selected == "" ? nil : visible.first(where: { $0.id.uuidString == selected })
-        ?? visible.first(where: { !isLive || $0.modeRaw == "live" })
+        ?? visible.first(where: { !isLive || ($0.modeRaw == "live" && $0.ownerUID == sessionUID) })
       restore(restored)
     } catch { self.error = "Chat.error.storage".localized }
   }
@@ -451,16 +504,14 @@ import SwiftData
         guard self.generation == requestGeneration, self.conversation?.id == chatID,
           assistant.modelContext != nil else { return }
         assistant.status = error is CancellationError ? .stopped : .failed
-        // A confirmed provider failure consumed this receipt. A user retry is a fresh attempt;
-        // ambiguous disconnects retain the original ID so the server can replay/deduplicate.
-        if let failure = error as? ChatServiceError, case .providerFailure = failure,
-          let saved = assistant.requestData
-        {
-          let decoder = JSONDecoder()
-          decoder.dateDecodingStrategy = .iso8601
-          if var retryRequest = try? decoder.decode(ChatRequest.self, from: saved) {
+        // A failed or erased receipt cannot be replayed. Only an explicit retry
+        // will send the frozen input again. Ambiguous disconnects retain the ID.
+        if var retryRequest = request {
+          switch error as? ChatServiceError {
+          case .providerFailure, .dataCleared:
             retryRequest.requestId = UUID()
             assistant.requestData = try? self.encode(retryRequest)
+          default: break
           }
         }
         if !(error is CancellationError) {

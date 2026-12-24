@@ -10,6 +10,7 @@ struct ContentView: View {
   @EnvironmentObject private var account: AccountManager
   @EnvironmentObject private var historySync: HistorySyncManager
   @EnvironmentObject private var chat: ChatModel
+  @EnvironmentObject private var pro: ProStore
   @Query private var deletions: [DeletedHealthRecord]
   @Query(sort: \RecordedRun.start, order: .reverse) private var rows: [RecordedRun]
   @Query private var measurements: [HealthMeasurement]
@@ -17,6 +18,27 @@ struct ContentView: View {
   @StateObject private var analytics = AnalyticsStore()
   @State private var settings = false
   @State private var selectedTab = 0
+  @State private var previousTab = 0
+  @State private var showChatOffer = false
+  @State private var showCoachChat = false
+
+  @State private var resumeChat = false
+
+  private func resumeChatIfUnlocked() {
+    defer { resumeChat = false }
+    guard resumeChat, pro.isPro else { return }
+    if AppRuntime.coachEnabled { showCoachChat = true }
+    else { selectedTab = 3 }
+  }
+
+  private var chatDestination: some View {
+    Group {
+      if pro.isPro {
+        ChatScreen(rows: rows, units: units)
+          .id(pro.ownerID)
+      }
+    }
+  }
   private var units: UnitSystem { UnitSystem(rawValue: unitRaw) ?? .metric }
   var body: some View {
     TabView(selection: $selectedTab) {
@@ -55,15 +77,17 @@ struct ContentView: View {
         if AppRuntime.coachEnabled {
           CoachScreen().toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-              NavigationLink {
-                ChatScreen(rows: rows, units: units)
+              Button {
+                if pro.isPro { showCoachChat = true }
+                else { showChatOffer = true }
               } label: {
                 Label(coachText("legacy.title"), systemImage: "clock.arrow.circlepath")
               }
             }
           }
+          .navigationDestination(isPresented: $showCoachChat) { chatDestination }
         } else {
-          ChatScreen(rows: rows, units: units)
+          chatDestination
         }
       }.modifier(RunnerTabBarStyle()).tabItem {
         if AppRuntime.coachEnabled {
@@ -78,7 +102,17 @@ struct ContentView: View {
       .hard, for: .bottom
     )
     .environmentObject(analytics)
-    .onChange(of: selectedTab) { _, value in if value != 3 { chat.stop() } }
+    .onChange(of: selectedTab) { _, value in
+      if value != 3 {
+        previousTab = value
+        chat.stop()
+      } else if !AppRuntime.coachEnabled && !pro.isPro {
+        // TabView has already selected Chat. Write the previous tab back so the
+        // native selection and the SwiftUI selection agree after dismissal.
+        selectedTab = previousTab
+        showChatOffer = true
+      }
+    }
     .onChange(of: scenePhase) { _, value in if value != .active { chat.stop() } }
     .task(id: rows.map(\.payload)) {
       #if DEBUG
@@ -89,6 +123,18 @@ struct ContentView: View {
         }
       #endif
       await analytics.refresh(payloads: rows.map(\.payload))
+    }
+    .fullScreenCover(isPresented: $showChatOffer, onDismiss: resumeChatIfUnlocked) {
+      ProPaywall { resumeChat = true }
+    }
+    .onChange(of: pro.isPro) { _, hasAccess in
+      guard !hasAccess else { return }
+      if showCoachChat || (selectedTab == 3 && !AppRuntime.coachEnabled) {
+        chat.stop()
+        showCoachChat = false
+        if !AppRuntime.coachEnabled { selectedTab = previousTab }
+        showChatOffer = true
+      }
     }
     .sheet(isPresented: $settings) { SettingsScreen().presentationDragIndicator(.visible) }
     .onChange(of: historyKey, initial: true) { _, _ in

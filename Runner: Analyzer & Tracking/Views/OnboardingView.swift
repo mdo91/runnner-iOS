@@ -118,13 +118,19 @@ struct OnboardingView: View {
 }
 
 struct ReleaseRootView: View {
+  @EnvironmentObject private var pro: ProStore
+  @State private var showWelcomeOffer = false
   @AppStorage("onboarding.completedVersion") private var completedVersion = 0
   private var fixtureBypass: Bool { AppRuntime.isFixture && AppRuntime.scenario != "onboarding" }
   var body: some View {
     if completedVersion >= 1 || fixtureBypass {
       ContentView()
+        .fullScreenCover(isPresented: $showWelcomeOffer) { ProPaywall() }
     } else {
-      OnboardingView { completedVersion = 1 }
+      OnboardingView {
+        showWelcomeOffer = !pro.isPro
+        completedVersion = 1
+      }
     }
   }
 }

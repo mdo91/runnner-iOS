@@ -1,6 +1,6 @@
 # Automated simulator UI tests
 
-Runner requires iOS 26.0. UI tests run exclusively on simulators; they never install on a physical device.
+Runner requires iOS 26.0. The automated UI test script accepts simulator destinations only.
 
 ## Run
 
@@ -12,7 +12,7 @@ scripts/test-ui.sh
 
 With no destination argument, the runner creates and removes a disposable iPhone 16 / iOS 26.0 simulator. UUID destinations wait for simulator boot and data migration to finish before XCTest launches. An explicit destination reuses your chosen simulator. Builds use ARM64 with two workers to limit memory usage.
 
-The shared `Runner.xctestplan` includes `RunnerTests` and `RunnerUITests`. To run a specific UI scenario:
+The shared `Runner.xctestplan` includes `RunnerTests`, `RunnerStoreKitTests` and `RunnerUITests`. This command runs a single UI scenario.
 
 ```sh
 scripts/test-ui.sh 'platform=iOS Simulator,name=iPhone 16,OS=26.0' -only-testing:RunnerUITests/RunnerUITests/testNavigationAndActivityCheckpointRegression
@@ -25,6 +25,16 @@ Set `RUNNER_BUILD_JOBS=1` to limit compilation to one worker when memory is cons
 After a successful `xcodebuild`, the runner verifies recorded test counts and failures through the compatible result-object reader and saves a sibling `-summary.json`. Empty/all-skipped results fail validation. This also avoids Xcode 27's newer summary reader returning `unknown` with zero tests for some iOS 26.5 bundles; the recorded action metrics still contain the executed counts and failures.
 
 UI tests also save a direct screenshot and accessibility tree at teardown in the sibling `-screenshots` directory. The runner forwards this location with `TEST_RUNNER_RUNNER_EVIDENCE_DIR`; direct Xcode runs use `/tmp/runner-ui-results/direct-screenshots`. These copies survive disposable-simulator cleanup when a toolchain cannot decode older-runtime attachments. Failed accessibility audits record the detailed issue description. The original `.xcresult` and console log remain the authoritative test outcome; screenshot copies do not change failures or enable retries.
+
+## Runner Pro
+
+`RunnerStoreKitTests` uses the local StoreKit catalog in `RunnerStoreKitTests/RunnerPro.storekit`. Keep the product identifiers, subscription group, periods and annual trial in sync with [release metadata](release/app-store-metadata.json). The hosted test manages a disposable StoreKit session. It never sends Xcode transactions to a live server.
+
+`ProPaywallUITests` uses Debug fixtures to check onboarding dismissal, both Chat entry points, the trial and paid buttons, the German offer and accessibility text sizes. The [annual](release/subscription-review/Runner-Pro-Annual.png) and [monthly](release/subscription-review/Runner-Pro-Monthly.png) review images are the unedited US paywall captures from the simulator.
+
+A physical-device check can verify App Check and Apple entitlement verification without generating a reply. For a development-signed build only, add `RUNNER_SANDBOX_CHECK` to the Swift active compilation conditions and set the scheme launch environment variable `RUNNER_SANDBOX_CHECK=1`. Do not select a local StoreKit configuration. The check sends an empty JSON object to the sandbox. With valid App Check and no purchase proof, expect `PRO_REQUIRED`. After an active sandbox purchase, expect `CONSENT_REQUIRED`. That response confirms the request reached consent validation after the server verified the signed subscription. No message, profile, consent flag or workout is sent. The check logs only catalog flags and result codes. Ordinary builds omit the check.
+
+`LiveChatAcceptanceUITests` is separate. It requires a signed device, a verified subscription, an adult profile and explicit consent. Only enable `RUNNER_LIVE_CHAT_ACCEPTANCE` for an authorized live run. That test sends questions and consumes the test account’s allowance. See the [sandbox checks](runner-chat-deployment.md#candidate-deployment).
 
 ## Recorded Apple workout zones
 

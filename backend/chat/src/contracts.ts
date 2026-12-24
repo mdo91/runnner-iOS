@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const CONSENT_VERSION = 'openai-chat-2026-11-26';
 export const LEGACY_CONSENT_VERSION = 'openai-chat-2026-11-25';
 export const MODEL = 'gpt-6.2-sol';
-export type ErrorCode = 'AUTH_INVALID' | 'AUTH_EXPIRED' | 'AUTH_REVOKED' | 'AUTH_DISABLED' | 'APP_CHECK_INVALID' | 'CONSENT_REQUIRED' | 'PROFILE_INVALID' | 'QUOTA' | 'BUDGET' | 'PROVIDER_UNAVAILABLE' | 'INVALID_REQUEST' | 'REQUEST_CONFLICT' | 'IN_PROGRESS' | 'SCOPE_RESTRICTED' | 'DATA_CLEARED' | 'COACH_COMPLETED' | 'COACH_REQUEST_ENDED';
+export type ErrorCode = 'AUTH_INVALID' | 'AUTH_EXPIRED' | 'AUTH_REVOKED' | 'AUTH_DISABLED' | 'APP_CHECK_INVALID' | 'CONSENT_REQUIRED' | 'PROFILE_INVALID' | 'QUOTA' | 'DAILY_LIMIT' | 'RATE_LIMIT' | 'PRO_REQUIRED' | 'VERIFICATION_UNAVAILABLE' | 'BUDGET' | 'PROVIDER_UNAVAILABLE' | 'INVALID_REQUEST' | 'REQUEST_CONFLICT' | 'IN_PROGRESS' | 'SCOPE_RESTRICTED' | 'DATA_CLEARED' | 'COACH_COMPLETED' | 'COACH_REQUEST_ENDED';
 export class APIError extends Error {
-  constructor(public code: ErrorCode, public status: number, message: string) { super(message); }
+  constructor(public code: ErrorCode, public status: number, message: string, public resetAt?: string) { super(message); }
 }
 const finite = z.number().finite();
 export const profileSchema = z.object({

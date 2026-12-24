@@ -715,12 +715,47 @@ import XCTest
     XCTAssertEqual(userMessages.count, 1)
   }
 
+  func testImportNoticeOnlyIntroducesEmptyLiveChat() {
+    launch(scenario: "empty", setupFixture: true, expectProfile: true)
+    app.buttons["chat.profile.cancel"].tap()
+    let notice = element("chat.importNotice")
+    XCTAssertTrue(notice.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(notice).contains("No workouts imported yet"))
+
+    let setup = app.buttons["chat.setup.start"]
+    revealSetupControl(setup)
+    setup.tap()
+    XCTAssertTrue(app.buttons["chat.profile.save"].waitForExistence(timeout: 5))
+    app.buttons["chat.profile.save"].tap()
+    XCTAssertTrue(app.buttons["chat.consent.accept"].waitForExistence(timeout: 5))
+    app.buttons["chat.consent.accept"].tap()
+    XCTAssertTrue(element("chat.composer").waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["chat.prompt.performance"].exists)
+    XCTAssertEqual(choosePrompt("startRunning"), "How do I start running?")
+    app.buttons["chat.send"].tap()
+    XCTAssertTrue(responseText(waitForReply()).contains("comfortable running effort"))
+    XCTAssertFalse(notice.exists)
+    XCTAssertTrue(element("chat.context.none").exists)
+    app.buttons["chat.new"].tap()
+    XCTAssertTrue(notice.waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.context.none").exists)
+  }
+
+  func testGermanImportNoticeInEmptyLiveChat() {
+    launch(scenario: "empty", language: "de", setupFixture: true, expectProfile: true)
+    app.buttons["chat.profile.cancel"].tap()
+    let notice = element("chat.importNotice")
+    XCTAssertTrue(notice.waitForExistence(timeout: 5))
+    XCTAssertTrue(accessibleText(notice).contains("Noch keine Trainings importiert"))
+  }
+
   func testSetupCancellationAndSavedProfileDoNotCauseRepeatedPrompts() {
     launch(setupFixture: true, expectProfile: true)
     app.buttons["chat.profile.cancel"].tap()
     XCTAssertFalse(element("chat.composer").exists)
     let setup = app.buttons["chat.setup.start"]
     XCTAssertTrue(setup.waitForExistence(timeout: 5))
+    XCTAssertFalse(element("chat.importNotice").exists)
     revealSetupControl(setup)
     setup.tap()
     XCTAssertTrue(app.buttons["chat.profile.save"].waitForExistence(timeout: 5))

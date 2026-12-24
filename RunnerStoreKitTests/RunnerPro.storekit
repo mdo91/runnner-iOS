@@ -1,0 +1,74 @@
+{
+  "identifier": "E09341F5-DFDC-4CFD-950B-FEF158CDC31A",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_applicationInternalID": "6818808161",
+    "_askToBuyEnabled": false,
+    "_billingGracePeriodEnabled": true,
+    "_billingIssuesEnabled": false,
+    "_developerTeamID": "QL8R452BWG",
+    "_disableDialogs": false,
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_renewalBillingIssuesEnabled": false,
+    "_storefront": "USA",
+    "_timeRate": 0,
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "22752586",
+      "name": "Runner Pro",
+      "localizations": [
+        {"description": "", "displayName": "Runner Pro", "locale": "en_US"},
+        {"description": "", "displayName": "Runner Pro", "locale": "de"}
+      ],
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "5.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6851801818",
+          "localizations": [
+            {"displayName": "Runner Pro Monthly", "description": "Send up to 40 messages a day in your running chat.", "locale": "en_US"},
+            {"displayName": "Runner Pro monatlich", "description": "Sende bis zu 40 Nachrichten pro Tag im Laufchat.", "locale": "de"}
+          ],
+          "productID": "com.run.mdo.analyze.track.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Runner Pro Monthly",
+          "subscriptionGroupID": "22752586",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "44.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6851802558",
+          "introductoryOffer": {
+            "internalID": "8269DBF3-1AD9-4393-963C-7617E7EFF864",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {"displayName": "Runner Pro Annual", "description": "Send up to 40 messages a day in your running chat.", "locale": "en_US"},
+            {"displayName": "Runner Pro jährlich", "description": "Sende bis zu 40 Nachrichten pro Tag im Laufchat.", "locale": "de"}
+          ],
+          "productID": "com.run.mdo.analyze.track.pro.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Runner Pro Annual",
+          "subscriptionGroupID": "22752586",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {"major": 3, "minor": 0}
+}

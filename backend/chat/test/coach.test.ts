@@ -52,7 +52,10 @@ function fixture(opts: {auth?: CoachGuestAuth; provider?: CoachProvider; enabled
     answer: async () => ({reply: 'A legacy reply.', usage}),
   };
   const app = createApp({
-    authenticate: async () => ({uid: 'test-guest'}),
+    auth: {
+      message: async () => ({uid: 'test-guest', scope: 'test-installation'}),
+      cleanup: async () => ({scope: 'test-installation'}),
+    },
     provider: legacyProvider,
     store,
     coach: {auth, drafting: opts.enabled === false ? undefined : {receiptKey, provider}},

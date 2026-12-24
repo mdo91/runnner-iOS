@@ -17,6 +17,14 @@
     {
       "target": {
         "containerPath": "container:The Runner.xcodeproj",
+        "identifier": "D28100000000000000000011",
+        "name": "RunnerStoreKitTests"
+      },
+      "parallelizable": false
+    },
+    {
+      "target": {
+        "containerPath": "container:The Runner.xcodeproj",
         "identifier": "ADD2D41B2AF146EDA28F7B7B",
         "name": "RunnerTests"
       },

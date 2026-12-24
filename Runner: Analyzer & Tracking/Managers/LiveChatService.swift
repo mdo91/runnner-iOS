@@ -1,13 +1,21 @@
-import FirebaseAuth
 import Foundation
 import RunCore
 
-/// Production transport. Authentication remains in Firebase; no provider credential ships in the app.
-@MainActor final class LiveChatService: ChatServicing {
+extension ProStore: ChatPurchaseAccess {}
+
+/// StoreKit proves the purchase to the server. No credentials enter the AI request body.
+@MainActor final class LiveChatService: ProChatServicing {
   let isLive = true
   private let session: URLSession
 
-  init(session: URLSession = .shared) { self.session = session }
+  weak var store: (any ChatPurchaseAccess)?
+
+  init(session: URLSession? = nil) { self.session = session ?? APIClient.chatSession }
+
+  func clearReceipts(owner: String?) {
+    if let owner { APIClient.scheduleProChatDeletion(owner: owner) }
+    else { APIClient.scheduleAllProChatDeletions() }
+  }
 
   func stream(prompt: String, context: ChatRunContext) -> AsyncThrowingStream<ChatStreamEvent, Error> {
     AsyncThrowingStream { $0.finish(throwing: ChatServiceError.authentication) }
@@ -23,17 +31,20 @@ import RunCore
         let body = try encoder.encode(input)
         guard body.count <= ChatRequest.maximumEncodedBytes else { throw ChatServiceError.invalidResponse }
         continuation.yield(.preparing)
+        Task { await APIClient.flushProChatDeletion() }
         requestLoop: for attempt in 0...1 {
           try Task.checkCancellation()
-          guard Auth.auth().currentUser?.uid == input.ownerUID else {
-            throw ChatServiceError.authentication
+          guard let store, let authorization = store.chatAuthorization(for: input.ownerUID) else {
+            throw ChatServiceError.proRequired
           }
-          var request = try await APIClient.authenticatedChatRequest(
-            path: "v1/chat/messages", method: "POST", body: body, expectedUID: input.ownerUID,
-            forceRefresh: attempt > 0)
+          let proof = authorization.proof
+          let request = try await APIClient.proChatRequest(
+            owner: input.ownerUID, proof: proof, environment: authorization.environment,
+            body: body, forceRefresh: attempt > 0)
           try Task.checkCancellation()
-          request.timeoutInterval = 65
-          request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+          guard let current = store.chatAuthorization(for: input.ownerUID),
+            current.environment == authorization.environment, current.proof == proof
+          else { throw ChatServiceError.verificationUnavailable }
           let (bytes, response) = try await session.bytes(for: request)
           guard let http = response as? HTTPURLResponse else { throw ChatServiceError.invalidResponse }
           if !(200...299).contains(http.statusCode) {
@@ -44,14 +55,14 @@ import RunCore
             }
             let failure = try? JSONDecoder().decode(ChatHTTPFailure.self, from: data).error
             let code = failure?.code ?? "UNAVAILABLE"
-            if attempt == 0 && ["AUTH_EXPIRED", "APP_CHECK_INVALID"].contains(code) { continue }
+            if attempt == 0 && code == "APP_CHECK_INVALID" { continue }
             if code == "SCOPE_RESTRICTED" {
               continuation.yield(.chunk("Chat.scope.refusal".localized))
               continuation.finish()
               return
             }
-            await invalidateSessionIfNeeded(code: code, uid: input.ownerUID)
-            throw serviceError(code: code)
+            if code == "PRO_REQUIRED" { await store.rejectProof(proof) }
+            throw Self.serviceError(code: code, resetAt: failure?.resetAt)
           }
           guard http.value(forHTTPHeaderField: "Content-Type")?.lowercased()
             .hasPrefix("text/event-stream") == true else { throw ChatServiceError.invalidResponse }
@@ -60,10 +71,9 @@ import RunCore
           var complete = false
           for try await byte in bytes {
             try Task.checkCancellation()
-            guard Auth.auth().currentUser?.uid == input.ownerUID else {
-              throw ChatServiceError.authentication
-            }
             guard let frame = try parser.receive(byte) else { continue }
+            guard store.chatAuthorization(for: input.ownerUID)?.environment == authorization.environment
+            else { throw ChatServiceError.proRequired }
             switch frame.event {
             case "delta":
               let delta = try JSONDecoder().decode(ChatDelta.self, from: frame.data)
@@ -83,13 +93,13 @@ import RunCore
             case "error":
               let failure = try JSONDecoder().decode(ChatFailure.self, from: frame.data)
               if characters == 0, attempt == 0,
-                ["AUTH_EXPIRED", "APP_CHECK_INVALID"].contains(failure.code) { continue requestLoop }
+                failure.code == "APP_CHECK_INVALID" { continue requestLoop }
               if failure.code == "SCOPE_RESTRICTED", characters == 0 {
                 continuation.yield(.chunk("Chat.scope.refusal".localized))
                 complete = true
               } else {
-                await invalidateSessionIfNeeded(code: failure.code, uid: input.ownerUID)
-                throw serviceError(code: failure.code)
+                if failure.code == "PRO_REQUIRED" { await store.rejectProof(proof) }
+                throw Self.serviceError(code: failure.code, resetAt: failure.resetAt)
               }
             case "ping", "preparing": break
             default: throw ChatServiceError.invalidResponse
@@ -120,29 +130,33 @@ import RunCore
     return stream
   }
 
-  private func invalidateSessionIfNeeded(code: String, uid: String) async {
-    if ["AUTH_INVALID", "AUTH_REVOKED", "AUTH_DISABLED", "AUTH_EXPIRED"].contains(code) {
-      await APIClient.confirmInvalidChatSession(uid: uid, reason: code)
-    }
-  }
-
-  private func serviceError(code: String) -> ChatServiceError {
+  static func serviceError(code: String, resetAt: String? = nil) -> ChatServiceError {
     switch code {
-    case "AUTH_INVALID", "AUTH_EXPIRED", "AUTH_REVOKED", "AUTH_DISABLED": .authentication
-    case "APP_CHECK_INVALID": .attestation
-    case "CONSENT_REQUIRED": .consentRequired
-    case "PROFILE_INVALID": .profileRequired
-    case "QUOTA": .quota
-    case "IN_PROGRESS": .pending
-    case "DATA_CLEARED": .dataCleared
-    case "PROVIDER_UNAVAILABLE": .providerFailure
-    case "BUDGET", "UNAVAILABLE": .unavailable
-    default: .invalidResponse
+    case "PRO_REQUIRED": return .proRequired
+    case "VERIFICATION_UNAVAILABLE": return .verificationUnavailable
+    case "APP_CHECK_INVALID": return .attestation
+    case "CONSENT_REQUIRED": return .consentRequired
+    case "PROFILE_INVALID": return .profileRequired
+    case "DAILY_LIMIT":
+      guard let resetAt else { return .quota }
+      let formatter = ISO8601DateFormatter()
+      formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+      guard let date = formatter.date(from: resetAt) ?? ISO8601DateFormatter().date(from: resetAt)
+      else { return .quota }
+      return .dailyLimit(date)
+    case "RATE_LIMIT": return .rateLimit
+    case "QUOTA": return .quota
+    case "IN_PROGRESS": return .pending
+    case "DATA_CLEARED": return .dataCleared
+    case "PROVIDER_UNAVAILABLE": return .providerFailure
+    case "BUDGET": return .budget
+    case "UNAVAILABLE": return .unavailable
+    default: return .invalidResponse
     }
   }
 }
 
-private struct ChatFailure: Decodable { let code: String; let message: String? }
+private struct ChatFailure: Decodable { let code: String; let resetAt: String? }
 private struct ChatHTTPFailure: Decodable { let error: ChatFailure }
 private struct ChatDelta: Decodable { let text: String }
 private struct ChatCompletion: Decodable { let requestId: UUID; let reply: String? }
