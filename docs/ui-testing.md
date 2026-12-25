@@ -26,13 +26,13 @@ After a successful `xcodebuild`, the runner verifies recorded test counts and fa
 
 UI tests also save a direct screenshot and accessibility tree at teardown in the sibling `-screenshots` directory. The runner forwards this location with `TEST_RUNNER_RUNNER_EVIDENCE_DIR`; direct Xcode runs use `/tmp/runner-ui-results/direct-screenshots`. These copies survive disposable-simulator cleanup when a toolchain cannot decode older-runtime attachments. Failed accessibility audits record the detailed issue description. The original `.xcresult` and console log remain the authoritative test outcome; screenshot copies do not change failures or enable retries.
 
-## Coach and Runner Pro
+## Plans and Runner Pro
 
-Check the five tabs in a regular launch of the signed build. Coach and Chat must both be visible. Follow the [Coach release checks](coach-release-validation.md) to exercise manual plan creation, local persistence and workout matching with hosted drafting off.
+Launch the signed build normally. Verify that Latest, History, Chat, Activity and Plans appear from left to right. Chat should be centered. In German, the rightmost tab should read Pläne. Follow the [Plans release checks](coach-release-validation.md) to exercise manual plan creation, local persistence and workout matching with hosted drafting off.
 
 `RunnerStoreKitTests` uses the local StoreKit catalog in `RunnerStoreKitTests/RunnerPro.storekit`. Keep the product identifiers, subscription group, periods and annual trial in sync with [release metadata](release/app-store-metadata.json). The hosted test manages a disposable StoreKit session. It never sends Xcode transactions to a live server.
 
-`ProPaywallUITests` uses Debug fixtures to check onboarding dismissal, free access to Coach, the separate Pro Chat paywall, the trial and paid buttons, the German offer and accessibility text sizes. The [annual](release/subscription-review/Runner-Pro-Annual.png) and [monthly](release/subscription-review/Runner-Pro-Monthly.png) review images are the unedited US paywall captures from the simulator.
+`ProPaywallUITests` uses Debug fixtures to check onboarding dismissal, free access to Plans, the separate Pro Chat paywall, the trial and paid buttons, the German offer and accessibility text sizes. The [annual](release/subscription-review/Runner-Pro-Annual.png) and [monthly](release/subscription-review/Runner-Pro-Monthly.png) review images are the unedited US paywall captures from the simulator.
 
 A physical-device check can verify App Check and Apple entitlement verification without generating a reply. For a development-signed build only, add `RUNNER_SANDBOX_CHECK` to the Swift active compilation conditions and set the scheme launch environment variable `RUNNER_SANDBOX_CHECK=1`. Do not select a local StoreKit configuration. The check sends an empty JSON object to the sandbox. With valid App Check and no purchase proof, expect `PRO_REQUIRED`. After an active sandbox purchase, expect `CONSENT_REQUIRED`. That response confirms the request reached consent validation after the server verified the signed subscription. No message, profile, consent flag or workout is sent. The check logs only catalog flags and result codes. Ordinary builds omit the check.
 

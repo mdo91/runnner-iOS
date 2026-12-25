@@ -381,7 +381,7 @@ import XCTest
         bounds = bar.frame
       } else {
         // iPad exposes its top tabs as buttons rather than a TabBar element.
-        let tabs = ["Latest", "History", "Activity", "Coach", "Chat"].map {
+        let tabs = ["Latest", "History", "Chat", "Activity", "Plans"].map {
           self.app.buttons[$0].firstMatch
         }
         guard tabs.allSatisfy({ $0.exists }) else { return false }

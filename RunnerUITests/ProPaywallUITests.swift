@@ -59,14 +59,24 @@ import XCTest
     XCTAssertFalse(app.buttons["pro.subscribe"].exists)
   }
 
-  func testFreeCoachAndProChatHaveSeparateTabs() {
+  private func assertTabOrder(_ labels: [String]) {
+    let buttons = labels.map { app.buttons[$0].firstMatch }
+    for button in buttons { XCTAssertTrue(button.waitForExistence(timeout: 8)) }
+    for (left, right) in zip(buttons, buttons.dropFirst()) {
+      XCTAssertLessThan(left.frame.midX, right.frame.midX, "\(left.label) must precede \(right.label)")
+    }
+  }
+
+  func testFreePlansAndCenteredProChat() {
     launch("empty")
     // iPad may expose top tabs as buttons outside an accessibility tab bar.
-    let coach = app.buttons["Coach"].firstMatch
+    let plans = app.buttons["Plans"].firstMatch
     let chat = app.buttons["Chat"].firstMatch
-    XCTAssertTrue(coach.waitForExistence(timeout: 15))
-    XCTAssertTrue(chat.exists)
-    coach.tap()
+    XCTAssertTrue(plans.waitForExistence(timeout: 15))
+    assertTabOrder(["Latest", "History", "Chat", "Activity", "Plans"])
+    plans.tap()
+    XCTAssertTrue(app.navigationBars["Plans"].waitForExistence(timeout: 5))
+    capture("Plans and centered Chat")
     XCTAssertTrue(app.buttons["coach.create"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.buttons["pro.subscribe"].exists)
     chat.tap()
@@ -85,6 +95,7 @@ import XCTest
 
   func testGermanSubscriberAndTrialEligibility() {
     launch(language: "de", plan: "expired")
+    assertTabOrder(["Aktuell", "Verlauf", "Chat", "Aktivität", "Pläne"])
     tap("Chat")
     XCTAssertTrue(app.buttons["pro.subscribe"].waitForExistence(timeout: 8))
     XCTAssertEqual(app.buttons["pro.subscribe"].label, "Abonnieren")

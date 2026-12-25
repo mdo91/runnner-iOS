@@ -34,7 +34,7 @@
         "body": "See your training calendar, compare periods, and follow progress toward your goals.",
         "points": [
           "Review activity totals, your training calendar, and recurring goals.",
-          "Create a free 5K, 10K, half marathon or marathon plan in Coach.",
+          "Open Plans to create a free 5K, 10K, half marathon or marathon training schedule.",
           "With Runner Pro, ask about a run or get pacing advice in Chat without a Runner account."
         ],
         "image": "progress",
@@ -75,7 +75,7 @@
           "paragraphs": [
             "Runner reads running workouts and the measurements you allow through Apple Health: dates, distance, duration, heart rate, energy, routes, running dynamics, and available VO₂ max or recovery measurements. Local processing does not upload these records to Runner. Apple controls Health permissions, and does not tell Runner which read permissions you denied.",
             "The local database is protected by iOS file protection and excluded from device backups. Locally saved reports remain until you clear the app’s data or remove the app. Clearing Runner data does not delete workouts in Apple Health.",
-            "Coach builds your free training plan on your iPhone. Your schedule, training estimates, workout links and effort check-ins stay on the device. You can enter your recent training without connecting Apple Health. To remove your plan, open Coach and choose Delete training plan.",
+            "Runner creates your free training plan on your iPhone. Your schedule, training estimates, workout links and effort check-ins stay on the device. You can enter your recent training without connecting Apple Health. To remove your plan, open Plans and choose Delete training plan.",
             "Photos and videos you select are edited on the device. Runner does not upload them to its backend or AI provider. Exports omit source location metadata, but any route or statistics you visibly place in an image or video will be visible to its recipients. A service you choose in the share sheet processes the shared file under its own policy."
           ]
         },
@@ -105,11 +105,11 @@
           ]
         },
         {
-          "heading": "Optional Coach AI drafting",
+          "heading": "Optional AI training plan drafts",
           "paragraphs": [
-            "If your build offers Coach AI drafting and you consent, Runner sends the message you review and its language to OpenAI through the Runner service. The guest session uses Firebase Anonymous Authentication and App Check. Apple sign-in is optional for Coach. Training plans and imported Health workouts stay on your iPhone during drafting.",
-            "Runner keeps request status and a keyed fingerprint for about 24 hours and limited records for usage limits and service safety for about 35 days. Runner does not store the prompt or generated draft on its server. The OpenAI API retention details above also apply to Coach drafts.",
-            "Use Delete AI Data to revoke Coach AI consent and remove the guest identity and eligible service data. If you are offline, Runner retries when it can connect. Your local plan remains available."
+            "If your build offers AI drafting in Plans and you consent, Runner sends the message you review and its language to OpenAI through the Runner service. The guest session uses Firebase Anonymous Authentication and App Check. You can use Plans without signing in with Apple. Training plans and imported Health workouts stay on your iPhone during drafting.",
+            "Runner keeps request status and a keyed fingerprint for about 24 hours and limited records for usage limits and service safety for about 35 days. Runner does not store the prompt or generated draft on its server. The OpenAI API retention details above also apply to training plan drafts.",
+            "Use Delete AI Data to withdraw consent for AI plan drafts and remove the guest identity and eligible service data. If you are offline, Runner retries when it can connect. Your local plan remains available."
           ]
         },
         {
@@ -172,14 +172,14 @@
         {
           "heading": "How do I start a free training plan?",
           "paragraphs": [
-            "Open Coach and tap Create training plan. Choose 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) or marathon (18 weeks). Set your available days and choose a day for your long run. Enter your typical training from the past four weeks or check the estimate from Apple Health. Confirm your details, tap Preview and choose Start plan.",
-            "Coach works offline without a subscription or a Runner account. If a plan is unavailable, check the training minimums, available time and race date shown in the setup form. Record runs with your usual app or watch. Runner can match those runs to your plan when they appear in Apple Health."
+            "Open Plans at the right end of the tab bar and tap Create training plan. Choose 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) or marathon (18 weeks). Set your available days and choose a day for your long run. Enter your typical training from the past four weeks or check the estimate from Apple Health. Confirm your details, tap Preview and choose Start plan.",
+            "Your plan works offline without a subscription or a Runner account. If a plan is unavailable, check the training minimums, available time and race date shown in the setup form. Record runs with your usual app or watch. Runner can match those runs to your plan when they appear in Apple Health."
           ]
         },
         {
           "heading": "How do I start or restore Runner Pro?",
           "paragraphs": [
-            "Close the offer after setup to keep using the free features. Open Chat to see monthly and annual plans. You can try the annual plan free for seven days if Apple confirms eligibility. The monthly plan starts billing immediately.",
+            "Close the offer after setup to keep using the free features. Tap Chat in the center of the tab bar to see monthly and annual subscriptions. You can try the annual plan free for seven days if Apple confirms eligibility. The monthly plan starts billing immediately.",
             "If you already subscribe, use the same App Store account and tap Restore purchases on the offer. Apple may ask you to confirm your account. If verification is temporarily unavailable, try again later. Restoring Pro leaves your conversations on the original device."
           ]
         },
@@ -302,7 +302,7 @@
         "body": "Sieh deinen Trainingskalender, vergleiche Zeiträume und verfolge deinen Fortschritt bei deinen Zielen.",
         "points": [
           "Verfolge Aktivitätssummen, Trainingskalender und wiederkehrende Ziele.",
-          "Erstelle in „Coach“ einen kostenlosen Trainingsplan für 5 km, 10 km, einen Halbmarathon oder einen Marathon.",
+          "Erstelle unter „Pläne“ einen kostenlosen Trainingsplan für 5 km, 10 km, einen Halbmarathon oder einen Marathon.",
           "Mit Runner Pro kannst du im Chat Fragen zu deinem Lauf oder Tempo stellen. Dafür brauchst du kein Runner-Konto."
         ],
         "image": "progress",
@@ -343,7 +343,7 @@
           "paragraphs": [
             "Runner liest Lauftrainings und die von dir erlaubten Messwerte aus Apple Health: Datum, Distanz, Dauer, Herzfrequenz, Energie, Routen, Laufdynamik sowie vorhandene VO₂max- oder Erholungsmessungen. Die lokale Verarbeitung lädt diese Daten nicht zu Runner hoch. Apple verwaltet die Health-Berechtigungen und teilt Runner nicht mit, welche Leserechte du verweigert hast.",
             "Die lokale Datenbank nutzt den iOS-Dateischutz und ist von Gerätebackups ausgeschlossen. Lokal gespeicherte Berichte bleiben, bis du die App-Daten löschst oder die App entfernst. Das Löschen von Runner-Daten löscht keine Trainings in Apple Health.",
-            "„Coach“ erstellt deinen kostenlosen Trainingsplan auf deinem iPhone. Dein Zeitplan, die Schätzungen zu deinem Training, die Zuordnung der Läufe zu deinem Plan und deine Angaben zur Anstrengung bleiben auf dem Gerät. Du kannst dein bisheriges Training ohne Verbindung zu Apple Health eingeben. Zum Löschen öffnest du „Coach“ und wählst „Trainingsplan löschen“.",
+            "Runner erstellt deinen kostenlosen Trainingsplan auf deinem iPhone. Dein Zeitplan, die Schätzungen zu deinem Training, die Zuordnung der Läufe zu deinem Plan und deine Angaben zur Anstrengung bleiben auf dem Gerät. Du kannst dein bisheriges Training ohne Verbindung zu Apple Health eingeben. Zum Löschen öffnest du „Pläne“ und wählst „Trainingsplan löschen“.",
             "Ausgewählte Fotos und Videos werden auf dem Gerät bearbeitet. Runner lädt sie nicht zum Backend oder KI-Anbieter hoch. Exporte enthalten keine Standortmetadaten des Quellmediums. Sichtbar eingefügte Routen oder Laufdaten sind jedoch für Empfänger erkennbar. Ein von dir im Teilen-Menü gewählter Dienst verarbeitet die Datei nach seinen eigenen Regeln."
           ]
         },
@@ -373,11 +373,11 @@
           ]
         },
         {
-          "heading": "Optionale KI-Entwürfe im Coach",
+          "heading": "Optionale KI-Entwürfe für Trainingspläne",
           "paragraphs": [
-            "Wenn deine App-Version KI-Entwürfe im Coach anbietet und du einwilligst, sendet Runner die von dir geprüfte Nachricht und ihre Sprache über den Runner-Dienst an OpenAI. Die Gastsitzung verwendet die anonyme Authentifizierung von Firebase und App Check. Eine Apple-Anmeldung ist für Coach optional. Trainingspläne und importierte Health-Trainings bleiben bei der Erstellung auf deinem iPhone.",
-            "Runner speichert den Anfragestatus und einen mit einem geheimen Schlüssel gebildeten Fingerabdruck etwa 24 Stunden lang. Begrenzte Einträge für Nutzungslimits und Dienstsicherheit bleiben etwa 35 Tage erhalten. Runner speichert weder deine Nachricht noch den generierten Entwurf auf seinem Server. Die oben beschriebenen Aufbewahrungsregeln der OpenAI API gelten auch für Coach-Entwürfe.",
-            "Unter „KI-Daten löschen“ widerrufst du die Einwilligung für Coach-KI und löschst die Gastkennung und die löschbaren Dienstdaten. Wenn du offline bist, wiederholt Runner die Löschung, sobald eine Verbindung möglich ist. Dein lokaler Plan bleibt verfügbar."
+            "Wenn deine App-Version KI-Entwürfe im Tab „Pläne“ anbietet und du einwilligst, sendet Runner die von dir geprüfte Nachricht und ihre Sprache über den Runner-Dienst an OpenAI. Die Gastsitzung verwendet die anonyme Authentifizierung von Firebase und App Check. Für „Pläne“ brauchst du keine Apple-Anmeldung. Trainingspläne und importierte Health-Trainings bleiben bei der Erstellung auf deinem iPhone.",
+            "Runner speichert den Anfragestatus und einen mit einem geheimen Schlüssel gebildeten Fingerabdruck etwa 24 Stunden lang. Begrenzte Einträge für Nutzungslimits und Dienstsicherheit bleiben etwa 35 Tage erhalten. Runner speichert weder deine Nachricht noch den generierten Entwurf auf seinem Server. Die oben beschriebenen Aufbewahrungsregeln der OpenAI API gelten auch für Trainingsplanentwürfe.",
+            "Unter „KI-Daten löschen“ widerrufst du die Einwilligung für KI-Entwürfe und löschst die Gastkennung und die löschbaren Dienstdaten. Wenn du offline bist, wiederholt Runner die Löschung, sobald eine Verbindung möglich ist. Dein lokaler Plan bleibt verfügbar."
           ]
         },
         {
@@ -440,14 +440,14 @@
         {
           "heading": "Wie starte ich einen kostenlosen Trainingsplan?",
           "paragraphs": [
-            "Öffne „Coach“ und tippe auf „Trainingsplan erstellen“. Wähle 5 km (8 Wochen), 10 km (10 Wochen), Halbmarathon (12 Wochen) oder Marathon (18 Wochen). Lege deine Lauftage und den Tag für den langen Lauf fest. Gib dein typisches Training der letzten vier Wochen ein oder prüfe die Schätzung aus Apple Health. Bestätige deine Angaben, tippe auf „Vorschau“ und dann auf „Plan starten“.",
-            "„Coach“ funktioniert offline ohne Abo und ohne Runner-Konto. Wenn du keinen Plan erstellen kannst, prüfe die Trainingsvoraussetzungen, die verfügbare Zeit und den Wettkampftermin im Formular. Zeichne Läufe mit deiner gewohnten App oder Uhr auf. Sobald die Läufe in Apple Health erscheinen, kann Runner sie deinem Plan zuordnen."
+            "Öffne ganz rechts den Tab „Pläne“ und tippe auf „Trainingsplan erstellen“. Wähle 5 km (8 Wochen), 10 km (10 Wochen), Halbmarathon (12 Wochen) oder Marathon (18 Wochen). Lege deine Lauftage und den Tag für den langen Lauf fest. Gib dein typisches Training der letzten vier Wochen ein oder prüfe die Schätzung aus Apple Health. Bestätige deine Angaben, tippe auf „Vorschau“ und dann auf „Plan starten“.",
+            "Dein Plan funktioniert offline ohne Abo und ohne Runner-Konto. Wenn du keinen Plan erstellen kannst, prüfe die Trainingsvoraussetzungen, die verfügbare Zeit und den Wettkampftermin im Formular. Zeichne Läufe mit deiner gewohnten App oder Uhr auf. Sobald die Läufe in Apple Health erscheinen, kann Runner sie deinem Plan zuordnen."
           ]
         },
         {
           "heading": "Wie starte ich Runner Pro oder stelle es wieder her?",
           "paragraphs": [
-            "Schließe das Angebot nach der Einführung, um die kostenlosen Funktionen weiter zu nutzen. Öffne den Chat, um das Monats- und Jahresabo zu sehen. Wenn Apple deine Berechtigung bestätigt, kannst du das Jahresabo sieben Tage kostenlos testen. Beim Monatsabo beginnt die Abrechnung sofort.",
+            "Schließe das Angebot nach der Einführung, um die kostenlosen Funktionen weiter zu nutzen. Tippe in der Mitte der Tableiste auf „Chat“, um das Monats- und Jahresabo zu sehen. Wenn Apple deine Berechtigung bestätigt, kannst du das Jahresabo sieben Tage kostenlos testen. Beim Monatsabo beginnt die Abrechnung sofort.",
             "Du hast bereits ein Abo? Verwende dasselbe App-Store-Konto und tippe im Angebot auf „Käufe wiederherstellen“. Apple kann dich bitten, dein Konto zu bestätigen. Wenn die Prüfung vorübergehend nicht möglich ist, versuche es später erneut. Beim Wiederherstellen von Pro bleiben deine Gespräche auf dem ursprünglichen Gerät."
           ]
         },

@@ -8,9 +8,9 @@ import XCTest
     app.launchArguments = ["--ui-scenario", "empty", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launchEnvironment = ["RUNNER_TEST_ID": UUID().uuidString, "RUNNER_PRO_FIXTURE": "free"]
     app.launch()
-    let coach = app.buttons["Coach"].firstMatch
-    XCTAssertTrue(coach.waitForExistence(timeout: 15))
-    coach.tap()
+    let plans = app.buttons["Plans"].firstMatch
+    XCTAssertTrue(plans.waitForExistence(timeout: 15))
+    plans.tap()
     let create = app.buttons["coach.create"]
     XCTAssertTrue(create.waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["coach.ai.entry"].exists)
@@ -22,7 +22,7 @@ import XCTest
       choice.tap()
       XCTAssertTrue(choice.isSelected)
       let capture = XCTAttachment(screenshot: app.screenshot())
-      capture.name = "Free Coach"
+      capture.name = "Free Plans"
       capture.lifetime = .keepAlways
       add(capture)
     }
@@ -68,9 +68,9 @@ import XCTest
     XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))
     app.terminate()
     app.launch()
-    let coach = app.buttons["Coach"].firstMatch
-    XCTAssertTrue(coach.waitForExistence(timeout: 10))
-    coach.tap()
+    let plans = app.buttons["Plans"].firstMatch
+    XCTAssertTrue(plans.waitForExistence(timeout: 10))
+    plans.tap()
     XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))
   }
 

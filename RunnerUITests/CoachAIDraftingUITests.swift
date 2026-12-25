@@ -8,9 +8,9 @@ import XCTest
     app.launchEnvironment = ["RUNNER_TEST_ID": UUID().uuidString]
     app.launch()
 
-    let coach = app.tabBars.buttons["Coach"]
-    XCTAssertTrue(coach.waitForExistence(timeout: 15))
-    coach.tap()
+    let plans = app.buttons["Plans"].firstMatch
+    XCTAssertTrue(plans.waitForExistence(timeout: 15))
+    plans.tap()
     app.buttons["coach.ai.entry"].tap()
     let editor = app.textViews["coach.ai.message"]
     XCTAssertTrue(editor.waitForExistence(timeout: 5))

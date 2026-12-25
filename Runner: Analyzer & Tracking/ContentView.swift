@@ -17,7 +17,7 @@ struct ContentView: View {
   @AppStorage("units") private var unitRaw = "metric"
   @StateObject private var analytics = AnalyticsStore()
   @State private var settings = false
-  private enum Tab: Hashable { case latest, history, activity, coach, chat }
+  private enum Tab: Hashable { case latest, history, chat, activity, plans }
   @State private var selectedTab = Tab.latest
   @State private var previousTab = Tab.latest
   @State private var showChatOffer = false
@@ -67,6 +67,11 @@ struct ContentView: View {
       }
         .tabItem { tabLabel("Common.Copy.history.text".localized, symbol: "clock", tab: .history) }.tag(Tab.history)
       NavigationStack {
+        chatDestination.modifier(RunnerTabBarStyle())
+      }.tabItem {
+        tabLabel("Chat.tab".localized, symbol: "bubble.left.and.bubble.right", tab: .chat)
+      }.tag(Tab.chat)
+      NavigationStack {
         ActivityScreen(rows: rows, measurements: measurements, units: units)
           .modifier(RunnerTabBarStyle())
       }
@@ -75,15 +80,10 @@ struct ContentView: View {
         NavigationStack {
           CoachScreen().modifier(RunnerTabBarStyle())
         }.tabItem {
-          tabLabel(coachText("title"), symbol: "figure.run.circle", tab: .coach)
+          tabLabel(coachText("title"), symbol: "figure.run.circle", tab: .plans)
             .accessibilityIdentifier("coach.tab")
-        }.tag(Tab.coach)
+        }.tag(Tab.plans)
       }
-      NavigationStack {
-        chatDestination.modifier(RunnerTabBarStyle())
-      }.tabItem {
-        tabLabel("Chat.tab".localized, symbol: "bubble.left.and.bubble.right", tab: .chat)
-      }.tag(Tab.chat)
     }.tint(RunnerStyle.accent).background(RunnerStyle.background).scrollEdgeEffectStyle(
       .hard, for: .bottom
     )
