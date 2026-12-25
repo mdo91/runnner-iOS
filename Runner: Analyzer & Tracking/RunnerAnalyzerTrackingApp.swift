@@ -26,7 +26,7 @@ import SwiftUI
       FirebaseApp.configure()
     }
     let account = AccountManager()
-    if AppRuntime.isFixture, !AppRuntime.coachEnabled,
+    if AppRuntime.isFixture, AppRuntime.scenario?.hasPrefix("coach") != true,
       ProcessInfo.processInfo.environment["RUNNER_PRO_FIXTURE"] == nil
     {
       account.signedIn = true

@@ -17,18 +17,16 @@ struct ContentView: View {
   @AppStorage("units") private var unitRaw = "metric"
   @StateObject private var analytics = AnalyticsStore()
   @State private var settings = false
-  @State private var selectedTab = 0
-  @State private var previousTab = 0
+  private enum Tab: Hashable { case latest, history, activity, coach, chat }
+  @State private var selectedTab = Tab.latest
+  @State private var previousTab = Tab.latest
   @State private var showChatOffer = false
-  @State private var showCoachChat = false
-
   @State private var resumeChat = false
 
   private func resumeChatIfUnlocked() {
     defer { resumeChat = false }
     guard resumeChat, pro.isPro else { return }
-    if AppRuntime.coachEnabled { showCoachChat = true }
-    else { selectedTab = 3 }
+    selectedTab = .chat
   }
 
   private var chatDestination: some View {
@@ -62,51 +60,39 @@ struct ContentView: View {
                 AppRuntime.isFixture ? (analytics.loading ? "Loading fixtures" : "Fixtures ready") : "")
           }
         }
-      }.tabItem { tabLabel("Common.Copy.latest.text", symbol: "figure.run", index: 0) }.tag(0)
+      }.tabItem { tabLabel("Common.Copy.latest.text".localized, symbol: "figure.run", tab: .latest) }.tag(Tab.latest)
       NavigationStack {
         HistoryScreen(rows: rows, measurements: measurements, units: units)
           .modifier(RunnerTabBarStyle())
       }
-        .tabItem { tabLabel("Common.Copy.history.text", symbol: "clock", index: 1) }.tag(1)
+        .tabItem { tabLabel("Common.Copy.history.text".localized, symbol: "clock", tab: .history) }.tag(Tab.history)
       NavigationStack {
         ActivityScreen(rows: rows, measurements: measurements, units: units)
           .modifier(RunnerTabBarStyle())
       }
-        .tabItem { tabLabel("Common.Copy.activity.text", symbol: "chart.bar.xaxis", index: 2) }.tag(2)
-      NavigationStack {
-        if AppRuntime.coachEnabled {
-          CoachScreen().toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-              Button {
-                if pro.isPro { showCoachChat = true }
-                else { showChatOffer = true }
-              } label: {
-                Label(coachText("legacy.title"), systemImage: "clock.arrow.circlepath")
-              }
-            }
-          }
-          .navigationDestination(isPresented: $showCoachChat) { chatDestination }
-        } else {
-          chatDestination
-        }
-      }.modifier(RunnerTabBarStyle()).tabItem {
-        if AppRuntime.coachEnabled {
-          Label(coachText("title"), systemImage: "figure.run.circle")
+        .tabItem { tabLabel("Common.Copy.activity.text".localized, symbol: "chart.bar.xaxis", tab: .activity) }.tag(Tab.activity)
+      if AppRuntime.coachEnabled {
+        NavigationStack {
+          CoachScreen().modifier(RunnerTabBarStyle())
+        }.tabItem {
+          tabLabel(coachText("title"), symbol: "figure.run.circle", tab: .coach)
             .accessibilityIdentifier("coach.tab")
-        } else {
-          tabLabel("Chat.tab", symbol: "bubble.left.and.bubble.right", index: 3)
-        }
-      }.tag(3)
-
+        }.tag(Tab.coach)
+      }
+      NavigationStack {
+        chatDestination.modifier(RunnerTabBarStyle())
+      }.tabItem {
+        tabLabel("Chat.tab".localized, symbol: "bubble.left.and.bubble.right", tab: .chat)
+      }.tag(Tab.chat)
     }.tint(RunnerStyle.accent).background(RunnerStyle.background).scrollEdgeEffectStyle(
       .hard, for: .bottom
     )
     .environmentObject(analytics)
     .onChange(of: selectedTab) { _, value in
-      if value != 3 {
+      if value != .chat {
         previousTab = value
         chat.stop()
-      } else if !AppRuntime.coachEnabled && !pro.isPro {
+      } else if !pro.isPro {
         // TabView has already selected Chat. Write the previous tab back so the
         // native selection and the SwiftUI selection agree after dismissal.
         selectedTab = previousTab
@@ -128,13 +114,10 @@ struct ContentView: View {
       ProPaywall { resumeChat = true }
     }
     .onChange(of: pro.isPro) { _, hasAccess in
-      guard !hasAccess else { return }
-      if showCoachChat || (selectedTab == 3 && !AppRuntime.coachEnabled) {
-        chat.stop()
-        showCoachChat = false
-        if !AppRuntime.coachEnabled { selectedTab = previousTab }
-        showChatOffer = true
-      }
+      guard !hasAccess, selectedTab == .chat else { return }
+      chat.stop()
+      selectedTab = previousTab
+      showChatOffer = true
     }
     .sheet(isPresented: $settings) { SettingsScreen().presentationDragIndicator(.visible) }
     .onChange(of: historyKey, initial: true) { _, _ in
@@ -198,13 +181,13 @@ struct ContentView: View {
     }.refreshable { await health.sync() }
   }
 
-  private func tabLabel(_ key: String, symbol: String, index: Int) -> some View {
+  private func tabLabel(_ title: String, symbol: String, tab: Tab) -> some View {
     Label {
-      Text(key.localized)
+      Text(title)
     } icon: {
       // SwiftUI can recreate tab images while scrolling; keep their contrast at the source.
       Image(uiImage: (UIImage(systemName: symbol) ?? UIImage()).withTintColor(
-        UIColor(selectedTab == index ? RunnerStyle.accent : RunnerStyle.muted),
+        UIColor(selectedTab == tab ? RunnerStyle.accent : RunnerStyle.muted),
         renderingMode: .alwaysOriginal))
     }
   }

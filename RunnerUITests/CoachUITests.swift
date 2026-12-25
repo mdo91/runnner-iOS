@@ -1,23 +1,58 @@
 import XCTest
 
 @MainActor final class CoachUITests: XCTestCase {
-  private let fixtureID = UUID().uuidString
-
-  func testManualPlanCanStartAndReopenWithoutAnAccountOrHealthData() {
+  private func openFreePlanSetup(selecting goal: String? = nil) -> XCUIApplication {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-scenario", "coach-empty", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-    app.launchEnvironment = ["RUNNER_TEST_ID": fixtureID]
+    // Exercise the shipped Coach configuration without a Coach-specific launch override.
+    app.launchArguments = ["--ui-scenario", "empty", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchEnvironment = ["RUNNER_TEST_ID": UUID().uuidString, "RUNNER_PRO_FIXTURE": "free"]
     app.launch()
-    let coach = app.tabBars.buttons["Coach"]
+    let coach = app.buttons["Coach"].firstMatch
     XCTAssertTrue(coach.waitForExistence(timeout: 15))
     coach.tap()
     let create = app.buttons["coach.create"]
     XCTAssertTrue(create.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["coach.ai.entry"].exists)
+    if let goal {
+      for distance in ["fiveK", "tenK", "halfMarathon", "marathon"] {
+        XCTAssertTrue(app.buttons["coach.goal.\(distance)"].exists, distance)
+      }
+      let choice = app.buttons["coach.goal.\(goal)"]
+      choice.tap()
+      XCTAssertTrue(choice.isSelected)
+      let capture = XCTAttachment(screenshot: app.screenshot())
+      capture.name = "Free Coach"
+      capture.lifetime = .keepAlways
+      add(capture)
+    }
     create.tap()
+    return app
+  }
+
+  func testFreeCoachOffersAllFourRaceDistances() {
+    let app = openFreePlanSetup(selecting: "marathon")
+    let picker = app.descendants(matching: .any).matching(identifier: "coach.distance").firstMatch
+    XCTAssertTrue(picker.waitForExistence(timeout: 8))
+    let setup = XCTAttachment(screenshot: app.screenshot())
+    setup.name = "Marathon setup"
+    setup.lifetime = .keepAlways
+    add(setup)
+    picker.tap()
+    for distance in ["5K", "10K", "Half marathon", "Marathon"] {
+      let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", distance)).firstMatch
+      XCTAssertTrue(option.waitForExistence(timeout: 5), distance)
+    }
+    XCTAssertFalse(app.buttons["pro.subscribe"].exists)
+  }
+
+  func testManualPlanCanStartAndReopenWithoutAnAccountOrHealthData() {
+    let app = openFreePlanSetup()
     enter("3", in: "coach.baseline.runs", app: app)
     enter("90", in: "coach.baseline.minutes", app: app)
     enter("40", in: "coach.baseline.longest", app: app)
+    let done = app.buttons["coach.keyboardDone"].firstMatch
+    if done.isHittable { done.tap() }
     let confirm = app.switches["coach.baseline.confirm"]
     reveal(confirm, in: app)
     confirm.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
@@ -33,6 +68,7 @@ import XCTest
     XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))
     app.terminate()
     app.launch()
+    let coach = app.buttons["Coach"].firstMatch
     XCTAssertTrue(coach.waitForExistence(timeout: 10))
     coach.tap()
     XCTAssertTrue(nextWorkout.waitForExistence(timeout: 5))

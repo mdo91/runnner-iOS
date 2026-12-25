@@ -109,6 +109,8 @@ private enum PreviousCloudSchema {
     var database: OpaquePointer?
     XCTAssertEqual(sqlite3_open(url.path, &database), SQLITE_OK)
     defer { sqlite3_close(database) }
+    // SwiftData can briefly hold the write lock after saving the legacy fixture.
+    XCTAssertEqual(sqlite3_busy_timeout(database, 5_000), SQLITE_OK)
     let sql = """
       INSERT INTO ZCLOUDSYNCCHECKPOINT (Z_PK, Z_ENT, Z_OPT, ZKEY, ZHASH)
       VALUES (1, (SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = 'CloudSyncCheckpoint'), 1, 'cloudHistory.user.run-1', '4:legacy-digest'),
