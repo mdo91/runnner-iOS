@@ -1,4 +1,4 @@
-"title" = "Coach";
+"title" = "Plans";
 "format.weeks" = "%d weeks";
 "plan.intro" = "Choose a free plan and set your training days. Use your recent Apple Health runs or enter your training history yourself.";
 "plan.create" = "Create training plan";

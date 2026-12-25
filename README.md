@@ -1,6 +1,6 @@
 # Runner
 
-A native iOS 26.0+ and watchOS 11.5+ running app. Latest Run shows recorded metrics, linked charts, splits, routes, and performance assessment. History provides filters, sorting, and local route density. Activity includes volume charts, a training calendar, recurring goals, and period comparisons. Coach creates free training plans on the device. Chat is a separate tab for Runner Pro subscribers. Live mirrors workouts recorded by Runner on Apple Watch.
+A native iOS 26.0+ and watchOS 11.5+ running app. Latest Run shows recorded metrics, linked charts, splits, routes, and performance assessment. History provides filters, sorting, and local route density. Chat sits in the center of the tab bar and requires Runner Pro. Activity includes volume charts, a training calendar, recurring goals, and period comparisons. In Plans, runners can create free training schedules on the device. Live mirrors workouts recorded by Runner on Apple Watch.
 
 Open **The Runner.xcodeproj** and select the shared **The Runner** scheme. The bundle ID and App Store SKU remain `com.run.mdo.analyze.track`; the Watch companion is `com.run.mdo.analyze.track.watchkitapp`. The existing icon is preserved.
 
@@ -18,11 +18,11 @@ If command-line tools are selected globally, prefix commands with `DEVELOPER_DIR
 
 `RunCore` contains deterministic calculations, wire contracts, route filtering, density, and comparable-history rules. Its tests also run in the RunnerTests target. Debug builds launched with `--runner-fixtures` use a temporary in-memory store of clearly named synthetic Watch workouts, never the user's Health store. This switch is excluded from Release builds.
 
-## Free Coach plans
+## Free training plans
 
-Choose **Coach → Create training plan** for a 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) or marathon (18 weeks). Enter your usual running volume from the past four weeks or confirm an estimate from Apple Health. Set your available days and long-run day, then preview the plan before starting it. Each distance has minimum training and availability requirements.
+Choose **Plans → Create training plan** for a 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) or marathon (18 weeks). Enter your usual running volume from the past four weeks or confirm an estimate from Apple Health. Set your available days and long-run day, then preview the plan before starting it. Each distance has minimum training and availability requirements.
 
-Plans work offline without a Runner account, Health authorization or Pro subscription. They use the local RunCore engine and do not consume Chat messages. Record workouts with your usual app or watch. Coach can match imported runs to scheduled sessions. Build 1014 enables local planning and keeps hosted AI drafting off. See [Coach release checks](docs/coach-release-validation.md).
+Plans work offline without a Runner account, Health authorization or Pro subscription. They use the local RunCore engine and do not consume Chat messages. Record workouts with your usual app or watch. Runner can match imported runs to scheduled sessions. Build 1015 enables local planning and keeps hosted AI drafting off. See [Plans release checks](docs/coach-release-validation.md).
 
 ## Runner AI chat
 

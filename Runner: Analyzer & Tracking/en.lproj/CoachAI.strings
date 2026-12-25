@@ -25,7 +25,7 @@
 "settings.title" = "Coach AI";
 "settings.delete" = "Delete AI data";
 "settings.confirm" = "Withdraw Coach AI consent and delete its guest session? Your training plan and Apple Health data will remain on your iPhone.";
-"settings.off" = "AI drafting is off. You can opt in when you choose to send a message from Coach.";
+"settings.off" = "AI drafting is off. You can opt in when you choose to send a message from the Plans tab.";
 "settings.deletionPending" = "AI access is off until deletion is confirmed. Runner retries when you reopen the app, or you can retry here.";
 "settings.retryDeletion" = "Retry deletion";
 "error.message" = "Enter a message of up to 2,000 characters.";

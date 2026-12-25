@@ -1,12 +1,12 @@
-# Runner Coach release validation
+# Runner training plans release validation
 
 This checklist separates fixture behavior from the behavior observed on a physical device running a signed build. Record the results against the exact App Store or beta build. A checklist entry is not evidence that a device, provider, or release has passed.
 
 ## Verify the 1.0.1 release configuration
 
-- In build 1014, verify that the archived app’s `ServiceConfig.plist` contains `COACH_ENABLED=true` and `COACH_AI_ENABLED=false`. Check the archive as well as the tracked configuration. Debug fixtures can override feature availability.
-- On a normal signed launch, close the onboarding offer and check that Latest, History, Activity, Coach and Chat have separate tabs. While signed out and without Pro, open Coach and tap Create training plan. Check that 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) and marathon (18 weeks) are available. No hosted drafting entry should appear.
-- From Coach, open Chat without Pro and verify that dismissing the offer returns to Coach. With Pro, verify that Chat opens directly and that the local plan stays available after the subscription expires. Creating or following a plan must never consume Chat messages.
+- In build 1015, verify that the archived app’s `ServiceConfig.plist` contains `COACH_ENABLED=true` and `COACH_AI_ENABLED=false`. Check the archive as well as the tracked configuration. Debug fixtures can override feature availability.
+- On a normal signed launch, close the onboarding offer and verify that the tabs appear in order from left to right as Latest, History, Chat, Activity and Plans. In German, check for Aktuell, Verlauf, Chat, Aktivität and Pläne. While signed out and without Pro, open Plans and tap Create training plan. Check that 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) and marathon (18 weeks) are available. No hosted drafting entry should appear.
+- From Plans, open the center Chat tab without Pro and verify that dismissing the offer returns to Plans. With Pro, verify that Chat opens directly and that the local plan stays available after the subscription expires. Creating or following a plan must never consume Chat messages.
 
 ## Separate hosted AI beta
 
@@ -61,10 +61,10 @@ Record the vendor app version and inspect the workout source in [Apple Health Da
 
 ### Optional hosted drafting
 
-1. On a fresh or reset signed app, open Coach without an Apple account. Before accepting consent, verify that no guest account or provider request is created. Consent using a disposable session, submit a synthetic request, and verify App Attest and guest auth work without a sign-in prompt.
+1. On a fresh or reset signed app, open Plans without an Apple account. Before accepting consent, verify that no guest account or provider request is created. Consent using a disposable session, submit a synthetic request, and verify App Attest and guest auth work without a sign-in prompt.
 2. Ask for each supported race distance, then ask to move or shorten a session. Check that AI produces a preview and leaving the preview preserves the current plan. Confirm one valid draft and reject or refresh an edit after the plan revision changes. Exercise an unknown field and simulate a lost response. Retry the same request. Verify that a completed draft cannot be replayed and that a new billable request needs confirmation. Spread the six create/edit cases across disposable guest identities or UTC days to stay within the five-draft daily limit.
 3. With a separate disposable Apple session also active, opt out or select **Delete AI Data** during a guest request. Verify the late response is ignored, the local plan remains, and the Apple session is untouched. Retry offline cleanup on reconnect. Test loss of the original Firebase session and loss of the first deletion response separately. Check that the saved deletion credential can finish cleanup in both cases and that new drafting is blocked until the server acknowledges deletion.
-4. Disable only Coach drafting on a candidate revision and verify `coachReady:false`, local Coach workflows still available, generation unavailable, and authenticated guest deletion still succeeds. Verify Pro Chat readiness and access controls independently. No provider request should run when drafting is disabled.
+4. Disable only Coach drafting on a candidate revision and verify `coachReady:false`, local training plans still available, generation unavailable, and authenticated guest deletion still succeeds. Verify Pro Chat readiness and access controls independently. No provider request should run when drafting is disabled.
 
 ## Capture release evidence
 

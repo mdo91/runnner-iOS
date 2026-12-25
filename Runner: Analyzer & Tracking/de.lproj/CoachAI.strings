@@ -25,7 +25,7 @@
 "settings.title" = "Coach-KI";
 "settings.delete" = "KI-Daten löschen";
 "settings.confirm" = "Die Einwilligung zur Coach-KI widerrufen und den Gastzugang löschen? Dein Trainingsplan und deine Apple-Health-Daten bleiben auf deinem iPhone.";
-"settings.off" = "KI-Entwürfe sind deaktiviert. Du kannst einwilligen, wenn du in Coach eine Nachricht sendest.";
+"settings.off" = "KI-Entwürfe sind deaktiviert. Du kannst einwilligen, wenn du im Tab „Pläne“ eine Nachricht sendest.";
 "settings.deletionPending" = "Der KI-Zugriff bleibt bis zur Bestätigung der Löschung deaktiviert. Runner versucht es beim erneuten Öffnen der App. Du kannst es auch hier erneut versuchen.";
 "settings.retryDeletion" = "Löschung erneut versuchen";
 "error.message" = "Gib eine Nachricht mit höchstens 2.000 Zeichen ein.";
