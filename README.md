@@ -22,7 +22,7 @@ If command-line tools are selected globally, prefix commands with `DEVELOPER_DIR
 
 Choose **Plans → Create training plan** for a 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) or marathon (18 weeks). Enter your usual running volume from the past four weeks or confirm an estimate from Apple Health. Set your available days and long-run day, then preview the plan before starting it. Each distance has minimum training and availability requirements.
 
-Plans work offline without a Runner account, Health authorization or Pro subscription. They use the local RunCore engine and do not consume Chat messages. Record workouts with your usual app or watch. Runner can match imported runs to scheduled sessions. Build 1015 enables local planning and keeps hosted AI drafting off. See [Plans release checks](docs/coach-release-validation.md).
+Plans work offline without a Runner account, Health authorization or Pro subscription. They use the local RunCore engine and do not consume Chat messages. Record workouts with your usual app or watch. Runner can match imported runs to scheduled sessions. Build 1016 enables local planning and keeps hosted AI drafting off. See [Plans release checks](docs/coach-release-validation.md).
 
 ## Runner AI chat
 

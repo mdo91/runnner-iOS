@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "1.0.1",
-  "build": "1015",
+  "build": "1016",
   "bundleId": "com.run.mdo.analyze.track",
   "appStoreId": "6818808161",
   "preparedAt": "2026-12-25",

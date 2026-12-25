@@ -4,7 +4,7 @@ This checklist separates fixture behavior from the behavior observed on a physic
 
 ## Verify the 1.0.1 release configuration
 
-- In build 1015, verify that the archived app’s `ServiceConfig.plist` contains `COACH_ENABLED=true` and `COACH_AI_ENABLED=false`. Check the archive as well as the tracked configuration. Debug fixtures can override feature availability.
+- In build 1016, verify that the archived app’s `ServiceConfig.plist` contains `COACH_ENABLED=true` and `COACH_AI_ENABLED=false`. Check the archive as well as the tracked configuration. Debug fixtures can override feature availability.
 - On a normal signed launch, close the onboarding offer and verify that the tabs appear in order from left to right as Latest, History, Chat, Activity and Plans. In German, check for Aktuell, Verlauf, Chat, Aktivität and Pläne. While signed out and without Pro, open Plans and tap Create training plan. Check that 5K (8 weeks), 10K (10 weeks), half marathon (12 weeks) and marathon (18 weeks) are available. No hosted drafting entry should appear.
 - From Plans, open the center Chat tab without Pro and verify that dismissing the offer returns to Plans. With Pro, verify that Chat opens directly and that the local plan stays available after the subscription expires. Creating or following a plan must never consume Chat messages.
 

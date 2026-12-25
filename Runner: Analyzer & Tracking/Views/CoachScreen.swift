@@ -35,7 +35,7 @@ struct CoachScreen: View {
           Text(coachText("plan.intro"))
             .font(.subheadline).foregroundStyle(.secondary)
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
         }
         Section(coachText("plan.distance")) {
           ForEach(CoachRaceDistance.allCases, id: \.self) { distance in
