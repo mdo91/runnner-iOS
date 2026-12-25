@@ -12,6 +12,7 @@ struct CoachScreen: View {
   private var deletedRuns: [DeletedHealthRecord]
   @AppStorage("units") private var unitPreference = "metric"
   @State private var createPlan = false
+  @State private var goal = CoachRaceDistance.fiveK
   @State private var selectedWeek: Int?
   @State private var editSession: CoachSession?
   @State private var resetPlan = false
@@ -32,8 +33,39 @@ struct CoachScreen: View {
       } else {
         Section {
           Text(coachText("plan.intro"))
-          Button(coachText("plan.create")) { createPlan = true }
-            .accessibilityIdentifier("coach.create")
+            .font(.subheadline).foregroundStyle(.secondary)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        }
+        Section(coachText("plan.distance")) {
+          ForEach(CoachRaceDistance.allCases, id: \.self) { distance in
+            if let preset = distance.preset {
+              Button { goal = distance } label: {
+                HStack {
+                  Text(coachText("distance.\(distance.rawValue)")).font(.headline).foregroundStyle(.primary)
+                  Spacer()
+                  Text(String(format: coachText("format.weeks"), preset.weeks))
+                    .foregroundStyle(.secondary)
+                  Image(systemName: goal == distance ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(goal == distance ? RunnerStyle.accent : RunnerStyle.muted)
+                    .accessibilityHidden(true)
+                }
+                .padding(.vertical, 5).contentShape(Rectangle())
+              }
+              .buttonStyle(.plain)
+              .accessibilityIdentifier("coach.goal.\(distance.rawValue)")
+              .accessibilityAddTraits(goal == distance ? .isSelected : [])
+            }
+          }
+        }
+        Section {
+          Button { createPlan = true } label: {
+            Text(coachText("plan.create")).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(RunnerPrimaryButtonStyle()).controlSize(.large)
+          .accessibilityIdentifier("coach.create")
+          .listRowBackground(Color.clear)
+          .listRowInsets(EdgeInsets())
         }
       }
     }
@@ -61,7 +93,7 @@ struct CoachScreen: View {
       NavigationStack { CoachAIDraftingScreen() }
     }
     .sheet(isPresented: $createPlan) {
-      NavigationStack { CoachPlanSetup(suggested: baseline) }
+      NavigationStack { CoachPlanSetup(suggested: baseline, initial: CoachSetupValues(distance: goal)) }
     }
     .sheet(item: $editSession) { session in
       NavigationStack {
@@ -244,6 +276,7 @@ struct CoachPlanSetup: View {
   @State private var weeklyMinutes: String
   @State private var longestMinutes: String
   @State private var confirmedBaseline = false
+  @FocusState private var editingField: String?
   @State private var draft: CoachPlan?
   @State private var error: String?
   private let suggested: CoachBaseline?
@@ -317,6 +350,9 @@ struct CoachPlanSetup: View {
         integerField("baseline.longest", value: $longestMinutes, id: "coach.baseline.longest")
         Toggle(coachText("baseline.confirm"), isOn: $confirmedBaseline)
           .accessibilityIdentifier("coach.baseline.confirm")
+          .onChange(of: confirmedBaseline) { _, confirmed in
+            if confirmed { editingField = nil }
+          }
       }
       if let error { Section { Text(error).foregroundStyle(.red) } }
       Section {
@@ -328,7 +364,14 @@ struct CoachPlanSetup: View {
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle(coachText("plan.create"))
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(coachText("action.cancel")) { dismiss() } } }
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) { Button(coachText("action.cancel")) { dismiss() } }
+      ToolbarItemGroup(placement: .keyboard) {
+        Spacer()
+        Button("Common.Copy.done.text".localized) { editingField = nil }
+          .accessibilityIdentifier("coach.keyboardDone")
+      }
+    }
   }
 
   private var hasDate: Binding<Bool> {
@@ -360,8 +403,20 @@ struct CoachPlanSetup: View {
   }
 
   private func integerField(_ title: String, value: Binding<String>, id: String) -> some View {
-    TextField(coachText(title), text: value)
-      .keyboardType(.numberPad).accessibilityIdentifier(id)
+    HStack {
+      Text(coachText(title)).accessibilityHidden(true)
+      Spacer(minLength: 8)
+      TextField("–", text: value)
+        .keyboardType(.numberPad)
+        .textFieldStyle(.roundedBorder)
+        .multilineTextAlignment(.trailing)
+        .frame(width: 88)
+        .focused($editingField, equals: id)
+        .accessibilityLabel(coachText(title))
+        .accessibilityIdentifier(id)
+    }
+    .contentShape(Rectangle())
+    .onTapGesture { editingField = id }
   }
 
   private func generate() {
@@ -388,7 +443,11 @@ struct CoachPlanSetup: View {
           required.weeklyMinutes, required.longestRunMinutes)
       case .raceDateTooSoon(let earliest):
         error = String(format: coachText("error.raceTooSoon"), coachDate(earliest, calendar: calendar))
-      case .invalidAvailability: error = coachText("error.availability")
+      case .invalidAvailability:
+        if let minimum = values.distance.preset?.minimum {
+          error = String(format: coachText("error.availability"), minimum.runsPerWeek,
+            minimum.weeklyMinutes, minimum.longestRunMinutes)
+        } else { error = coachText("error.plan") }
       case .invalidBaseline: error = coachText("error.baseline")
       default: error = coachText("error.plan")
       }

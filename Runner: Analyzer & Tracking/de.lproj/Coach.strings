@@ -1,6 +1,6 @@
 "title" = "Coach";
-"legacy.title" = "Frühere Chats";
-"plan.intro" = "Erstelle einen Wettkampfplan auf Basis deiner letzten Läufe. Folge den Einheiten hier und zeichne sie mit deiner gewohnten App oder Uhr auf.";
+"format.weeks" = "%d Wochen";
+"plan.intro" = "Wähle einen kostenlosen Plan und lege deine Trainingstage fest. Nutze deine letzten Läufe aus Apple Health oder gib dein bisheriges Training selbst ein.";
 "plan.create" = "Trainingsplan erstellen";
 "plan.delete" = "Trainingsplan löschen";
 "plan.deleteConfirm" = "Diesen Trainingsplan löschen?";
@@ -64,7 +64,7 @@
 "error.stale" = "Der Plan wurde geändert. Prüfe die Änderung erneut in der Vorschau.";
 "error.baselineMinimum" = "Für diese Distanz brauchst du mindestens %d Läufe pro Woche, %d Minuten pro Woche und einen längsten Lauf von %d Minuten. Wähle eine kürzere Distanz oder baue zuerst deine Grundlage auf.";
 "error.raceTooSoon" = "Wähle einen Wettkampftermin ab %@ oder eine kürzere Distanz.";
-"error.availability" = "Wähle genügend Lauftage für diese Distanz und plane Zeit für den langen Lauf ein.";
+"error.availability" = "Plane mindestens %d Tage und %d Minuten pro Woche ein, davon %d Minuten am Tag deines langen Laufs.";
 "error.baseline" = "Prüfe, wie oft und wie lange du üblicherweise läufst.";
 "error.plan" = "Der Plan konnte nicht erstellt werden. Prüfe dein Ziel und die Termine.";
 

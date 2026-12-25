@@ -13,6 +13,33 @@ import XCTest
     ))
   }
 
+  func testEveryDefaultScheduleCanStartWithTheMinimumBaseline() throws {
+    var setup = CoachSetupValues()
+    for distance in CoachRaceDistance.allCases {
+      setup.distance = distance
+      let preset = try XCTUnwrap(distance.preset)
+      let generated = try CoachPlanEngine.generate(.init(
+        planID: UUID(), distance: distance, startDate: now, raceDate: nil, timeZoneIdentifier: "Etc/UTC",
+        availability: setup.minutesByWeekday.map { .init(weekday: $0.key, maximumMinutes: $0.value) },
+        longRunWeekday: setup.longDay, baseline: preset.minimum))
+      XCTAssertEqual(generated.sessions.last?.week, preset.weeks)
+      XCTAssertEqual(generated.sessions.last?.plannedDistanceMeters, distance.meters)
+    }
+  }
+
+  func testChangingGoalPreservesCustomDaysAndLongRunChoice() {
+    var setup = CoachSetupValues()
+    setup.minutesByWeekday[3] = 50
+    setup.distance = .marathon
+    XCTAssertEqual(setup.minutesByWeekday, [1: 75, 3: 50, 5: 35])
+    var other = CoachSetupValues(distance: .halfMarathon)
+    let days = other.minutesByWeekday
+    other.longDay = 5
+    other.distance = .fiveK
+    XCTAssertEqual(other.minutesByWeekday, days)
+    XCTAssertEqual(other.longDay, 5)
+  }
+
   func testAllDistancesPersistAndClearWithoutHealthOrAccount() throws {
     for distance in CoachRaceDistance.allCases {
       let url = FileManager.default.temporaryDirectory

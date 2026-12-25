@@ -59,13 +59,24 @@ import XCTest
     XCTAssertFalse(app.buttons["pro.subscribe"].exists)
   }
 
-  func testCoachShortcutOnlyUnlocksChatAfterPurchase() {
-    launch("coach-empty")
-    tap("Coach")
-    tap("Previous chats")
-    tap("pro.close")
+  func testFreeCoachAndProChatHaveSeparateTabs() {
+    launch("empty")
+    // iPad may expose top tabs as buttons outside an accessibility tab bar.
+    let coach = app.buttons["Coach"].firstMatch
+    let chat = app.buttons["Chat"].firstMatch
+    XCTAssertTrue(coach.waitForExistence(timeout: 15))
+    XCTAssertTrue(chat.exists)
+    coach.tap()
     XCTAssertTrue(app.buttons["coach.create"].waitForExistence(timeout: 8))
-    tap("Previous chats")
+    XCTAssertFalse(app.buttons["pro.subscribe"].exists)
+    chat.tap()
+    XCTAssertTrue(app.buttons["pro.subscribe"].waitForExistence(timeout: 8))
+    XCTAssertFalse(app.buttons["chat.send"].exists)
+    tap("pro.close")
+    XCTAssertTrue(app.buttons["pro.close"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["coach.create"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["coach.create"].isHittable)
+    chat.tap()
     tap("pro.subscribe")
     let profile = app.descendants(matching: .any).matching(identifier: "chat.profile.age").firstMatch
     XCTAssertTrue(profile.waitForExistence(timeout: 10))

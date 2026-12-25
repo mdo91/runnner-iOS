@@ -1,6 +1,6 @@
 "title" = "Coach";
-"legacy.title" = "Previous chats";
-"plan.intro" = "Build a race plan from your recent running. Follow each workout here, then record it with your usual app or watch.";
+"format.weeks" = "%d weeks";
+"plan.intro" = "Choose a free plan and set your training days. Use your recent Apple Health runs or enter your training history yourself.";
 "plan.create" = "Create training plan";
 "plan.delete" = "Delete training plan";
 "plan.deleteConfirm" = "Delete this training plan?";
@@ -64,7 +64,7 @@
 "error.stale" = "The plan changed. Preview the edit again.";
 "error.baselineMinimum" = "This distance needs a recent baseline of at least %d runs per week, %d weekly minutes and a longest run of %d minutes. Choose a shorter distance or build your baseline first.";
 "error.raceTooSoon" = "Choose a race date on or after %@, or select a shorter distance.";
-"error.availability" = "Choose enough running days for this distance and allow time for the long run.";
+"error.availability" = "Allow at least %d days and %d minutes each week, including %d minutes on your long-run day.";
 "error.baseline" = "Check how often and how long you typically run.";
 "error.plan" = "This plan could not be created. Check your goal and dates.";
 

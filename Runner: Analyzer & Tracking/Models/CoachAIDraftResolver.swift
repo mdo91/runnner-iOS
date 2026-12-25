@@ -4,8 +4,35 @@ import RunCore
 struct CoachSetupValues {
   var distance = CoachRaceDistance.fiveK
   var raceDate: Date?
-  var minutesByWeekday: [Int: Int] = [1: 75, 3: 35, 5: 35]
-  var longDay = 1
+  private var customAvailability: [Int: Int]?
+  var longDay: Int {
+    didSet {
+      // Choosing a different long day also commits the runner's current schedule.
+      if customAvailability == nil && oldValue != longDay { customAvailability = minutesByWeekday }
+    }
+  }
+
+  init(distance: CoachRaceDistance = .fiveK, raceDate: Date? = nil,
+       minutesByWeekday: [Int: Int]? = nil, longDay: Int = 1) {
+    self.distance = distance
+    self.raceDate = raceDate
+    self.customAvailability = minutesByWeekday
+    self.longDay = longDay
+  }
+
+  // These are time slots, not an assumed training history. Keep all edits
+  // and any explicitly supplied availability when the race goal changes.
+  var minutesByWeekday: [Int: Int] {
+    get {
+      if let customAvailability { return customAvailability }
+      switch distance {
+      case .fiveK, .tenK: return [1: 75, 3: 35, 5: 35]
+      case .halfMarathon: return [1: 100, 3: 45, 5: 45]
+      case .marathon: return [1: 150, 3: 45, 5: 45, 7: 40]
+      }
+    }
+    set { customAvailability = newValue }
+  }
 }
 
 enum CoachAIDraftResolver {

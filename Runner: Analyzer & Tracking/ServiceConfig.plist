@@ -11,6 +11,6 @@
 	<key>COACH_AI_ENABLED</key>
 	<false/>
 	<key>COACH_ENABLED</key>
-	<false/>
+	<true/>
 </dict>
 </plist>

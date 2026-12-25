@@ -1452,13 +1452,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear local workouts, reports, and saved chats?"
+            "value": "Clear local workouts, your training plan, reports, and saved chats?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lokale Trainings, Berichte und gespeicherte Chats löschen?"
+            "value": "Lokale Trainings, deinen Trainingsplan, Berichte und gespeicherte Chats löschen?"
           }
         }
       }

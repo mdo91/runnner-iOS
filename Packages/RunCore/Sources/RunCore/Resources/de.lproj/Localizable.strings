@@ -606,7 +606,7 @@
 "SettingsScreen.Copy.alsoSyncPreciseGPSRoutes.text" = "Auch genaue GPS-Routen synchronisieren";
 "SettingsScreen.Copy.appleDoesNotRevealWhichReadPermissionsYouGranted.text" = "Apple zeigt nicht an, welche Leserechte du erteilt hast. Leere Ergebnisse können fehlende Daten, deaktivierten Zugriff oder eine ausstehende Watch-Synchronisierung bedeuten.";
 "SettingsScreen.Copy.clearDataFromThisDevice.text" = "Daten von diesem Gerät löschen";
-"SettingsScreen.Copy.clearLocalWorkoutsAndReports.text" = "Lokale Trainings, Berichte und gespeicherte Chats löschen?";
+"SettingsScreen.Copy.clearLocalWorkoutsAndReports.text" = "Lokale Trainings, deinen Trainingsplan, Berichte und gespeicherte Chats löschen?";
 "SettingsScreen.Copy.deleteCloudAccountDetail.text" = "Bestätige mit Apple, um dein Runner-Cloud-Konto, synchronisierte Daten, GPS-Routen und damit verknüpfte ältere Chats zu löschen. Deine Trainings und lokalen Pro-Chats bleiben auf diesem Gerät. Das Löschen des Kontos beendet kein App Store-Abonnement.";
 "SettingsScreen.Copy.deleteUploadedHistoryAndRoutes.text" = "Hochgeladenen Verlauf und Routen löschen?";
 "SettingsScreen.Copy.deleteUploadedHistoryDetail.text" = "Runner löscht deinen hochgeladenen Verlauf und deine Routen und deaktiviert die Verlaufssynchronisierung. Trainings in Runner und Apple Health bleiben auf diesem Gerät.";
